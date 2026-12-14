@@ -26,8 +26,13 @@ It is tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Stu
 Class names are short: `mmj::containers::index_set`,
 `mmj::containers::index_map<std::uint32_t, double, index_map_layout::dense>` and
 `mmj::containers::hive<T, hive_layout::bitmap>`. "Scalable Containers" is the project name only.
-The full documentation starts at [docs/index.html](docs/index.html), or all in one file:
-[docs/scalable_containers.html](docs/scalable_containers.html).
+The documentation is online at
+[mr-matthew-jones.github.io/scalable-containers](https://mr-matthew-jones.github.io/scalable-containers/):
+the [overview](https://mr-matthew-jones.github.io/scalable-containers/), the
+[hive reference](https://mr-matthew-jones.github.io/scalable-containers/hive/hive_reference.html) and the
+[index containers reference](https://mr-matthew-jones.github.io/scalable-containers/index_set/index_containers_reference.html).
+The same pages are in this repository, starting at [docs/index.html](docs/index.html), or all in
+one file: [docs/scalable_containers.html](docs/scalable_containers.html).
 
 ## Highlights
 
@@ -83,6 +88,10 @@ page long and commented as a walkthrough. Each checks its own answer, so they al
 calling the same functions, so the tutorials themselves carry no timing code.
 
 ## Documentation
+
+The pages below are published from `docs/` to
+[GitHub Pages](https://mr-matthew-jones.github.io/scalable-containers/) on every push to `main`
+(`.github/workflows/pages.yml`).
 
 Start at `docs/index.html`, the Scalable Containers overview, which links to the reference pages
 (cppreference style, open in a browser): `docs/index_set/index_containers_reference.html` and
