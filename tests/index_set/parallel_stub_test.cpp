@@ -4,8 +4,9 @@
 // (test_support/stub) and, when oneTBB is installed, against real oneTBB on many threads.
 #include "index_map/index_map_parallel.hpp"  // also the index_set version
 
+#include <gtest/gtest.h>
+
 #include <atomic>
-#include <cstdio>
 
 using namespace mmj::containers;
 // Short names for the two layouts with 32-bit keys.
@@ -28,13 +29,15 @@ double run() {
     return s.load();
 }
 
-int main() {
+TEST(ParallelForEach, SetsAndExpressions) {
     index_set a(10);
-    parallel_for_each(a, [](std::uint32_t) {});
-    parallel_for_each(a & a, [](std::uint32_t) {});
-    const double x = run<dense_map<double>>();
-    const double y = run<packed_map<double>>();
-    // Every value is a whole number below 2^53, so the sum is exact in any order.
-    std::printf("%s\n", (x == y && x == 499955000.0) ? "ok" : "MISMATCH");
-    return (x == y && x == 499955000.0) ? 0 : 1;
+    a.insert(3);
+    std::atomic<int> n{0};
+    parallel_for_each(a, [&](std::uint32_t) { ++n; });
+    parallel_for_each(a & a, [&](std::uint32_t) { ++n; });
+    EXPECT_EQ(n.load(), 2);
 }
+
+// Every value is a whole number below 2^53, so the sum is exact in any order.
+TEST(ParallelForEach, DenseMap) { EXPECT_EQ(run<dense_map<double>>(), 499955000.0); }
+TEST(ParallelForEach, PackedMap) { EXPECT_EQ(run<packed_map<double>>(), 499955000.0); }

@@ -5,10 +5,10 @@
 // grains, that maps get disjoint writes, and that concurrent inserts leave a valid set.
 #include "index_map/index_map_parallel.hpp"  // also the index_set version
 
+#include <gtest/gtest.h>
 #include <oneapi/tbb/blocked_range.h>
 
 #include <atomic>
-#include <cstdio>
 #include <random>
 #include <vector>
 
@@ -16,15 +16,6 @@ using namespace mmj::containers;
 // Short names for the two layouts with 32-bit keys.
 template <class V> using dense_map  = mmj::containers::index_map<std::uint32_t, V, mmj::containers::index_map_layout::dense>;
 template <class V> using packed_map = mmj::containers::index_map<std::uint32_t, V, mmj::containers::index_map_layout::packed>;
-
-static int fails = 0;
-#define CHECK(c)                                                  \
-    do {                                                          \
-        if (!(c)) {                                               \
-            std::printf("FAIL line %d: %s\n", __LINE__, #c);      \
-            ++fails;                                              \
-        }                                                         \
-    } while (0)
 
 template <class M>
 void map_run() {
@@ -41,14 +32,17 @@ void map_run() {
         sum += static_cast<long long>(v);
         ++count;
     });
-    CHECK(sum == 499955000LL);
-    CHECK(count == 10000);
+    EXPECT_EQ(sum.load(), 499955000LL);
+    EXPECT_EQ(count.load(), 10000);
     for (std::uint32_t k = 0; k < 50000; k += 5) {
-        CHECK(w.at(k) == k * 2.0 + (k % 2));
+        EXPECT_EQ(w.at(k), k * 2.0 + (k % 2)) << "key " << k;
     }
 }
 
-void expression_runs() {
+TEST(ParallelTbb, DenseMap) { map_run<dense_map<double>>(); }
+TEST(ParallelTbb, PackedMap) { map_run<packed_map<double>>(); }
+
+TEST(ParallelTbb, Expressions) {
     std::mt19937 rng(1);
     for (int trial = 0; trial < 20; ++trial) {
         const std::uint32_t cap = 1u << (10 + trial % 12);
@@ -68,7 +62,8 @@ void expression_runs() {
                     want = b.contains(i) ? 10 : 1;
                 }
                 if (hits[i] != want) {
-                    CHECK(hits[i] == want);
+                    ADD_FAILURE() << "index " << i << " visited " << hits[i].load() << ", want " << want
+                                  << " (capacity " << cap << ", grain " << grain << ")";
                     break;
                 }
             }
@@ -76,7 +71,7 @@ void expression_runs() {
     }
 }
 
-void concurrent_insert() {
+TEST(ParallelTbb, ConcurrentInsert) {
     const std::uint32_t n = 1u << 22;
     index_set c(n);
     tbb::parallel_for(tbb::blocked_range<std::uint32_t>(0, n), [&](const auto& r) {
@@ -86,17 +81,8 @@ void concurrent_insert() {
             }
         }
     });
-    CHECK(c.validate());
+    EXPECT_TRUE(c.validate());
     long count = 0;
     c.for_each([&](std::uint32_t) { ++count; });
-    CHECK(count == (n + 2) / 3);
-}
-
-int main() {
-    map_run<dense_map<double>>();
-    map_run<packed_map<double>>();
-    expression_runs();
-    concurrent_insert();
-    std::printf("parallel (oneTBB): %s (%d failures)\n", fails ? "FAILED" : "all passed", fails);
-    return fails != 0;
+    EXPECT_EQ(count, long((n + 2) / 3));
 }

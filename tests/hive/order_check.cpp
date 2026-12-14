@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Matthew Jones
 // Checks iterator ordering against iteration order, across many blocks, splices,
 // block reuse and (with a small MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT) renumbering.
-#include <cstdio>
+#include <gtest/gtest.h>
 #include <random>
 #include <vector>
 #include "hive/hive_skipfield.hpp"
 template <class T>
-int check(const char* name, unsigned seed) {
+void check(unsigned seed) {
     using H = mmj::containers::detail::hive_skipfield<T>;
     std::mt19937 rng(seed);
     H h(mmj::containers::hive_limits{8, 16});
@@ -35,14 +35,12 @@ int check(const char* name, unsigned seed) {
             bool lt = its[i] < its[j], eq = its[i] == its[j], gt = its[i] > its[j];
             if (lt != (i < j) || eq != (i == j) || gt != (i > j)) ++bad;
         }
+        EXPECT_EQ(bad, 0) << "round " << round << ": iterator comparisons disagree with iteration order";
     }
-    std::printf("%s: %s (%zu elements)\n", name, bad ? "FAIL" : "ok", h.size());
-    return bad;
 }
 struct Twelve { int a, b, c; Twelve(int v = 0) : a(v), b(v), c(v) {} };
-int main() {
-    int bad = 0;
-    for (unsigned s = 1; s <= 3; ++s)
-        bad += check<int>("int", s) + check<long>("long", s) + check<Twelve>("Twelve", s);
-    return bad != 0;
-}
+class OrderCheck : public ::testing::TestWithParam<unsigned> {};
+TEST_P(OrderCheck, Int) { check<int>(GetParam()); }
+TEST_P(OrderCheck, Long) { check<long>(GetParam()); }
+TEST_P(OrderCheck, Twelve) { check<Twelve>(GetParam()); }
+INSTANTIATE_TEST_SUITE_P(Seeds, OrderCheck, ::testing::Values(1u, 2u, 3u));

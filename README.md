@@ -55,7 +55,7 @@ one file: [docs/scalable_containers.html](docs/scalable_containers.html).
 include/hive/          hive.hpp, hive_simple.hpp, hive_parallel.hpp, ...   #include "hive/hive.hpp"
 include/index_set/     index_set.hpp, index_set_parallel.hpp               #include "index_set/index_set.hpp"
 include/index_map/     index_map.hpp, index_map_parallel.hpp               #include "index_map/index_map.hpp"
-tests/hive/            hive tests, and a Makefile for quick GCC runs (make test, stress, bench)
+tests/hive/            hive tests, and a Makefile for quick runs (make test, stress, bench)
 tests/index_set/       index_set tests, run_tests.sh (runs the index_map tests too), support/stub (a TBB stand-in)
 tests/index_map/       index_map tests
 tests/all_headers.cpp  every header in one translation unit
@@ -114,10 +114,15 @@ cmake --preset tsan     && cmake --build --preset tsan     && ctest --preset tsa
 cmake --preset release  && cmake --build --preset release  && ctest --preset release
 ```
 
-`ctest -L index_set`, `-L hive` or `-L parallel` runs one group. In another project, link
+The tests use [GoogleTest](https://github.com/google/googletest), which CMake downloads at
+configure time (release 1.17.0, checked against its SHA-256); for offline builds, set
+`FETCHCONTENT_SOURCE_DIR_GOOGLETEST` to a local copy of that release. Each GoogleTest case is a
+CTest test named `<program>.<Suite>.<Test>`, such as `hive.test_bitmap.Hive.Interface`, so
+`ctest -R` picks single cases. `ctest -L index_set`, `-L hive` or `-L parallel` runs one group.
+The examples run as tests too, and pass when they exit with 0. In another project, link
 `mmj::containers` (or `mmj::index_set`, `mmj::index_map`, `mmj::hive`, or their `_tbb` versions).
 
-Quick runs without CMake: `tests/index_set/run_tests.sh`, and in `tests/hive/` the Makefile
+Shortcuts over the presets: `tests/index_set/run_tests.sh`, and in `tests/hive/` the Makefile
 (`make test`, `make stress`, `make bench`, `make bench-plf`, `make test-plf`).
 
 To rerun the benchmarks and update every number in the docs, run

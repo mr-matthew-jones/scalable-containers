@@ -20,7 +20,9 @@
 //                markers and still works; the scalable hives do not support
 //                it, so they are not run.
 //
-// Run with no arguments for everything. Exit code 0 when all pass.
+// Each case is a test; save/load writes its arena to a file in the temporary folder.
+#include <gtest/gtest.h>
+
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -37,15 +39,6 @@
 namespace mc = mmj::containers;
 using mmj_test::arena;
 using mmj_test::arena_allocator;
-
-static int failures = 0;
-#define CHECK(c)                                                   \
-    do {                                                           \
-        if (!(c)) {                                                \
-            std::printf("    FAILED line %d: %s\n", __LINE__, #c); \
-            ++failures;                                            \
-        }                                                          \
-    } while (0)
 
 // An element of `Bytes` bytes: a key and padding.
 template <std::size_t Bytes>
@@ -70,7 +63,7 @@ long sum_of(const H& h) {
     long s = 0;
     for (const auto& x : h) {
         s += x.key;
-        CHECK(x.pad[0] == char(x.key));
+        EXPECT_TRUE(x.pad[0] == char(x.key));
     }
     return s;
 }
@@ -100,20 +93,19 @@ typename H::const_pointer fancy(const typename H::value_type* p) {
 
 // ---------------------------------------------------------------- in place
 template <template <class, class> class Hive, std::size_t Bytes>
-void in_place(const char* name) {
+void in_place() {
     using T = item<Bytes>;
     using A = arena_allocator<T>;
     using H = Hive<T, A>;
     static_assert(!std::is_pointer_v<typename H::pointer>);
-    const int before = failures;
     auto* ar = arena::create(std::size_t(1) << 30);
     {
         H h{A(ar)};
-        CHECK(h.get_allocator() == A(ar));
+        EXPECT_TRUE(h.get_allocator() == A(ar));
         const long n = 30000;
         const long sum = populate(h, n);
-        CHECK(sum_of(h) == sum);
-        CHECK(h.size() == std::size_t(n - (n + 2) / 3));
+        EXPECT_TRUE(sum_of(h) == sum);
+        EXPECT_TRUE(h.size() == std::size_t(n - (n + 2) / 3));
 
         // get_iterator through the allocator's const_pointer type, and back.
         std::vector<typename H::iterator> walk;
@@ -122,46 +114,46 @@ void in_place(const char* name) {
         }
         for (std::size_t k = 0; k < walk.size(); k += 37) {
             auto it = h.get_iterator(fancy<H>(&*walk[k]));
-            CHECK(it == walk[k]);
+            EXPECT_TRUE(it == walk[k]);
         }
-        CHECK(std::distance(h.begin(), h.end()) == std::ptrdiff_t(h.size()));
-        CHECK(std::next(h.begin(), 1000) == walk[1000]);
+        EXPECT_TRUE(std::distance(h.begin(), h.end()) == std::ptrdiff_t(h.size()));
+        EXPECT_TRUE(std::next(h.begin(), 1000) == walk[1000]);
 
         // blocks() and for_each, as for any hive.
         std::size_t in_blocks = 0;
         for (auto b : h.blocks()) {
             in_blocks += b.size();
         }
-        CHECK(in_blocks == h.size());
+        EXPECT_TRUE(in_blocks == h.size());
         long fe = 0;
         mc::for_each(h, [&](T& x) { fe += x.key; });
-        CHECK(fe == sum);
+        EXPECT_TRUE(fe == sum);
 
         // Refill erased slots; copy, move, swap, splice, assign.
         for (long i = 0; i < 5000; ++i) {
             h.emplace(-1);
         }
         H c(h);
-        CHECK(sum_of(c) == sum_of(h));
+        EXPECT_TRUE(sum_of(c) == sum_of(h));
         H m(std::move(c));
-        CHECK(sum_of(m) == sum_of(h));
+        EXPECT_TRUE(sum_of(m) == sum_of(h));
         H other{A(ar)};
         populate(other, 3000);
         const long both = sum_of(h) + sum_of(other);
         h.splice(other);
-        CHECK(other.empty());
-        CHECK(sum_of(h) == both);
+        EXPECT_TRUE(other.empty());
+        EXPECT_TRUE(sum_of(h) == both);
         other = h;
-        CHECK(sum_of(other) == both);
+        EXPECT_TRUE(sum_of(other) == both);
         other.swap(m);
         other.assign(10, T(5));
-        CHECK(sum_of(other) == 50);
+        EXPECT_TRUE(sum_of(other) == 50);
 
         // erase_if, sort, unique, shrink, reshape, trim, reserve.
         const auto erased = erase_if(h, [](const T& x) { return x.key == -1; });
-        CHECK(erased == 5000);
+        EXPECT_TRUE(erased == 5000);
         h.sort();
-        CHECK(std::is_sorted(h.begin(), h.end()));
+        EXPECT_TRUE(std::is_sorted(h.begin(), h.end()));
         h.unique();
         h.shrink_to_fit();
         h.reshape({100, 1000});
@@ -173,13 +165,11 @@ void in_place(const char* name) {
             ascending = ascending && x.key > prev;
             prev = x.key;
         }
-        CHECK(ascending);
+        EXPECT_TRUE(ascending);
         h.clear();
-        CHECK(h.empty());
+        EXPECT_TRUE(h.empty());
     }
-    CHECK(ar->live_bytes == 0);
-    std::printf("  %-10s %5zu-byte  in place    %s\n", name, Bytes,
-                failures == before ? "ok" : "FAILED");
+    EXPECT_TRUE(ar->live_bytes == 0);
 }
 
 // ------------------------------------------- relocate and save/load helpers
@@ -213,29 +203,29 @@ sample take_sample(H& h, arena::header* ar, std::size_t every) {
 template <class H>
 long check_after_move(H& h, arena::header* ar, const sample& s, std::size_t size, long sum) {
     using T = typename H::value_type;
-    CHECK(h.size() == size);
-    CHECK(sum_of(h) == sum);
+    EXPECT_TRUE(h.size() == size);
+    EXPECT_TRUE(sum_of(h) == sum);
     std::vector<typename H::iterator> walk;
     for (auto it = h.begin(); it != h.end(); ++it) {
         walk.push_back(it);
     }
-    CHECK(walk.size() == size);
+    EXPECT_TRUE(walk.size() == size);
     std::size_t in_blocks = 0;
     for (auto b : h.blocks()) {
         in_blocks += b.size();
     }
-    CHECK(in_blocks == size);
+    EXPECT_TRUE(in_blocks == size);
     for (std::size_t j = 0; j < s.offsets.size(); ++j) {
         auto* p = reinterpret_cast<const T*>(reinterpret_cast<char*>(ar) + s.offsets[j]);
-        CHECK(p->key == s.keys[j]);
+        EXPECT_TRUE(p->key == s.keys[j]);
         auto it = h.get_iterator(fancy<H>(p));
         const std::size_t r = s.ranks[j];
-        CHECK(it == walk[r]);
+        EXPECT_TRUE(it == walk[r]);
         if (r + 1 < walk.size()) {
-            CHECK(std::next(it) == walk[r + 1]);
+            EXPECT_TRUE(std::next(it) == walk[r + 1]);
         }
         if (r > 0) {
-            CHECK(std::prev(it) == walk[r - 1]);
+            EXPECT_TRUE(std::prev(it) == walk[r - 1]);
         }
     }
     long erased = 0;
@@ -245,25 +235,24 @@ long check_after_move(H& h, arena::header* ar, const sample& s, std::size_t size
         h.erase(h.get_iterator(fancy<H>(p)));
     }
     sum -= erased;
-    CHECK(h.size() == size - s.offsets.size());
-    CHECK(sum_of(h) == sum);
+    EXPECT_TRUE(h.size() == size - s.offsets.size());
+    EXPECT_TRUE(sum_of(h) == sum);
     for (long i = 0; i < 4000; ++i) {
         h.emplace(-7);
     }
-    CHECK(sum_of(h) == sum - 7 * 4000);
+    EXPECT_TRUE(sum_of(h) == sum - 7 * 4000);
     const auto n = erase_if(h, [](const T& x) { return x.key == -7; });
-    CHECK(n == 4000);
-    CHECK(sum_of(h) == sum);
+    EXPECT_TRUE(n == 4000);
+    EXPECT_TRUE(sum_of(h) == sum);
     return sum;
 }
 
 // ------------------------------------------------------------------ relocate
 template <template <class, class> class Hive, std::size_t Bytes>
-void relocate(const char* name, std::size_t skew = 0) {
+void relocate(std::size_t skew = 0) {
     using T = item<Bytes>;
     using A = arena_allocator<T>;
     using H = Hive<T, A>;
-    const int before = failures;
     auto* ar = arena::create(std::size_t(1) << 28);
     H* h = ::new (arena::allocate(ar, sizeof(H), alignof(H))) H{A(ar)};
     arena::set_root(ar, h);
@@ -277,18 +266,18 @@ void relocate(const char* name, std::size_t skew = 0) {
     check_after_move(*h, ar, s, size, sum);
 
     h->~H();
-    CHECK(ar->live_bytes == long(sizeof(H)));
-    std::printf("  %-10s %5zu-byte  relocate%s %s\n", name, Bytes, skew ? " (skewed)" : "   ",
-                failures == before ? "ok" : "FAILED");
+    EXPECT_TRUE(ar->live_bytes == long(sizeof(H)));
 }
 
 // ----------------------------------------------------------------- save/load
 template <template <class, class> class Hive, std::size_t Bytes>
-void save_load(const char* name, const std::string& file) {
+void save_load() {
     using T = item<Bytes>;
     using A = arena_allocator<T>;
     using H = Hive<T, A>;
-    const int before = failures;
+    // A file of its own, so that tests running at the same time do not share one.
+    const auto* info = ::testing::UnitTest::GetInstance()->current_test_info();
+    const std::string file = ::testing::TempDir() + "hive_" + info->test_suite_name() + "_" + info->name() + ".arena";
     auto* ar = arena::create(std::size_t(1) << 28);
     H* h = ::new (arena::allocate(ar, sizeof(H), alignof(H))) H{A(ar)};
     arena::set_root(ar, h);
@@ -299,13 +288,13 @@ void save_load(const char* name, const std::string& file) {
         const std::size_t size = h->size();
         const sample s = take_sample(*h, ar, 53);
         const void* old = ar;
-        CHECK(arena::save(ar, file.c_str()));
+        EXPECT_TRUE(arena::save(ar, file.c_str()));
         ar = arena::load(file.c_str(), old);
-        CHECK(ar != nullptr);
+        EXPECT_TRUE(ar != nullptr);
         if (ar == nullptr) {
             break;
         }
-        CHECK(static_cast<const void*>(ar) != old);
+        EXPECT_TRUE(static_cast<const void*>(ar) != old);
         h = arena::root<H>(ar);
         sum = check_after_move(*h, ar, s, size, sum);
         // Change it before the next round trip: new elements and a sort.
@@ -316,10 +305,8 @@ void save_load(const char* name, const std::string& file) {
         h->sort();
     }
     h->~H();
-    CHECK(ar->live_bytes == long(sizeof(H)));
+    EXPECT_TRUE(ar->live_bytes == long(sizeof(H)));
     std::remove(file.c_str());
-    std::printf("  %-10s %5zu-byte  save/load   %s\n", name, Bytes,
-                failures == before ? "ok" : "FAILED");
 }
 
 // --------------------------------------------------------- compile-time facts
@@ -332,22 +319,15 @@ static_assert(mc::detail::hive_skipfield<big, arena_allocator<big>>::marker_spac
 static_assert(mc::hive_relocation_granularity<std::allocator<int>>::value == 0);
 static_assert(mc::hive_relocation_granularity<arena_allocator<int>>::value == 4096);
 
-template <template <class, class> class Hive>
-void all(const char* name, const std::string& file) {
-    in_place<Hive, 16>(name);
-    relocate<Hive, 16>(name);
-    save_load<Hive, 16>(name, file);
-    relocate<Hive, 1024>(name);
-    save_load<Hive, 2048>(name, file);
-}
+#define FANCY_POINTER_TESTS(Suite, Hive)                          \
+    TEST(Suite, InPlace16) { in_place<Hive, 16>(); }              \
+    TEST(Suite, Relocate16) { relocate<Hive, 16>(); }             \
+    TEST(Suite, SaveLoad16) { save_load<Hive, 16>(); }            \
+    TEST(Suite, Relocate1024) { relocate<Hive, 1024>(); }         \
+    TEST(Suite, SaveLoad2048) { save_load<Hive, 2048>(); }
 
-int main(int argc, char** argv) {
-    const std::string file = std::string(argc > 1 ? argv[1] : "fancy_pointer_check.arena");
-    std::printf("fancy-pointer allocator (offset_ptr):\n");
-    all<simple_hive>("simple", file);
-    all<bitmap_hive>("bitmap", file);
-    all<skipfield_hive>("skipfield", file);
-    relocate<simple_hive, 16>("simple", 64);
-    std::printf(failures ? "FAILED (%d checks)\n" : "all passed\n", failures);
-    return failures ? 1 : 0;
-}
+FANCY_POINTER_TESTS(FancyPointerSimple, simple_hive)
+FANCY_POINTER_TESTS(FancyPointerBitmap, bitmap_hive)
+FANCY_POINTER_TESTS(FancyPointerSkipfield, skipfield_hive)
+// A move that is not a multiple of a page: only hive_simple, which has no markers, supports it.
+TEST(FancyPointerSimple, RelocateSkewed16) { relocate<simple_hive, 16>(64); }

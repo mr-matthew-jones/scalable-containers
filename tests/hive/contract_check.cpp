@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// Debug-build contract checks: for_each(h, f) and erase_if(h, pred) must abort when f or pred
-// inserts into or erases from h. Each run takes a layout (b, s or r) and a case (0: for_each,
-// 1: erase_if) and is expected to abort (exit code 1), so CTest marks these WILL_FAIL.
+// Contract checks: for_each(h, f) and erase_if(h, pred) must abort, in every build type, when f
+// or pred inserts into or erases from h. Death tests, for each layout and both functions.
 #undef NDEBUG  // the checks are assertions: keep them on in every build type
 #include "hive/hive.hpp"
 #include "hive/hive_simple.hpp"
-#include <csignal>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
+#include <gtest/gtest.h>
 #ifdef _WIN32
 #include <crtdbg.h>
 #include <stdlib.h>
@@ -17,31 +13,50 @@
 
 using namespace mmj::containers;
 
-template <class H>
-void violate(int which) {
-    H h;
-    for (int i = 0; i < 100; ++i) h.insert(i);
-    if (which == 0) for_each(h, [&](int& x) { if (x == 50) h.insert(1); });
-    if (which == 1) erase_if(h, [&](int x) { if (x == 50) h.erase(h.begin()); return false; });
-}
+namespace {
 
-int main(int argc, char** argv) {
-    if (argc != 3) return 0;
-    // CTest counts a crash as a failure even with WILL_FAIL, so turn the assertion's abort into
-    // an ordinary failing exit code.
-    std::signal(SIGABRT, [](int) { std::_Exit(1); });
+// The Windows CRT would otherwise show a dialog box for the failed assert and the abort, which
+// hangs an unattended run. Report to stderr instead. (Called in the child process that dies.)
+void quiet_abort() {
 #ifdef _WIN32
-    // The Windows CRT would otherwise show a dialog box for the failed assert and the abort,
-    // which hangs an unattended run. Report to stderr instead.
     _set_error_mode(_OUT_TO_STDERR);
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
     _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
     _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
 #endif
-    const int which = std::atoi(argv[2]);
-    if (!std::strcmp(argv[1], "b")) violate<hive<int, hive_layout::bitmap>>(which);
-    if (!std::strcmp(argv[1], "s")) violate<hive<int, hive_layout::skipfield>>(which);
-    if (!std::strcmp(argv[1], "r")) violate<hive_simple<int>>(which);
-    std::puts("contract violation was not caught");
-    return 0;  // reaching here means the check did not fire: WILL_FAIL turns this into a failure
 }
+
+template <class H>
+void insert_in_for_each() {
+    quiet_abort();
+    H h;
+    for (int i = 0; i < 100; ++i) h.insert(i);
+    for_each(h, [&](int& x) { if (x == 50) h.insert(1); });
+}
+
+template <class H>
+void erase_in_erase_if() {
+    quiet_abort();
+    H h;
+    for (int i = 0; i < 100; ++i) h.insert(i);
+    erase_if(h, [&](int x) { if (x == 50) h.erase(h.begin()); return false; });
+}
+
+// The child process re-runs the test from the start: safe with threads and sanitizers.
+#define CONTRACT_DEATH_TESTS(Name, H)                                                    \
+    TEST(ContractDeathTest, Name##InsertDuringForEachAborts) {                         \
+        GTEST_FLAG_SET(death_test_style, "threadsafe");                                 \
+        EXPECT_DEATH(insert_in_for_each<H>(), "");                                      \
+    }                                                                                   \
+    TEST(ContractDeathTest, Name##EraseDuringEraseIfAborts) {                          \
+        GTEST_FLAG_SET(death_test_style, "threadsafe");                                 \
+        EXPECT_DEATH(erase_in_erase_if<H>(), "");                                       \
+    }
+
+}  // namespace
+
+using bitmap_hive = hive<int, hive_layout::bitmap>;
+using skipfield_hive = hive<int, hive_layout::skipfield>;
+CONTRACT_DEATH_TESTS(Bitmap, bitmap_hive)
+CONTRACT_DEATH_TESTS(Skipfield, skipfield_hive)
+CONTRACT_DEATH_TESTS(Simple, hive_simple<int>)

@@ -76,15 +76,18 @@ a file as one block of bytes and loaded somewhere else.
 
 ## Build and test
 
-The top-level CMake build runs every test (see `../../README.md`). `tests/hive/Makefile` is for
-quick runs with GCC, `-std=c++20`, ASan and UBSan, from that folder:
+The top-level CMake build runs every test (see `../../README.md`); the tests are GoogleTest
+programs. `tests/hive/Makefile` is for quick runs from that folder. Its test targets build with
+the CMake `asan` preset (ASan and UBSan) in `build/asan`:
 
 ```
-make test        # hive_simple, skipfield in 3 layout modes (each with order_check), bitmap,
-                 # allocator_check, cached_iterator_check, then make fancy
-make fancy       # fancy-pointer allocators: in place, relocated, saved and loaded, too-large rejection
+make test        # every hive test: hive_simple, skipfield in 3 layout modes (each with
+                 # order_check), bitmap, allocator_check, cached_iterator_check, contract_check,
+                 # and the fancy-pointer tests
+make fancy       # fancy-pointer allocators: in place, relocated, saved and loaded, too-large
+                 # rejection, with sanitizers and at -O2 (the release preset)
 make codegen OLD=<tree>   # machine code with std::allocator, function by function, against another tree
-make stress      # white-box stress test of the bitmap hive, about a minute
+make stress      # white-box stress test of the bitmap hive, about half a minute
 make bench       # benchmark -> benchmarks/hive/results.csv (the docs are not updated;
                  # for that, run tools/bench/run_benchmarks.py: see benchmarks/README.md)
 make bench-plf   # adds plf::hive (downloads the pinned version first if needed)
@@ -101,8 +104,9 @@ with `-DHIVE_CAPPED`) or `-DHIVE_PLF` select another. For the skipfield hive,
 `MMJ_HIVE_SKIPFIELD_FORCE=1` or `2` forces the lower or upper block layout, and
 `MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT` makes block numbers wrap early.
 
-`make stress` reads private state: it copies the bitmap headers to `/tmp/hive_open_headers` and
-uses sed to turn `private:` into `public:`. If you rename classes or members, update those sed lines.
+`make stress` (the CMake target `hive.stress_bitmap`) reads private state: at configure time,
+CMake copies the bitmap headers to `<build>/hive_open_headers` and turns `private:` into
+`public:`. If you rename classes or members, update those replacements in `CMakeLists.txt`.
 
 To check that a refactor leaves the generated code unchanged, use `tools/codegen_diff.sh` with the
 old header taken from git.
