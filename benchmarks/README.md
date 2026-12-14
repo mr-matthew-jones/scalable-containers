@@ -5,38 +5,76 @@ Every benchmark number in the docs comes from these benchmarks, through one file
 
 ## Running them
 
+The benchmarks are [Google Benchmark](https://github.com/google/benchmark) programs. They are
+built only when CMake is configured with `-DMMJ_BUILD_BENCHMARKS=ON` (off by default, so a project
+using the library never downloads Google Benchmark). Google Benchmark comes from an installed
+package when there is one, else it is downloaded at configure time, pinned to one release
+(`benchmarks/CMakeLists.txt`).
+
 ```sh
 python3 tools/bench/run_benchmarks.py           # build in build/bench, run all, update the docs
 python3 tools/bench/run_benchmarks.py --plf     # also measure plf::hive (downloaded, see third_party/plf_hive)
 python3 tools/bench/run_benchmarks.py --only index_set   # rerun one benchmark, keep the others' results
+python3 tools/bench/run_benchmarks.py --only hive --benchmark_filter='hive\.ops\.'   # rerun some of one
 python3 tools/bench/run_benchmarks.py --docs-only        # refill the docs from metrics.json
 ```
 
-or, from a configured CMake build, `cmake --build <dir> --target benchmarks`. A full run takes
-about 15 minutes and needs about 1 GB of memory. `hive_blocks` needs oneTBB; without it that
-benchmark keeps its earlier results.
+or, from a CMake build configured with `-DMMJ_BUILD_BENCHMARKS=ON`,
+`cmake --build <dir> --target benchmarks`. A full run takes about half an hour and needs about
+1.5 GB of memory. `hive_blocks` needs oneTBB; without it that benchmark keeps its earlier results.
+Arguments starting with `--benchmark_` go to every benchmark program run; with a filter, only the
+metrics measured are replaced.
 
-| Benchmark | Source | Measures |
-| --- | --- | --- |
-| `hive` | `hive/bench.cpp` | operations, workloads, `get_iterator()`, memory and allocation, for each hive layout and optionally plf::hive; also writes `hive/results.csv` |
-| `hive_blocks` | `hive/bench_blocks.cpp` | plain loops against `blocks()`, `for_each()`, `erase_if()` and `parallel_for_each()` |
-| `index_set` | `index_set/bench_index_set.cpp` | typical and worst-case insert, `contains()` and iteration at capacity 2<sup>32</sup> |
-| `examples` (opt-in) | `examples/bench_examples.cpp` | the `index_set` tutorials (sieve, independent set) at 100M and 10M, next to a `vector<bool>` version; run with `--only examples` |
-| `workloads` (opt-in) | `workloads/run.sh` | large-scale workloads up to 100M elements, metrics named `workloads.*`; run with `--workloads` (and `--scales="1M 10M"`), needs about 10 GB and over an hour |
+Each program also runs on its own, with the usual Google Benchmark options:
+
+```sh
+cmake --preset bench && cmake --build --preset bench    # = Release, -DMMJ_BUILD_BENCHMARKS=ON
+build/bench/benchmarks/hive_bench --benchmark_filter='get_iterator'
+build/bench/benchmarks/index_map_bench --benchmark_format=json
+```
+
+| Benchmark | Target | Source | Measures |
+| --- | --- | --- | --- |
+| `hive` | `hive_bench` | `hive/bench.cpp` | operations, workloads, `get_iterator()`, memory and allocation, for each hive layout and optionally plf::hive; also writes `hive/results.csv` |
+| `hive_blocks` | `hive_bench_blocks` | `hive/bench_blocks.cpp` | plain loops against `blocks()`, `for_each()`, `erase_if()` and `parallel_for_each()` |
+| `index_set` | `index_set_bench` | `index_set/bench_index_set.cpp` | typical and worst-case insert, `contains()`, `lower_bound()` and iteration at capacity 2<sup>32</sup>; `insert<concurrent>`; set algebra; small, cache-resident sets |
+| `index_map` | `index_map_bench` | `index_map/bench_index_map.cpp` | insert, find (hit and miss), erase and iteration, both layouts, next to `std::unordered_map` and `vector<optional>` |
+| `hive_fancy` (opt-in) | `hive_bench_fancy` | `hive/bench_fancy.cpp` | each hive layout with an offset-pointer (fancy pointer) allocator against the same arena handing out raw pointers; run with `--only hive_fancy` |
+| `examples` (opt-in) | `examples_bench` | `examples/bench_examples.cpp` | the `index_set` tutorials (sieve, independent set) at 100M and 10M, next to a `vector<bool>` version; run with `--only examples` |
+| `workloads` (opt-in) | (`run.sh`) | `workloads/` | large-scale workloads up to 100M elements, metrics named `workloads.*`; run with `--workloads` (and `--scales="1M 10M"`), needs about 10 GB and over an hour |
+
+The workloads are not Google Benchmark programs: each is a whole algorithm run once, in its own
+process per container and scale, so that it can report that container's peak memory.
+
+## Writing a benchmark
+
+`gbench.hpp` holds the conventions (and `shared_fixture.hpp` a helper for large shared inputs):
+
+- Register the benchmark under its metric name with `mmj_bench::reg("index_set.insert.random", f)`.
+  It repeats the measurement (5 times by default) and adds a `min` aggregate: the docs take the
+  best repetition, since noise on a shared machine only ever adds time.
+- Report one value: `mmj_bench::per_op_each(state, ops)` for a time per operation (in the
+  benchmark's time unit, `->Unit(...)`, nanoseconds by default), or `mmj_bench::value(state, x,
+  "pct")` for anything else.
+- Where setup has to be redone inside the loop, register with `mmj_bench::clock::manual` and time
+  only the measured part with `mmj_bench::timed(state, f)`.
+
+`tools/bench/gbench_json.py` reads the JSON output and gives the metric records.
 
 ## Metric names
 
-Each result has a stable dotted name, such as
+Each result has a stable dotted name, its benchmark's name, such as
 
 - `index_set.insert.sequential`, `index_set.iterate.worst`
 - `hive.ops.iterate_dense.8B.skipfield`: group, measurement, element size, layout
 - `hive.get_iterator.10M_elements.8B.bitmap`, `hive.memory.1M_elements.8B.simple`
 - `hive.blocks.bitmap.50pct_erased.for_each`
+- `index_map.find_hit.4M_keys_50pct.packed`
 
-`metrics.json` lists them all, with their units. Benchmarks written in C++ name their results with
-`mmj_bench::metric()` from `metrics.hpp`; the hive benchmark's CSV rows are named by
-`tools/bench/hive_csv.py`. The docs refer to these names, so rename a metric only together
-with the docs.
+`metrics.json` lists them all, with their units. The hive benchmarks are also labelled with
+their row of `hive/results.csv`, and `tools/bench/hive_csv.py` names the rows: the run stops if a
+benchmark's name and its row's name ever disagree. The docs refer to these names, so rename a
+metric only together with the docs.
 
 ## How the docs refer to them
 

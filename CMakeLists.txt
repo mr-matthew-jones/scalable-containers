@@ -7,6 +7,7 @@
 #     (tsan runs the index_set tests except the oneTBB ones: a system libtbb is not built with
 #      ThreadSanitizer, so it reports false races. Use a TSan-built oneTBB to cover those.)
 #   cmake --preset release  && cmake --build --preset release  && ctest --preset release
+#   cmake --preset bench    && cmake --build --preset bench      (the benchmarks; see benchmarks/README.md)
 #
 # Header-only libraries:
 #   mmj::index_set        index_set (include/index_set/; #include "index_set/index_set.hpp")
@@ -20,6 +21,7 @@
 # Options:
 #   MMJ_SANITIZE=address,undefined | thread    sanitizers for tests (the presets set this)
 #   MMJ_PLF_DIR             folder holding plf_hive.h for the benchmark (default third_party/plf_hive/)
+#   MMJ_BUILD_BENCHMARKS    build the benchmarks (benchmarks/), on Google Benchmark, which it downloads
 cmake_minimum_required(VERSION 3.21)
 # Licence: Apache-2.0 WITH LLVM-exception (LICENSE.txt). CMake's project() has no licence field
 # before 4.x, and the minimum here is 3.21, so it is recorded in DESCRIPTION.
@@ -43,6 +45,8 @@ set(MMJ_SANITIZE "" CACHE STRING "Sanitizers for tests, e.g. address,undefined o
 # checked against its SHA-256.
 option(MMJ_PLF_COMPARISON "Use plf::hive (third-party) in the hive benchmark and plf test run" OFF)
 set(MMJ_PLF_DIR "" CACHE PATH "Local folder holding plf_hive.h, used instead of downloading it")
+# Benchmarks, on Google Benchmark: off by default, so that using the library never pulls it in.
+option(MMJ_BUILD_BENCHMARKS "Build the benchmarks (downloads Google Benchmark if not installed)" OFF)
 
 # ---- Libraries ---------------------------------------------------------------
 
@@ -84,6 +88,35 @@ if(TBB_FOUND)
     message(STATUS "oneTBB found: building parallel_for_each tests against it")
 else()
     message(STATUS "oneTBB not found: parallel_for_each tested against the sequential stand-in only")
+endif()
+
+# ---- Benchmarks (opt-in) -----------------------------------------------------
+
+# plf::hive, for comparison only (see MMJ_PLF_COMPARISON above).
+if(MMJ_PLF_COMPARISON)
+    if(MMJ_PLF_DIR)
+        set(plf_dir "${MMJ_PLF_DIR}")
+    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/plf_hive/plf_hive.h")
+        set(plf_dir "${CMAKE_CURRENT_SOURCE_DIR}/third_party/plf_hive")
+    else()
+        include(FetchContent)
+        FetchContent_Declare(plf_hive
+            URL https://raw.githubusercontent.com/mattreecebentley/plf_hive/24256d0b9a19cc46c11ef99b710eb40de3aebd0c/plf_hive.h
+            URL_HASH SHA256=fc61cd74c934a5d924d54e67dec87f520afee78bf4d06aba234d0e1f91eb5c43
+            DOWNLOAD_NO_EXTRACT TRUE)
+        FetchContent_MakeAvailable(plf_hive)
+        set(plf_dir "${plf_hive_SOURCE_DIR}")
+    endif()
+    if(NOT EXISTS "${plf_dir}/plf_hive.h")
+        message(FATAL_ERROR "MMJ_PLF_COMPARISON: no plf_hive.h in ${plf_dir}")
+    endif()
+    message(STATUS "plf::hive (third-party) for comparison: ${plf_dir}")
+    add_library(mmj_plf_hive INTERFACE)
+    target_include_directories(mmj_plf_hive SYSTEM INTERFACE "${plf_dir}")
+endif()
+
+if(MMJ_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
 endif()
 
 # ---- Tests -------------------------------------------------------------------
@@ -175,10 +208,9 @@ function(mmj_gtest name source)
     set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES ${props})
 endfunction()
 
-# Sources of the tests, examples and benchmarks, per library.
+# Sources of the tests and examples, per library.
 set(TS ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 set(EX ${CMAKE_CURRENT_SOURCE_DIR}/examples)
-set(BM ${CMAKE_CURRENT_SOURCE_DIR}/benchmarks)
 set(STUB ${TS}/index_set/support/stub)
 
 # index_set
@@ -279,10 +311,6 @@ target_include_directories(hive.stress_bitmap PRIVATE ${open_headers})
 if(TBB_FOUND)
     mmj_gtest(hive.parallel_tbb_test ${TS}/hive/parallel_tbb_test.cpp
              LIBS mmj::hive_tbb LABELS "hive;parallel;tbb")
-    # Plain iteration against blocks() and parallel_for_each (not a test):
-    # cmake --build <dir> --target hive_bench_blocks, then run it.
-    add_executable(hive_bench_blocks EXCLUDE_FROM_ALL ${BM}/hive/bench_blocks.cpp)
-    target_link_libraries(hive_bench_blocks PRIVATE mmj::hive_tbb)
 endif()
 
 # Every header together in one translation unit: catches name clashes in mmj::containers.
@@ -291,44 +319,7 @@ mmj_gtest(all_headers ${TS}/all_headers.cpp
 target_include_directories(all_headers PRIVATE
     $<$<NOT:$<BOOL:${TBB_FOUND}>>:${STUB}>)
 
-# Benchmarks (not tests). Build and run them all, and copy the results into the docs, with
-#   cmake --build <dir> --target benchmarks
-# which runs tools/bench/run_benchmarks.py (see benchmarks/README.md).
-add_executable(hive_bench EXCLUDE_FROM_ALL ${BM}/hive/bench.cpp)
-target_link_libraries(hive_bench PRIVATE mmj::hive)
-add_executable(index_set_bench EXCLUDE_FROM_ALL ${BM}/index_set/bench_index_set.cpp)
-target_link_libraries(index_set_bench PRIVATE mmj::index_set)
-# The index_set tutorial examples, timed at a larger size (opt-in: run_benchmarks.py --only examples).
-add_executable(examples_bench EXCLUDE_FROM_ALL ${BM}/examples/bench_examples.cpp)
-if(TBB_FOUND)
-    target_link_libraries(examples_bench PRIVATE mmj::index_set_tbb)
-else()
-    target_link_libraries(examples_bench PRIVATE mmj::index_set)
-    target_include_directories(examples_bench PRIVATE ${STUB})
-endif()
-
 if(MMJ_PLF_COMPARISON)
-    if(MMJ_PLF_DIR)
-        set(plf_dir "${MMJ_PLF_DIR}")
-    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/plf_hive/plf_hive.h")
-        set(plf_dir "${CMAKE_CURRENT_SOURCE_DIR}/third_party/plf_hive")
-    else()
-        include(FetchContent)
-        FetchContent_Declare(plf_hive
-            URL https://raw.githubusercontent.com/mattreecebentley/plf_hive/24256d0b9a19cc46c11ef99b710eb40de3aebd0c/plf_hive.h
-            URL_HASH SHA256=fc61cd74c934a5d924d54e67dec87f520afee78bf4d06aba234d0e1f91eb5c43
-            DOWNLOAD_NO_EXTRACT TRUE)
-        FetchContent_MakeAvailable(plf_hive)
-        set(plf_dir "${plf_hive_SOURCE_DIR}")
-    endif()
-    if(NOT EXISTS "${plf_dir}/plf_hive.h")
-        message(FATAL_ERROR "MMJ_PLF_COMPARISON: no plf_hive.h in ${plf_dir}")
-    endif()
-    message(STATUS "plf::hive (third-party) for comparison: ${plf_dir}")
-    add_library(mmj_plf_hive INTERFACE)
-    target_include_directories(mmj_plf_hive SYSTEM INTERFACE "${plf_dir}")
-    target_compile_definitions(hive_bench PRIVATE WITH_PLF)
-    target_link_libraries(hive_bench PRIVATE mmj_plf_hive)
     # Our hive test suite run against plf::hive (not a CTest test: plf fails a few checks).
     mmj_target(hive_test_plf ${TS}/hive/test_hive.cpp
                LIBS mmj_plf_hive GTest::gtest_main DEFS HIVE_PLF)
@@ -337,20 +328,10 @@ if(MMJ_PLF_COMPARISON)
 endif()
 
 # ---- benchmark results in the docs -------------------------------------------------------
+# Every benchmark number in the docs matches benchmarks/results/metrics.json. (The benchmarks
+# themselves are in benchmarks/, built with -DMMJ_BUILD_BENCHMARKS=ON.)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
-    set(bench_targets hive_bench index_set_bench)
-    if(TARGET hive_bench_blocks)
-        list(APPEND bench_targets hive_bench_blocks)
-    endif()
-    add_custom_target(benchmarks
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/bench/run_benchmarks.py
-                --binaries $<TARGET_FILE_DIR:hive_bench>
-        DEPENDS ${bench_targets}
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-        USES_TERMINAL
-        COMMENT "Running the benchmarks and updating the docs")
-    # Every benchmark number in the docs matches benchmarks/results/metrics.json.
     add_test(NAME docs.benchmark_numbers
              COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/bench/fill_docs.py --check)
     set_tests_properties(docs.benchmark_numbers PROPERTIES LABELS workspace)

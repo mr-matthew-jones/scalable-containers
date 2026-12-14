@@ -125,9 +125,11 @@ The examples run as tests too, and pass when they exit with 0. In another projec
 Shortcuts over the presets: `tests/index_set/run_tests.sh`, and in `tests/hive/` the Makefile
 (`make test`, `make stress`, `make bench`, `make bench-plf`, `make test-plf`).
 
-To rerun the benchmarks and update every number in the docs, run
-`python3 tools/bench/run_benchmarks.py` (add `--plf` to include plf::hive), or build the CMake
-target `benchmarks`. See [benchmarks/README.md](benchmarks/README.md).
+The benchmarks use [Google Benchmark](https://github.com/google/benchmark) and build only with
+`-DMMJ_BUILD_BENCHMARKS=ON` (off by default, so using the library never downloads it). To rerun
+them and update every number in the docs, run `python3 tools/bench/run_benchmarks.py` (add
+`--plf` to include plf::hive), or build the CMake target `benchmarks`. See
+[benchmarks/README.md](benchmarks/README.md).
 
 CTAD does not work through the alias templates in every compiler, so write the element type:
 `hive<int, hive_layout::bitmap> h{1, 2, 3}`.

@@ -7,8 +7,15 @@
     python3 tools/bench/run_benchmarks.py --only index_set # rerun one benchmark, keep the rest
     python3 tools/bench/run_benchmarks.py --docs-only      # refill the docs from metrics.json
     python3 tools/bench/run_benchmarks.py --workloads --scales="1M 10M"   # opt-in large workloads
+    python3 tools/bench/run_benchmarks.py --only hive --benchmark_filter=hive.ops.
 
-or, from a configured CMake build, cmake --build <dir> --target benchmarks.
+or, from a CMake build configured with -DMMJ_BUILD_BENCHMARKS=ON,
+cmake --build <dir> --target benchmarks.
+
+The benchmarks are Google Benchmark programs (benchmarks/gbench.hpp gives the conventions); each
+writes JSON with --benchmark_out, which gbench_json.py turns into named metrics. Arguments that
+start with --benchmark_ are passed to every benchmark program run, so a --benchmark_filter run
+replaces only the metrics it measured.
 
 Writes benchmarks/results/metrics.json (every metric, with a note of where and when it was
 measured), benchmarks/hive/results.csv (the hive benchmark's own table, also read by the
@@ -16,6 +23,7 @@ dashboard in tools/hive/dashboard), then runs fill_docs.py and rebuilds
 docs/scalable_containers.html. Benchmarks that are not rerun keep their earlier results.
 """
 import argparse
+import csv
 import datetime
 import json
 import os
@@ -29,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 import fill_docs  # noqa: E402
+import gbench_json  # noqa: E402
 import hive_csv  # noqa: E402
 
 METRICS = os.path.join(ROOT, 'benchmarks', 'results', 'metrics.json')
@@ -36,16 +45,19 @@ HIVE_CSV = os.path.join(ROOT, 'benchmarks', 'hive', 'results.csv')
 
 # Each benchmark, the executable it runs, and the metric names it owns (replaced on a rerun).
 BENCHES = {
-    'hive': ('hive_bench', lambda i: i.startswith('hive.') and not i.startswith('hive.blocks.')),
+    'hive': ('hive_bench', lambda i: i.startswith('hive.') and not i.startswith(('hive.blocks.', 'hive.fancy.'))),
     'hive_blocks': ('hive_bench_blocks', lambda i: i.startswith('hive.blocks.')),
     'index_set': ('index_set_bench', lambda i: i.startswith('index_set.')),
+    'index_map': ('index_map_bench', lambda i: i.startswith('index_map.')),
+    # Offset pointers against raw pointers in one arena: opt-in (--only hive_fancy).
+    'hive_fancy': ('hive_bench_fancy', lambda i: i.startswith('hive.fancy.')),
     # The index_set tutorial examples at a larger size: opt-in (--only examples).
     'examples': ('examples_bench', lambda i: i.startswith('examples.')),
     # Large-scale workloads: opt-in (--workloads), about 10 GB of memory and over an hour.
     # benchmarks/workloads/run.sh builds and runs them itself.
     'workloads': (None, lambda i: i.startswith('workloads.')),
 }
-DEFAULT = ['hive', 'hive_blocks', 'index_set']
+DEFAULT = ['hive', 'hive_blocks', 'index_set', 'index_map']
 WORKLOADS_SH = os.path.join(ROOT, 'benchmarks', 'workloads', 'run.sh')
 
 
@@ -67,7 +79,11 @@ def machine():
 
 
 def compiler(build_dir):
+    # The binaries are in <build>/benchmarks (or <build>/benchmarks/<config>): find the cache.
     cache = os.path.join(build_dir, 'CMakeCache.txt')
+    for up in ('..', os.path.join('..', '..')):
+        if not os.path.exists(cache):
+            cache = os.path.join(build_dir, up, 'CMakeCache.txt')
     cxx = 'c++'
     if os.path.exists(cache):
         with open(cache) as f:
@@ -93,20 +109,24 @@ def compiler(build_dir):
 
 def configure_and_build(build_dir, plf, targets):
     args = ['cmake', '-S', ROOT, '-B', build_dir, '-DCMAKE_BUILD_TYPE=Release',
-            f'-DMMJ_PLF_COMPARISON={"ON" if plf else "OFF"}']
+            '-DMMJ_BUILD_BENCHMARKS=ON', f'-DMMJ_PLF_COMPARISON={"ON" if plf else "OFF"}']
     sh(args)
     sh(['cmake', '--build', build_dir, '--target', *targets, '-j', str(os.cpu_count() or 2)])
 
 
-def run_metric_bench(exe):
-    with tempfile.NamedTemporaryFile('r', suffix='.jsonl', delete=False) as f:
+def run_gbench(exe, bench_args):
+    """Run a Google Benchmark program; return its JSON output."""
+    with tempfile.NamedTemporaryFile('r', suffix='.json', delete=False) as f:
         path = f.name
     try:
-        sh([exe], env={**os.environ, 'MMJ_METRICS_FILE': path})
-        with open(path) as f:
-            return [json.loads(line) for line in f if line.strip()]
+        sh([exe, f'--benchmark_out={path}', '--benchmark_out_format=json', *bench_args])
+        return gbench_json.load(path)
     finally:
         os.unlink(path)
+
+
+def run_metric_bench(exe, bench_args):
+    return gbench_json.records(run_gbench(exe, bench_args))
 
 
 def run_workloads(scales, plf_dir):
@@ -123,10 +143,24 @@ def run_workloads(scales, plf_dir):
         os.unlink(path)
 
 
-def run_hive_bench(exe):
-    print('+', exe, '>', os.path.relpath(HIVE_CSV, ROOT), flush=True)
-    with open(HIVE_CSV, 'w') as out:
-        subprocess.run([exe], check=True, stdout=out)
+def run_hive_bench(exe, bench_args):
+    """Run the hive benchmark and write benchmarks/hive/results.csv from the rows its benchmarks
+    are labelled with (with a filter, rows it did not rerun keep their earlier values)."""
+    rows = {}
+    if bench_args and os.path.exists(HIVE_CSV):
+        with open(HIVE_CSV, newline='') as f:
+            for row in csv.DictReader(f):
+                rows[hive_csv.metric_id(row)] = row
+    for name, row, value in gbench_json.csv_rows(run_gbench(exe, bench_args)):
+        if hive_csv.metric_id(row) != name:
+            raise SystemExit(f'{name}: its results.csv row would be named {hive_csv.metric_id(row)}')
+        rows[name] = dict(row, value=value)
+    print('>', os.path.relpath(HIVE_CSV, ROOT), flush=True)
+    with open(HIVE_CSV, 'w', newline='') as out:
+        out.write('group,metric,element,variant,value,unit\n')
+        for r in rows.values():
+            out.write(f'"{r["group"]}","{r["metric"]}",{r["element"]},"{r["variant"]}",'
+                      f'{float(r["value"]):.3f},"{r["unit"]}"\n')
     return hive_csv.read(HIVE_CSV)
 
 
@@ -140,7 +174,10 @@ def main():
     ap.add_argument('--build-dir', default=os.path.join(ROOT, 'build', 'bench'))
     ap.add_argument('--binaries', help='use executables already built in this folder; build nothing')
     ap.add_argument('--docs-only', action='store_true', help='only refill the docs from metrics.json')
-    args = ap.parse_args()
+    args, bench_args = ap.parse_known_args()
+    unknown = [a for a in bench_args if not a.startswith('--benchmark_')]
+    if unknown:
+        ap.error(f'unrecognized arguments: {" ".join(unknown)}')
 
     data = {'meta': {}, 'metrics': {}}
     if os.path.exists(METRICS):
@@ -167,7 +204,7 @@ def main():
                     wanted.remove('hive_blocks')
             else:
                 configure_and_build(args.build_dir, args.plf, targets)
-            bindir = args.build_dir
+            bindir = os.path.join(args.build_dir, 'benchmarks')
         when = {'date': datetime.date.today().strftime('%-d %b %Y'),
                 'compiler': compiler(bindir),
                 'machine': machine()}
@@ -187,9 +224,13 @@ def main():
             if not os.path.exists(exe):
                 print(f'{exe} not found; keeping the earlier {name} results')
                 continue
-            results = run_hive_bench(exe) if name == 'hive' else run_metric_bench(exe)
+            results = (run_hive_bench if name == 'hive' else run_metric_bench)(exe, bench_args)
             owns = BENCHES[name][1]
-            data['metrics'] = {k: v for k, v in data['metrics'].items() if not owns(k)}
+            if bench_args:  # e.g. a filter: replace only what was measured
+                rerun = {r['id'] for r in results}
+                data['metrics'] = {k: v for k, v in data['metrics'].items() if k not in rerun}
+            else:
+                data['metrics'] = {k: v for k, v in data['metrics'].items() if not owns(k)}
             for r in results:
                 data['metrics'][r['id']] = {'value': r['value'], 'unit': r['unit']}
             data['meta'][name] = dict(when, plf=bool(name == 'hive' and any(

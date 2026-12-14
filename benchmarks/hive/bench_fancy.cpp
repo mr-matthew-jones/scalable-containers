@@ -1,16 +1,32 @@
-// bench_fancy.cpp — cost of stored offset pointers: the same arena, with
-// raw pointers (arena_raw_allocator) and with offset_ptr (arena_allocator).
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// Copyright (c) 2026 Matthew Jones
+// The cost of stored offset pointers: the same arena allocator (tests/hive/support), handing out
+// raw pointers (arena_raw_allocator) or offset_ptr (mmj_test::arena_allocator), for each hive
+// layout. One scenario per iteration, in a fresh arena: insert 1M, erase half at random through
+// get_iterator(), iterate what is left, refill. Each benchmark times one of the four phases, in
+// ns per element:
+//
+//   hive.fancy.<insert|get_iterator_erase|scattered_iterate|refill>.<layout>.<raw|offset>
+//
+// Google Benchmark; build the CMake target hive_bench_fancy (configure with
+// -DMMJ_BUILD_BENCHMARKS=ON) and run it. See ../gbench.hpp.
 #include <algorithm>
-#include <chrono>
-#include <cstdio>
+#include <memory>
 #include <random>
+#include <string>
 #include <vector>
 
 #include "hive/hive.hpp"
 #include "hive/hive_simple.hpp"
 #include "../../tests/hive/support/offset_arena.hpp"
+#include "../gbench.hpp"
 
 namespace mc = mmj::containers;
+using mmj_bench::keep;
+using mmj_bench::per_op;
+using mmj_bench::timed;
+
+namespace {
 
 template <class T>
 struct arena_raw_allocator {
@@ -29,64 +45,86 @@ struct arena_raw_allocator {
     }
 };
 
-static double now() {
-    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch())
-        .count();
-}
+enum phase { INSERT, ERASE, ITERATE, REFILL };
+constexpr long N = 1'000'000;
 
 template <template <class, class> class Hive, template <class> class Alloc>
-void run(const char* name, const char* alloc) {
-    auto* ar = mmj_test::arena::create(std::size_t(1) << 31);
-    using H = Hive<long, Alloc<long>>;
-    H h{Alloc<long>(ar)};
-    const long N = 1000000;
-    double t0 = now();
-    for (long i = 0; i < N; ++i) {
-        h.insert(i);
-    }
-    double t_ins = (now() - t0) / N * 1e9;
-    std::vector<const long*> ptrs;
-    for (auto& x : h) {
-        ptrs.push_back(&x);
-    }
-    std::mt19937 rng(1);
-    std::shuffle(ptrs.begin(), ptrs.end(), rng);
-    // erase half at random via get_iterator
-    t0 = now();
-    for (long i = 0; i < N / 2; ++i) {
-        h.erase(
-            h.get_iterator(std::pointer_traits<typename H::const_pointer>::pointer_to(*ptrs[i])));
-    }
-    double t_erase = (now() - t0) / (N / 2) * 1e9;
-    long s = 0;
-    t0 = now();
-    for (int r = 0; r < 20; ++r) {
-        for (long x : h) {
-            s += x;
+void scenario(benchmark::State& s, phase timed_phase) {
+    double ops = 0;
+    for (auto _ : s) {
+        auto* ar = mmj_test::arena::create(std::size_t(1) << 28);
+        {
+            using H = Hive<long, Alloc<long>>;
+            H h{Alloc<long>(ar)};
+            // Run every phase; time only the one this benchmark measures.
+            auto phase_run = [&](phase p, double n, auto&& f) {
+                if (p == timed_phase) {
+                    timed(s, f);
+                    ops += n;
+                } else {
+                    f();
+                }
+            };
+            phase_run(INSERT, N, [&] {
+                for (long i = 0; i < N; ++i) h.insert(i);
+            });
+            std::vector<const long*> ptrs;
+            ptrs.reserve(std::size_t(N));
+            for (auto& x : h) ptrs.push_back(&x);
+            std::mt19937 rng(1);
+            std::shuffle(ptrs.begin(), ptrs.end(), rng);
+            phase_run(ERASE, N / 2, [&] {
+                for (long i = 0; i < N / 2; ++i) {
+                    h.erase(h.get_iterator(
+                        std::pointer_traits<typename H::const_pointer>::pointer_to(*ptrs[i])));
+                }
+            });
+            phase_run(ITERATE, 20.0 * double(h.size()), [&] {
+                long sum = 0;
+                for (int r = 0; r < 20; ++r) {
+                    for (long x : h) sum += x;
+                }
+                keep(sum);
+            });
+            phase_run(REFILL, N / 2, [&] {
+                for (long i = 0; i < N / 2; ++i) h.insert(i);
+            });
         }
+        mmj_test::arena::destroy(ar);
     }
-    double t_iter = (now() - t0) / (20.0 * h.size()) * 1e9;
-    t0 = now();
-    for (long i = 0; i < N / 2; ++i) {
-        h.insert(i);
-    }
-    double t_refill = (now() - t0) / (N / 2) * 1e9;
-    std::printf(
-        "%-10s %-7s insert %5.2f  get_iterator+erase %6.2f  scattered iter %5.2f  refill %5.2f ns  "
-        "(%ld)\n",
-        name, alloc, t_ins, t_erase, t_iter, t_refill, s & 1);
+    per_op(s, ops);
 }
+
 template <class T, class A>
-using bm = mc::detail::hive_bitmap<T, A>;
+using bitmap = mc::detail::hive_bitmap<T, A>;
 template <class T, class A>
-using sf = mc::detail::hive_skipfield<T, A>;
-int main() {
-    for (int rep = 0; rep < 2; ++rep) {
-        run<mc::hive_simple, arena_raw_allocator>("simple", "raw");
-        run<mc::hive_simple, mmj_test::arena_allocator>("simple", "offset");
-        run<bm, arena_raw_allocator>("bitmap", "raw");
-        run<bm, mmj_test::arena_allocator>("bitmap", "offset");
-        run<sf, arena_raw_allocator>("skipfield", "raw");
-        run<sf, mmj_test::arena_allocator>("skipfield", "offset");
+using skipfield = mc::detail::hive_skipfield<T, A>;
+
+template <template <class, class> class Hive>
+void register_layout(const char* layout) {
+    const char* names[] = {"insert", "get_iterator_erase", "scattered_iterate", "refill"};
+    for (phase p : {INSERT, ERASE, ITERATE, REFILL}) {
+        const std::string tail = std::string(".") + layout + ".";
+        mmj_bench::reg(std::string("hive.fancy.") + names[p] + tail + "raw",
+                       [p](benchmark::State& s) { scenario<Hive, arena_raw_allocator>(s, p); },
+                       3, mmj_bench::clock::manual)
+            ->Iterations(3);
+        mmj_bench::reg(std::string("hive.fancy.") + names[p] + tail + "offset",
+                       [p](benchmark::State& s) {
+                           scenario<Hive, mmj_test::arena_allocator>(s, p);
+                       },
+                       3, mmj_bench::clock::manual)
+            ->Iterations(3);
     }
 }
+
+const bool registered = [] {
+    register_layout<mc::hive_simple>("simple");
+    register_layout<bitmap>("bitmap");
+    register_layout<skipfield>("skipfield");
+    return true;
+}();
+
+}  // namespace
+
+BENCHMARK_MAIN();

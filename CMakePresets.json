@@ -7,12 +7,15 @@
     { "name": "tsan", "inherits": "base", "displayName": "Debug, ThreadSanitizer",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_FLAGS": "-O1", "MMJ_SANITIZE": "thread" } },
     { "name": "release", "inherits": "base", "displayName": "Release (-O2), no sanitizers",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } },
+    { "name": "bench", "inherits": "base", "displayName": "Release, the benchmarks only (Google Benchmark)",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "MMJ_BUILD_BENCHMARKS": "ON", "BUILD_TESTING": "OFF" } }
   ],
   "buildPresets": [
     { "name": "asan", "configurePreset": "asan" },
     { "name": "tsan", "configurePreset": "tsan" },
-    { "name": "release", "configurePreset": "release" }
+    { "name": "release", "configurePreset": "release" },
+    { "name": "bench", "configurePreset": "bench" }
   ],
   "testPresets": [
     { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true } },

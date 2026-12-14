@@ -14,11 +14,10 @@
 // The hive tutorials (delaunay.cpp, entities.cpp) are not timed here: the large-scale workloads
 // mesh_refine and particles in benchmarks/workloads measure the same patterns.
 //
-// Build the CMake target examples_bench and run it, or
-// python3 tools/bench/run_benchmarks.py --only examples. Without oneTBB, the build uses the
-// sequential stand-in, so the parallel number is then a one-thread number.
-#include "../metrics.hpp"
-
+// Google Benchmark; build the CMake target examples_bench (configure with
+// -DMMJ_BUILD_BENCHMARKS=ON) and run it, or python3 tools/bench/run_benchmarks.py --only examples.
+// Without oneTBB, the build uses the sequential stand-in, so the parallel number is then a
+// one-thread number. Each benchmark is named by its metric (see ../gbench.hpp), in ms per run.
 #define main sieve_example_main
 #include "../../examples/index_set/sieve.cpp"
 #undef main
@@ -26,28 +25,11 @@
 #include "../../examples/index_set/independent_set.cpp"
 #undef main
 
-#include <chrono>
-#include <cstdio>
+#include "../gbench.hpp"
+
 #include <vector>
 
 namespace {
-
-template <class F>
-double time_ms(F&& f) {                    // best of three runs
-    double best = 1e300;
-    for (int run = 0; run < 3; ++run) {
-        const auto t0 = std::chrono::steady_clock::now();
-        f();
-        const std::chrono::duration<double, std::milli> d = std::chrono::steady_clock::now() - t0;
-        best = std::min(best, d.count());
-    }
-    return best;
-}
-
-void report(const char* id, double ms) {
-    std::printf("%-42s %10.1f ms\n", id, ms);
-    mmj_bench::metric(id, ms, "ms");
-}
 
 std::size_t sieve_vector_bool(std::uint32_t n) {
     std::vector<bool> composite(std::size_t(n) + 1);
@@ -70,25 +52,51 @@ std::size_t greedy_mis(const Graph& g) {
     return count;
 }
 
+constexpr std::uint32_t SIEVE_N = 100'000'000;  // 5,761,455 primes
+constexpr std::uint32_t VERTICES = 10'000'000;
+
+template <class F>
+void sieve_bench(benchmark::State& s, F count_primes) {
+    for (auto _ : s) {
+        const std::size_t primes = count_primes();
+        if (primes != 5'761'455) s.SkipWithError("wrong prime count");
+    }
+    mmj_bench::per_op_each(s, 1);
+}
+
+struct mis_input {
+    Graph g = random_graph(VERTICES, 4, 1);
+    index_set everyone{VERTICES};
+    mis_input() {
+        for (std::uint32_t v = 0; v < VERTICES; ++v) everyone.insert(v);
+    }
+};
+const mis_input& graph() {
+    static const mis_input in;
+    return in;
+}
+
+const bool registered = [] {
+    using benchmark::kMillisecond;
+    mmj_bench::reg("examples.sieve.100M.index_set", [](benchmark::State& s) {
+        sieve_bench(s, [] { return sieve(SIEVE_N).size(); });
+    }, 3)->Unit(kMillisecond);
+    mmj_bench::reg("examples.sieve.100M.vector_bool", [](benchmark::State& s) {
+        sieve_bench(s, [] { return sieve_vector_bool(SIEVE_N); });
+    }, 3)->Unit(kMillisecond);
+    mmj_bench::reg("examples.mis.10M.index_set_par", [](benchmark::State& s) {
+        const mis_input& in = graph();
+        for (auto _ : s) mmj_bench::keep(maximal_independent_set(in.g, in.everyone.clone()).size());
+        mmj_bench::per_op_each(s, 1);
+    }, 3)->Unit(kMillisecond);
+    mmj_bench::reg("examples.mis.10M.greedy_vector_bool", [](benchmark::State& s) {
+        const mis_input& in = graph();
+        for (auto _ : s) mmj_bench::keep(greedy_mis(in.g));
+        mmj_bench::per_op_each(s, 1);
+    }, 3)->Unit(kMillisecond);
+    return true;
+}();
+
 }  // namespace
 
-int main() {
-    const std::uint32_t n = 100'000'000;   // 5,761,455 primes
-    std::size_t a = 0, b = 0;
-    report("examples.sieve.100M.index_set", time_ms([&] { a = sieve(n).size(); }));
-    report("examples.sieve.100M.vector_bool", time_ms([&] { b = sieve_vector_bool(n); }));
-    if (a != 5'761'455 || b != a) {
-        std::printf("wrong prime count: %zu, %zu\n", a, b);
-        return 1;
-    }
-
-    const std::uint32_t vertices = 10'000'000;
-    const Graph g = random_graph(vertices, 4, 1);
-    index_set everyone(vertices);
-    for (std::uint32_t v = 0; v < vertices; ++v) everyone.insert(v);
-    std::size_t mis = 0, greedy = 0;
-    report("examples.mis.10M.index_set_par",
-           time_ms([&] { mis = maximal_independent_set(g, everyone.clone()).size(); }));
-    report("examples.mis.10M.greedy_vector_bool", time_ms([&] { greedy = greedy_mis(g); }));
-    std::printf("independent sets of %zu and %zu vertices\n", mis, greedy);
-}
+BENCHMARK_MAIN();

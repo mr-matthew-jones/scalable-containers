@@ -37,7 +37,7 @@ it is installed (the `*_par` measurements) and plf::hive when `plf_hive.h` is in
 
 Every run prints one JSON line; `run.sh` merges them into `results.json` in its output folder
 (default `/tmp/mmj-workloads-build/results`). With `MMJ_METRICS_FILE` set, each metric is also
-appended there in the format of `benchmarks/metrics.hpp`, which is how
+appended there as an `{"id", "value", "unit"}` line, which is how
 `tools/bench/run_benchmarks.py --workloads` collects them into `benchmarks/results/metrics.json`.
 
 Names follow the other benchmarks (group, measurement, size, variant):
