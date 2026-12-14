@@ -1,0 +1,879 @@
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// Copyright (c) 2026 Matthew Jones
+// hive_bitmap/container.hpp — the hive_bitmap container
+// (namespace mmj::containers::detail).
+//
+// Part of hive_bitmap.hpp; include that rather than this file. The
+// block layout is in hive_bitmap/block.hpp and the iterator in
+// hive_bitmap/iterator.hpp; this file holds what involves the whole
+// hive: the lists of blocks, insert and erase, splice, and allocation through
+// the allocator.
+//
+// Invariants
+//   * every active block has size > 0
+//   * an active block is in the free list exactly when free_summary != 0
+//   * block numbers increase along the active list (iterator ordering)
+//
+#ifndef MMJ_HIVE_BITMAP_CONTAINER_HPP
+#define MMJ_HIVE_BITMAP_CONTAINER_HPP
+
+#include <cassert>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <compare>
+#include <concepts>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <functional>
+#include <initializer_list>
+#include <iterator>
+#include <limits>
+#include <memory>
+#include <memory_resource>
+#include <new>
+#include <numeric>
+#include <ranges>
+#include <stdexcept>
+#include <type_traits>
+#include <utility>
+#include <vector>
+#include <version>
+
+#include "../hive_common.hpp"
+
+#include "block.hpp"
+#include "iterator.hpp"
+
+namespace mmj::containers::detail {
+
+template <class T, class Allocator = std::allocator<T>>
+class hive_bitmap : private bitmap_detail::block<T, detail::storage_for<Allocator>> {
+    // Fancy-pointer allocators (such as offset pointers into shared memory)
+    // are supported: links kept in memory use the allocator's pointer type,
+    // markers hold self-relative offsets, and the marker spacing is capped at
+    // hive_relocation_granularity<Allocator> (hive_link.hpp, hive_common.hpp).
+
+    // The block's types, geometry and helpers (hive_bitmap/block.hpp),
+    // by their short names.
+    using storage = detail::storage_for<Allocator>;
+    using block = bitmap_detail::block<T, storage>;
+    using block::clear_live;
+    using block::first_live;
+    using block::format;
+    using block::HARD_MAX;
+    using block::header_at;
+    using block::M;
+    using block::mark_live;
+    using block::plan;
+    using block::reset_bits;
+    using block::S;
+    using block::slots_for;
+    using block::take_lowest_free;
+    using block::UNIT;
+    using block::usable;
+    using block::WORD_BITS;
+    using block::word_count;
+    using typename block::group;
+    using typename block::layout;
+    using typename block::slot;
+    using typename block::unit;
+    using typename block::word_t;
+
+    using alloc_traits = std::allocator_traits<Allocator>;
+    using group_alloc = typename alloc_traits::template rebind_alloc<group>;
+    using unit_alloc = typename alloc_traits::template rebind_alloc<unit>;
+    using group_traits = std::allocator_traits<group_alloc>;
+    using unit_traits = std::allocator_traits<unit_alloc>;
+
+    template <bool C>
+    using basic_iterator =
+        bitmap_detail::hive_iterator<T, typename alloc_traits::difference_type, C, storage>;
+
+public:
+    using value_type = T;
+    using allocator_type = Allocator;
+    using pointer = typename alloc_traits::pointer;
+    using const_pointer = typename alloc_traits::const_pointer;
+    using reference = T&;
+    using const_reference = const T&;
+    using size_type = typename alloc_traits::size_type;
+    using difference_type = typename alloc_traits::difference_type;
+    using iterator = basic_iterator<false>;
+    using const_iterator = basic_iterator<true>;
+    using reverse_iterator = std::reverse_iterator<iterator>;
+    using const_reverse_iterator = std::reverse_iterator<const_iterator>;
+
+    static constexpr hive_limits block_capacity_hard_limits() noexcept { return {1, HARD_MAX}; }
+    // True if lim is valid here: within the hard limits, with min <= max (as in std::hive).
+    static constexpr bool is_within_hard_limits(hive_limits lim) noexcept {
+        constexpr hive_limits hl = block_capacity_hard_limits();
+        return hl.min <= lim.min && lim.min <= lim.max && lim.max <= hl.max;
+    }
+
+    // Bytes between markers (an extension, for tests and tuning).
+    static constexpr std::size_t marker_spacing() noexcept { return M; }  // EXTENSION
+
+    // The limits used when none are given: blocks grow from 8 slots (fewer for huge T) to about
+    // 1 MiB, at most the hard limit.
+    static constexpr hive_limits block_capacity_default_limits() noexcept {
+        constexpr std::size_t fit = (std::size_t(1) << 20) / S;  // ~1 MiB blocks
+        constexpr std::size_t max = std::clamp<std::size_t>(fit, 1, HARD_MAX);
+        return {std::min<std::size_t>(8, max), max};
+    }
+
+private:
+    using group_link = typename block::template stored<group>;
+    group_link head_ = nullptr;
+    group_link tail_ = nullptr;
+    group_link free_ = nullptr;      // active blocks with a usable free slot
+    group_link reserved_ = nullptr;  // empty blocks kept for reuse
+    size_type size_ = 0;
+    size_type blocks_ = 0;  // active blocks, for blocks().size()
+    size_type capacity_ = 0;
+    hive_limits limits_ = block_capacity_default_limits();
+    MMJ_NO_UNIQUE_ADDRESS Allocator alloc_;
+
+public:
+    // ------------------------------------------------------ construct / destroy
+    constexpr hive_bitmap() noexcept(noexcept(Allocator())) : hive_bitmap(Allocator()) {}
+    constexpr explicit hive_bitmap(const Allocator& a) noexcept : alloc_(a) {}
+    constexpr explicit hive_bitmap(hive_limits l) : hive_bitmap(l, Allocator()) {}
+    constexpr hive_bitmap(hive_limits l, const Allocator& a) : limits_(checked(l)), alloc_(a) {}
+
+    explicit hive_bitmap(size_type n, const Allocator& a = Allocator())
+        : hive_bitmap(n, block_capacity_default_limits(), a) {}
+    hive_bitmap(size_type n, hive_limits l, const Allocator& a = Allocator())
+        : hive_bitmap(l, a) {
+        reserve(n);
+        while (n--) {
+            emplace();
+        }
+    }
+    hive_bitmap(size_type n, const T& v, const Allocator& a = Allocator())
+        : hive_bitmap(n, v, block_capacity_default_limits(), a) {}
+    hive_bitmap(size_type n, const T& v, hive_limits l, const Allocator& a = Allocator())
+        : hive_bitmap(l, a) {
+        insert(n, v);
+    }
+
+    template <std::input_iterator It>
+    hive_bitmap(It first, It last, const Allocator& a = Allocator())
+        : hive_bitmap(first, last, block_capacity_default_limits(), a) {}
+    template <std::input_iterator It>
+    hive_bitmap(It first, It last, hive_limits l, const Allocator& a = Allocator())
+        : hive_bitmap(l, a) {
+        insert(first, last);
+    }
+
+    template <detail::compatible_range<T> R>
+    hive_bitmap(from_range_t, R&& rg, const Allocator& a = Allocator())
+        : hive_bitmap(from_range, std::forward<R>(rg), block_capacity_default_limits(), a) {}
+    template <detail::compatible_range<T> R>
+    hive_bitmap(from_range_t, R&& rg, hive_limits l, const Allocator& a = Allocator())
+        : hive_bitmap(l, a) {
+        insert_range(std::forward<R>(rg));
+    }
+
+    hive_bitmap(std::initializer_list<T> il, const Allocator& a = Allocator())
+        : hive_bitmap(il, block_capacity_default_limits(), a) {}
+    hive_bitmap(std::initializer_list<T> il, hive_limits l,
+                         const Allocator& a = Allocator())
+        : hive_bitmap(l, a) {
+        insert_range(il);
+    }
+
+    hive_bitmap(const hive_bitmap& o)
+        : hive_bitmap(o, alloc_traits::select_on_container_copy_construction(o.alloc_)) {}
+    hive_bitmap(const hive_bitmap& o, const std::type_identity_t<Allocator>& a)
+        : hive_bitmap(o.limits_, a) {
+        insert_range(o);
+    }
+    hive_bitmap(hive_bitmap&& o) noexcept
+        : limits_(o.limits_), alloc_(std::move(o.alloc_)) {
+        steal(o);
+    }
+    hive_bitmap(hive_bitmap&& o, const std::type_identity_t<Allocator>& a)
+        : hive_bitmap(o.limits_, a) {
+        if (alloc_ == o.alloc_) {
+            steal(o);
+        } else {
+            insert(std::make_move_iterator(o.begin()), std::make_move_iterator(o.end()));
+        }
+    }
+
+    ~hive_bitmap() { release(); }
+
+    hive_bitmap& operator=(const hive_bitmap& o) {
+        if (this == &o) {
+            return *this;
+        }
+        if constexpr (alloc_traits::propagate_on_container_copy_assignment::value) {
+            if (alloc_ != o.alloc_) {
+                release();
+            }
+            alloc_ = o.alloc_;
+        }
+        clear();   // the limits stay this hive's own, as in std::hive
+        insert_range(o);
+        return *this;
+    }
+
+    hive_bitmap& operator=(hive_bitmap&& o) noexcept(
+        alloc_traits::propagate_on_container_move_assignment::value ||
+        alloc_traits::is_always_equal::value) {
+        if (this == &o) {
+            return *this;
+        }
+        constexpr bool pocma = alloc_traits::propagate_on_container_move_assignment::value;
+        if (pocma || alloc_ == o.alloc_) {
+            release();
+            if constexpr (pocma) {
+                alloc_ = std::move(o.alloc_);
+            }
+            steal(o);
+        } else {
+            clear();   // the limits stay this hive's own, as in std::hive
+            insert(std::make_move_iterator(o.begin()), std::make_move_iterator(o.end()));
+            o.clear();   // std::hive: the source is empty afterwards
+        }
+        return *this;
+    }
+
+    hive_bitmap& operator=(std::initializer_list<T> il) {
+        assign(il);
+        return *this;
+    }
+
+    template <std::input_iterator It>
+    void assign(It first, It last) {
+        clear();
+        insert(first, last);
+    }
+    template <detail::compatible_range<T> R>
+    void assign_range(R&& rg) {
+        clear();
+        insert_range(std::forward<R>(rg));
+    }
+    void assign(size_type n, const T& v) {
+        clear();
+        insert(n, v);
+    }
+    void assign(std::initializer_list<T> il) {
+        clear();
+        insert_range(il);
+    }
+
+    allocator_type get_allocator() const noexcept { return alloc_; }
+
+    // --------------------------------------------------------------- iterators
+    iterator begin() noexcept { return first<false>(); }
+    const_iterator begin() const noexcept { return first<true>(); }
+    iterator end() noexcept { return past_end<false>(); }
+    const_iterator end() const noexcept { return past_end<true>(); }
+
+    // Extension, not in std::hive: the active blocks, in iteration order, as hive_block views (a
+    // pair of iterators and a size). for (auto b : h.blocks()) for (auto& x : b) ... visits what
+    // begin()..end() visits. b.size() is O(1). See hive_common.hpp.
+    detail::hive_block_range<hive_bitmap, false> blocks() noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_bitmap, false>(this);
+    }
+    detail::hive_block_range<hive_bitmap, true> blocks() const noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_bitmap, true>(this);
+    }
+    reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }
+    const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator(end()); }
+    reverse_iterator rend() noexcept { return reverse_iterator(begin()); }
+    const_reverse_iterator rend() const noexcept { return const_reverse_iterator(begin()); }
+    const_iterator cbegin() const noexcept { return begin(); }
+    const_iterator cend() const noexcept { return end(); }
+    const_reverse_iterator crbegin() const noexcept { return rbegin(); }
+    const_reverse_iterator crend() const noexcept { return rend(); }
+
+    // ---------------------------------------------------------------- capacity
+    bool empty() const noexcept { return size_ == 0; }
+    size_type size() const noexcept { return size_; }
+    size_type max_size() const noexcept {
+        return std::min<size_type>(unit_traits::max_size(unit_alloc(alloc_)) / (S + 1),
+                                   std::numeric_limits<difference_type>::max());
+    }
+    size_type capacity() const noexcept { return capacity_; }
+
+    void reserve(size_type n) {
+        if (n <= capacity_) {
+            return;
+        }
+        if (n > max_size()) {
+            throw std::length_error("hive_bitmap::reserve: n > max_size()");
+        }
+        while (capacity_ < n) {
+            const size_type want = std::clamp<size_type>(n - capacity_, limits_.min, limits_.max);
+            push_reserved(allocate_group(want, limits_.max));
+        }
+    }
+
+    void shrink_to_fit() {
+        trim_capacity();
+        // Capacity a compacted copy would have: full blocks plus one remainder block.
+        size_type rem = size_ % limits_.max;
+        size_type target = size_ - rem + (rem ? std::max<size_type>(rem, limits_.min) : 0);
+        if (target < capacity_) {
+            rebuild(limits_);
+        }
+    }
+
+    void trim_capacity() noexcept {
+        drop_reserved_if([](const group*) { return true; });
+    }
+    void trim_capacity(size_type n) noexcept {
+        drop_reserved_if([&](const group* g) { return capacity_ - g->capacity >= n; });
+    }
+
+    constexpr hive_limits block_capacity_limits() const noexcept { return limits_; }
+
+    void reshape(hive_limits l) {
+        checked(l);
+        bool fits = true;
+        for (group* g = head_; g; g = g->next) {
+            fits = fits && within(g->capacity, l);
+        }
+        if (fits) {
+            adopt_limits(l);
+        } else {
+            rebuild(l);
+        }
+    }
+
+    // --------------------------------------------------------------- modifiers
+    template <class... Args>
+    iterator emplace(Args&&... args) {
+        group* g = free_;
+        if (!g) [[unlikely]] {
+            return emplace_into_new_block(std::forward<Args>(args)...);
+        }
+
+        // The lowest free slot: the first word with room, then its lowest free bit.
+        const std::size_t w = std::countr_zero(g->free_summary);
+        const word_t f = g->frees[w];
+        const std::size_t i = w * WORD_BITS + std::countr_zero(f);
+        alloc_traits::construct(alloc_, reinterpret_cast<T*>(g->slots + i),
+                                std::forward<Args>(args)...);
+        if (take_lowest_free(g, w, f)) {
+            unlist_free(g);  // block now full
+        }
+        ++g->size;
+        ++size_;
+        return {g->slots + i, g};
+    }
+
+    template <class... Args>
+    iterator emplace_hint(const_iterator, Args&&... args) {
+        return emplace(std::forward<Args>(args)...);
+    }
+
+    iterator insert(const T& v) { return emplace(v); }
+    iterator insert(T&& v) { return emplace(std::move(v)); }
+    iterator insert(const_iterator, const T& v) { return emplace(v); }
+    iterator insert(const_iterator, T&& v) { return emplace(std::move(v)); }
+    void insert(std::initializer_list<T> il) { insert_range(il); }
+
+    template <detail::compatible_range<T> R>
+    void insert_range(R&& rg) {
+        if constexpr (std::ranges::forward_range<R> || std::ranges::sized_range<R>) {
+            reserve(size_ + static_cast<size_type>(std::ranges::distance(rg)));
+        }
+        for (auto&& x : rg) {
+            emplace(std::forward<decltype(x)>(x));
+        }
+    }
+
+    template <std::input_iterator It>
+    void insert(It first, It last) {
+        insert_range(std::ranges::subrange(std::move(first), std::move(last)));
+    }
+
+    void insert(size_type n, const T& v) {
+        reserve(size_ + n);
+        while (n--) {
+            emplace(v);
+        }
+    }
+
+    iterator erase(const_iterator pos) {
+        group* g = pos.g_;
+        const std::size_t i = pos.index();
+        if (g->size == 1) {  // erasing retires the block: the successor is the next block's first
+            group* next = g->next;
+            erase_slot(g, i);
+            return next ? iterator(next->slots + first_live(next), next) : end();
+        }
+        iterator next(pos.p_, g);
+        ++next;  // bit i is still set here, so this is the ordinary successor
+        erase_slot(g, i);
+        return next;
+    }
+
+    iterator erase(const_iterator first, const_iterator last) {
+        // `last` stays valid unless it is end(), which may move when the tail block retires.
+        const bool to_end = last == cend();
+        iterator it = mutable_iter(first);
+        while (to_end ? it != end() : it != last) {
+            it = erase(it);
+        }
+        return to_end ? end() : mutable_iter(last);
+    }
+
+    void swap(hive_bitmap& o) noexcept(alloc_traits::propagate_on_container_swap::value ||
+                                                alloc_traits::is_always_equal::value) {
+        using std::swap;
+        if constexpr (alloc_traits::propagate_on_container_swap::value) {
+            swap(alloc_, o.alloc_);
+        }
+        swap(head_, o.head_);
+        swap(blocks_, o.blocks_);
+        swap(tail_, o.tail_);
+        swap(free_, o.free_);
+        swap(reserved_, o.reserved_);
+        swap(size_, o.size_);
+        swap(capacity_, o.capacity_);
+        swap(limits_, o.limits_);
+    }
+
+    void clear() noexcept {
+        for (group* g = head_; g;) {
+            group* next = g->next;
+            if constexpr (!std::is_trivially_destructible_v<T>) {
+                destroy_all(g);
+            }
+            push_reserved(g);
+            g = next;
+        }
+        head_ = nullptr;
+        tail_ = nullptr;
+        free_ = nullptr;
+        size_ = 0;
+        blocks_ = 0;
+    }
+
+    // -------------------------------------------------------------- operations
+    void splice(hive_bitmap& x) {
+        if (this == &x || !x.head_) {
+            return;
+        }
+        for (group* g = x.head_; g; g = g->next) {
+            if (!within(g->capacity, limits_)) {
+                throw std::length_error(
+                    "hive_bitmap::splice: source block capacity outside limits");
+            }
+        }
+
+        // Renumber the incoming blocks to follow ours, and count their capacity.
+        std::size_t number = tail_ ? tail_->number + 1 : 0;
+        size_type moved = 0;
+        for (group* g = x.head_; g; g = g->next) {
+            g->number = number++;
+            moved += g->capacity;
+        }
+        // Their free slots become ours. Markers need no change: they point to
+        // the block headers, which move with the blocks.
+        for (group* g = x.free_; g;) {
+            group* next = g->next_free;
+            list_free(g);
+            g = next;
+        }
+
+        group_link& link = tail_ ? tail_->next : head_;
+        link = x.head_;
+        x.head_->prev = tail_;
+        tail_ = x.tail_;
+        size_ += x.size_;
+        blocks_ += x.blocks_;
+        capacity_ += moved;
+        x.capacity_ -= moved;
+        x.head_ = nullptr;
+        x.tail_ = nullptr;
+        x.free_ = nullptr;
+        x.size_ = 0;
+        x.blocks_ = 0;
+    }
+    void splice(hive_bitmap&& x) { splice(x); }
+
+    template <class BinaryPredicate = std::equal_to<T>>
+    size_type unique(BinaryPredicate pred = BinaryPredicate()) {
+        const size_type before = size_;
+        if (size_ < 2) {
+            return 0;
+        }
+        for (iterator kept = begin(), it = std::next(kept); it != end();) {
+            if (pred(*kept, *it)) {
+                it = erase(it);
+            } else {
+                kept = it++;
+            }
+        }
+        return before - size_;
+    }
+
+    template <class Compare = std::less<T>>
+    void sort(Compare comp = Compare()) {
+        if (size_ < 2) {
+            return;
+        }
+        using ptr_alloc = typename alloc_traits::template rebind_alloc<T*>;
+        using idx_alloc = typename alloc_traits::template rebind_alloc<size_type>;
+
+        // Sort indices rather than elements: a throwing comparison leaves the hive untouched.
+        std::vector<T*, ptr_alloc> at{ptr_alloc(alloc_)};
+        at.reserve(size_);
+        for (T& x : *this) {
+            at.push_back(std::addressof(x));
+        }
+        std::vector<size_type, idx_alloc> from(size_, idx_alloc(alloc_));
+        std::iota(from.begin(), from.end(), size_type(0));
+        std::sort(from.begin(), from.end(),
+                  [&](size_type a, size_type b) { return comp(*at[a], *at[b]); });
+
+        // Apply the permutation in place, cycle by cycle: slot j receives the value at from[j].
+        for (size_type i = 0; i < size_; ++i) {
+            if (from[i] == i) {
+                continue;
+            }
+            T tmp(std::move(*at[i]));
+            size_type j = i;
+            for (size_type k; (k = from[j]) != i; j = k) {
+                *at[j] = std::move(*at[k]);
+                from[j] = j;
+            }
+            *at[j] = std::move(tmp);
+            from[j] = j;
+        }
+    }
+
+    // O(1): round p down to its marker boundary and read the header pointer
+    // stored just below it. p must point to an element of this hive.
+    // STRONGER than C++26: O(1), one memory read; the standard allows time linear in blocks.
+    iterator get_iterator(const_pointer p) noexcept { return find<false>(p); }
+    const_iterator get_iterator(const_pointer p) const noexcept { return find<true>(p); }
+
+private:
+    // ------------------------------------------------------------- iterators
+    template <bool C>
+    basic_iterator<C> first() const noexcept {
+        if (!head_) {
+            return {};
+        }
+        return {head_->slots + first_live(head_), head_};
+    }
+    template <class, bool> friend class detail::hive_block_range;
+    // The first live element of active block g (an active block is never empty).
+    template <bool C>
+    basic_iterator<C> block_begin(group* g) const noexcept {
+        return {g->slots + first_live(g), g};
+    }
+    template <bool C>
+    basic_iterator<C> past_end() const noexcept {
+        if (!tail_) {
+            return {};
+        }
+        return {tail_->slots + tail_->n, tail_};
+    }
+    static iterator mutable_iter(const_iterator it) noexcept {
+        return {it.p_, it.g_};
+    }  // empty cache
+
+    template <bool C>
+    static basic_iterator<C> find(const_pointer p) noexcept {
+        const auto address = reinterpret_cast<std::uintptr_t>(std::to_address(p));
+        slot* s = const_cast<slot*>(reinterpret_cast<const slot*>(std::to_address(p)));
+        return {s, header_at(address)};
+    }
+
+    // ------------------------------------------------------- limits / sizing
+    static bool within(std::size_t cap, hive_limits l) noexcept {
+        return l.min <= cap && cap <= l.max;
+    }
+    static constexpr hive_limits checked(hive_limits l) {
+        constexpr hive_limits hard = block_capacity_hard_limits();
+        if (l.min > l.max || l.min < hard.min || l.max > hard.max) {
+            throw std::length_error(
+                "hive_bitmap: block capacity limits outside hard limits");
+        }
+        return l;
+    }
+    // Precondition: no active block lies outside `l`.
+    void adopt_limits(hive_limits l) noexcept {
+        limits_ = l;
+        drop_reserved_if([&](const group* g) { return !within(g->capacity, l); });
+    }
+    size_type next_capacity() const noexcept {
+        return std::clamp<size_type>(size_, limits_.min, limits_.max);
+    }
+
+    // Move every element into fresh, compact storage with limits `l`.
+    void rebuild(hive_limits l) {
+        hive_bitmap tmp(l, alloc_);
+        tmp.reserve(size_);
+        for (T& x : *this) {
+            tmp.emplace(std::move_if_noexcept(x));
+        }
+        swap(tmp);  // same allocator, so only the contents move
+    }
+
+    // ------------------------------------------------------------ elements
+    // No block has room: start a new one at the back, reusing a reserved
+    // block before allocating. Kept out of line so emplace stays small.
+    template <class... Args>
+    MMJ_NOINLINE iterator emplace_into_new_block(Args&&... args) {
+        const bool fresh = !reserved_;
+        group* g =
+            fresh ? allocate_group(next_capacity(), limits_.max) : static_cast<group*>(reserved_);
+        const std::size_t w = std::countr_zero(g->free_summary);
+        const std::size_t i = w * WORD_BITS + std::countr_zero(g->frees[w]);
+        try {
+            alloc_traits::construct(alloc_, reinterpret_cast<T*>(g->slots + i),
+                                    std::forward<Args>(args)...);
+        } catch (...) {
+            if (fresh) {
+                deallocate_group(g);
+            }
+            throw;
+        }
+        if (!fresh) {
+            reserved_ = g->next;
+        }
+        link_back(g);
+        list_free(g);
+        mark_live(g, i);
+        if (g->free_summary == 0) {
+            unlist_free(g);  // a one-slot block is full at once
+        }
+        ++g->size;
+        ++size_;
+        return {g->slots + i, g};
+    }
+    static T* element(group* g, std::size_t i) noexcept {
+        return std::launder(reinterpret_cast<T*>(g->slots + i));
+    }
+    void destroy_all(group* g) noexcept {
+        for (std::size_t w = 0; w * WORD_BITS < g->n; ++w) {
+            for (word_t bits = g->words[w]; bits != 0; bits &= bits - 1) {
+                alloc_traits::destroy(alloc_, element(g, w * WORD_BITS + std::countr_zero(bits)));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------- group lists
+    void link_back(group* g) noexcept {
+        g->prev = tail_;
+        g->next = nullptr;
+        g->number = tail_ ? tail_->number + 1 : 0;
+        group_link& link = tail_ ? tail_->next : head_;
+        link = g;
+        tail_ = g;
+        ++blocks_;
+    }
+    void unlink(group* g) noexcept {
+        // At either end of the list, the hive's own head_ or tail_ is the link.
+        group_link& from_before = g->prev ? g->prev->next : head_;
+        group_link& from_after = g->next ? g->next->prev : tail_;
+        from_before = g->next;
+        from_after = g->prev;
+        --blocks_;
+    }
+    void list_free(group* g) noexcept {
+        g->prev_free = nullptr;
+        g->next_free = free_;
+        if (free_) {
+            free_->prev_free = g;
+        }
+        free_ = g;
+    }
+    void unlist_free(group* g) noexcept {
+        group_link& link = g->prev_free ? g->prev_free->next_free : free_;
+        link = g->next_free;
+        if (g->next_free) {
+            g->next_free->prev_free = g->prev_free;
+        }
+    }
+    // Destroys the element in slot i of g and frees the slot; retires g if it empties.
+    void erase_slot(group* g, std::size_t i) {
+        alloc_traits::destroy(alloc_, element(g, i));
+        --size_;
+        if (--g->size == 0) {  // retire the now-empty block
+            if (g->free_summary != 0) {
+                unlist_free(g);
+            }
+            unlink(g);
+            push_reserved(g);
+            return;
+        }
+        const bool was_full = g->free_summary == 0;
+        clear_live(g, i);
+        if (was_full) {
+            list_free(g);
+        }
+    }
+
+    // erase_if(): walks each block's bitmap words, as for_each() does, and erases in place.
+    // Reads a block's words from local copies and stops at its last element, so it never
+    // looks at a block after erasing its last element retires it.
+    template <class Pred>
+    size_type erase_if_impl(Pred& pred) {
+        const size_type before = size_;
+        [[maybe_unused]] size_type erased = 0;
+        for (group* g = head_; g;) {
+            group* next = g->next;
+            std::size_t left = g->size;
+            word_t sum = g->live_summary;
+            while (left != 0) {
+                const std::size_t w = std::countr_zero(sum);
+                sum &= sum - 1;
+                word_t bits = g->words[w];
+                while (bits != 0 && left != 0) {
+                    const std::size_t i = w * WORD_BITS + std::countr_zero(bits);
+                    bits &= bits - 1;
+                    --left;
+                    const bool erase_it = pred(*element(g, i));
+                    assert(size_ == before - erased &&
+                           "erase_if(h, pred): pred must not insert into or erase from h");
+                    if (erase_it) {
+                        erase_slot(g, i);
+                        ++erased;
+                    }
+                }
+            }
+            g = next;
+        }
+        return before - size_;
+    }
+    template <class T2, class A2, class P2>
+    friend typename hive_bitmap<T2, A2>::size_type erase_if(hive_bitmap<T2, A2>&, P2);
+
+    void push_reserved(group* g) noexcept {
+        reset_bits(g);
+        g->size = 0;
+        g->prev = nullptr;
+        g->prev_free = nullptr;
+        g->next_free = nullptr;
+        g->next = reserved_;
+        reserved_ = g;
+    }
+    template <class Pred>
+    void drop_reserved_if(Pred pred) noexcept {
+        for (group_link* p = &reserved_; *p;) {
+            group* g = *p;
+            if (pred(g)) {
+                *p = g->next;
+                deallocate_group(g);
+            } else {
+                p = &g->next;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ allocation
+    // The allocator's pointer for an address it handed out (the identity for
+    // raw pointers; pointer_to for fancy ones).
+    template <class Traits, class U>
+    static typename Traits::pointer fancy(U* p) noexcept {
+        return std::pointer_traits<typename Traits::pointer>::pointer_to(*p);
+    }
+    // Allocate a block for `cap` usable slots (up to cmax if the memory allows).
+    // First request exactly what an M-aligned allocation would need; keep it
+    // if wherever it landed still holds 7/8 of cap (and limits.min). Otherwise
+    // free it and request enough slack for the worst alignment.
+    group* allocate_group(size_type cap, size_type cmax) {
+        const std::size_t n = slots_for(cap);
+        const std::size_t exact = sizeof(group*) + n * S + 2 * word_count(n) * sizeof(word_t) + 8;
+        const std::size_t enough = std::max<std::size_t>({limits_.min, 1, cap - cap / 8});
+        cmax = std::max<std::size_t>(cmax, cap);
+
+        group_alloc ga(alloc_);
+        unit_alloc ua(alloc_);
+        group* header = std::to_address(group_traits::allocate(ga, 1));
+        unit* raw = nullptr;
+        std::size_t units = 0;
+        layout L;
+        try {
+            const std::size_t attempts[] = {exact, exact + M + sizeof(group*)};
+            for (std::size_t bytes : attempts) {
+                units = (bytes + UNIT - 1) / UNIT;
+                raw = std::to_address(unit_traits::allocate(ua, units));
+                L = plan(reinterpret_cast<std::uintptr_t>(raw), units * UNIT, cmax);
+                if (usable(L.n) >= enough || bytes == attempts[1]) {
+                    break;
+                }
+                unit_traits::deallocate(ua, fancy<unit_traits>(raw), units);
+            }
+        } catch (...) {
+            group_traits::deallocate(ga, fancy<group_traits>(header), 1);
+            throw;
+        }
+
+        group* g = format(header, L, raw, units);
+        capacity_ += g->capacity;
+        return g;
+    }
+    void deallocate_group(group* g) noexcept {
+        group_alloc ga(alloc_);
+        unit_alloc ua(alloc_);
+        capacity_ -= g->capacity;
+        unit_traits::deallocate(ua, fancy<unit_traits>(static_cast<unit*>(g->raw)), g->units);
+        group_traits::deallocate(ga, fancy<group_traits>(g), 1);
+    }
+
+    void steal(hive_bitmap& o) noexcept {
+        head_ = std::exchange(o.head_, nullptr);
+        tail_ = std::exchange(o.tail_, nullptr);
+        blocks_ = std::exchange(o.blocks_, 0);
+        free_ = std::exchange(o.free_, nullptr);
+        reserved_ = std::exchange(o.reserved_, nullptr);
+        size_ = std::exchange(o.size_, 0);
+        capacity_ = std::exchange(o.capacity_, 0);
+        limits_ = o.limits_;
+    }
+
+    void release() noexcept {
+        clear();
+        trim_capacity();
+    }
+};
+
+// ---------------------------------------------------------------- free functions
+template <class T, class A>
+void swap(hive_bitmap<T, A>& a,
+          hive_bitmap<T, A>& b) noexcept(noexcept(a.swap(b))) {
+    a.swap(b);
+}
+
+template <class T, class A, class Pred>
+typename hive_bitmap<T, A>::size_type erase_if(hive_bitmap<T, A>& c, Pred pred) {
+    return c.erase_if_impl(pred);
+}
+
+template <class T, class A, class U = T>
+typename hive_bitmap<T, A>::size_type erase(hive_bitmap<T, A>& c,
+                                                     const U& value) {
+    return erase_if(c, [&](const T& e) { return e == value; });
+}
+
+// ----------------------------------------------------------- deduction guides
+template <std::input_iterator It, class A = std::allocator<std::iter_value_t<It>>>
+hive_bitmap(It, It, A = A()) -> hive_bitmap<std::iter_value_t<It>, A>;
+
+template <std::input_iterator It, class A = std::allocator<std::iter_value_t<It>>>
+hive_bitmap(It, It, hive_limits,
+                     A = A()) -> hive_bitmap<std::iter_value_t<It>, A>;
+
+template <std::ranges::input_range R, class A = std::allocator<std::ranges::range_value_t<R>>>
+hive_bitmap(from_range_t, R&&,
+                     A = A()) -> hive_bitmap<std::ranges::range_value_t<R>, A>;
+
+template <std::ranges::input_range R, class A = std::allocator<std::ranges::range_value_t<R>>>
+hive_bitmap(from_range_t, R&&, hive_limits,
+                     A = A()) -> hive_bitmap<std::ranges::range_value_t<R>, A>;
+
+}  // namespace mmj::containers::detail
+
+#endif  // MMJ_HIVE_BITMAP_CONTAINER_HPP

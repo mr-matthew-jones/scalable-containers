@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scalable Containers: all documentation</title>
+<meta name="claude:search" content="Overview of Scalable Containers, header-only C++20 containers for large, densely used data: index_set, index_map with dense or packed storage, and C++26 std::hive with constant-time get_iterator(). Links to the reference pages, a complexity table with measured timings, and memory notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16171b);--ink:light-dark(#1b1b1b,#e6e6e3);--mute:light-dark(#62656b,#9a9ca3);--line:light-dark(#d7d9de,#33363d);--box:light-dark(#f6f7f9,#1e2026);--head:light-dark(#eceef2,#262931);--link:light-dark(#0b4fb3,#7fb0ff);--acc:light-dark(#b3261e,#ff8a80);--code:"Noto Sans Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+code,pre,.m{font-family:var(--code);font-size:.9em}code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px}
+h1{overflow-wrap:anywhere;font-size:clamp(28px,4.4vw,40px);line-height:1.1;margin:.2em 0 .1em;font-family:var(--code);font-weight:600}
+h2{font-size:22px;margin:1.8em 0 .5em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+h3{font-size:17px;margin:1.4em 0 .4em}
+p,li{max-width:76ch}
+table{border-collapse:collapse;width:100%;margin:.6em 0 1em}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--head);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+header .in{max-width:1240px;margin:0 auto;padding:0 16px;display:flex;gap:18px;align-items:center;min-height:52px}
+header b{flex:none;font-family:var(--code);font-weight:600;white-space:nowrap}
+header nav{display:flex;gap:4px;overflow-x:auto}
+header nav a{flex:none;color:inherit;opacity:.78;padding:14px 10px;white-space:nowrap;font-size:15px}
+header nav a.on{opacity:1;box-shadow:inset 0 -3px var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
+.page{display:none}.page.on{display:block}
+.crumb{color:var(--mute);font-size:14px;margin-top:18px}
+.dcl{border:1px solid var(--line);background:var(--box);margin:.8em 0 1.2em}
+.dcl .hd{padding:6px 12px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
+.dcl .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:6px 12px;border-top:1px dashed var(--line)}
+.dcl .r:first-of-type{border-top:0}
+.dcl pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dcl .n{color:var(--mute);font-family:var(--code);font-size:14px;white-space:nowrap}
+.mt td:first-child{width:34%;font-family:var(--code);font-size:.92em}
+.mt td:last-child small{color:var(--mute);display:block}
+.mt tr.g td{background:var(--head);font-family:inherit;font-weight:600;font-size:15px}
+.mem{border-top:3px solid var(--ink);margin-top:2.4em;padding-top:.3em}
+.mem>h3{font-family:var(--code);font-size:19px;margin-top:.4em}
+.mem dl{display:grid;grid-template-columns:minmax(7em,max-content) minmax(0,1fr);gap:4px 16px;margin:.6em 0}
+.mem dt{font-weight:600}.mem dd{margin:0}
+.ex{position:relative;border:1px solid var(--line);background:var(--box);margin:.6em 0}
+.ex pre{margin:0;padding:12px 14px;line-height:1.45}
+.ex .lbl{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:0 0 0 12px;font-size:14px;color:var(--mute)}
+.ex button{font:inherit;font-size:14px;border:0;border-left:1px solid var(--line);background:none;color:var(--link);min-height:40px;padding:0 14px;cursor:pointer}
+.out pre{background:var(--bg)}
+.note{border-left:4px solid var(--acc);padding:4px 14px;margin:1em 0;background:var(--box)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:1em 0}
+.cmp div{border:1px solid var(--line);padding:4px 16px 10px}
+.cmp h3{font-family:var(--code)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;margin:.4em 0 1em}
+</style>
+
+<style>
+.ext{display:inline-block;font:600 11px/1.55 var(--code,monospace);letter-spacing:.05em;text-transform:uppercase;color:#7a4300;background:#fff0d1;border:1px solid #e3b25c;border-radius:4px;padding:0 6px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.ext.str{color:#0b5a2a;background:#ddf5e4;border-color:#6cc08b}
+@media (prefers-color-scheme:dark){.ext{color:#ffd08a;background:#3d2a08;border-color:#8a6420}.ext.str{color:#9be3b4;background:#0f3320;border-color:#2f7a4c}}
+</style>
+<header><div class="in"><b>Scalable Containers</b><nav id="nav">
+<a href="#overview">Overview</a><a href="#i-index-set">index_set</a><a href="#i-index-map">index_map</a><a href="#h-overview">hive</a>
+</nav></div></header>
+
+<main>
+<section class="page on" id="overview">
+<div class="crumb">mmj::containers</div>
+<h1>Scalable Containers</h1>
+<p>C++ containers for large, dense datasets of up to billions of elements, with fast, predictable insertion, erasure, lookup and iteration. Every common operation takes constant time, actual or amortised, and that constant is small: compact bit-level storage and cache-friendly layouts keep operations to a few nanoseconds typically and rarely more than about 100, tens of millions per second on one thread, whether a container holds a thousand elements or a billion.</p>
+<p>The library has two families. The <strong>index containers</strong> hold sets and maps of unsigned indices of up to 32 bits, such as vertex, element or particle numbers, in compact bit-level storage with ordered traversal and parallel loops. The <strong>hives</strong> are implementations of C++26 <code>std::hive</code> for objects that must never move, and they strengthen the C++26 requirements: turning a pointer back into an iterator (<code>get_iterator()</code>) takes constant time, where C++26 allows time linear in the number of active blocks. So plain element pointers can serve as handles.</p>
+<p>Everything is header-only C++20 in namespace <code>mmj::containers</code> (C++23 library features are used where available), and depends only on the standard library, with optional oneTBB for parallel loops. It is tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. libc++ has <code>std::atomic_ref</code> only from version 19 (Xcode 16.3 or later on macOS), so <code>index_set</code> needs libc++ 19 or later there; the hives work with older libc++.</p>
+
+<h2 id="highlights">Highlights</h2>
+<ul>
+<li><strong>Constant time at any size.</strong> Insert, erase, lookup and stepping stay constant time, actual or amortised, from thousands of elements to billions.</li>
+<li><strong>Two tuned layouts each.</strong> <code>index_map</code> comes dense or packed, and <code>hive</code> comes bitmap or skipfield. Each suits a different workload, and switching is one template argument.</li>
+<li><strong>Pointers make good handles.</strong> A hive turns an element pointer back into an iterator in constant time, a stronger guarantee than C++26 asks for.</li>
+<li><strong>Fast whole-container loops.</strong> Loop block by block, use a <code>for_each()</code> that can beat an ordinary loop, or spread the work over threads with oneTBB, for both the index containers and the hives.</li>
+<li><strong>Compact.</strong> An <code>index_set</code> takes about one bit per possible index, so 100 million indices fit in 12.7 MB.</li>
+<li><strong>Standard where it can be.</strong> The hives follow C++26 <code>std::hive</code>, and every extension is clearly marked, in the code and in these pages.</li>
+</ul>
+
+<div class="cmp">
+<div><h3><a href="#i-index-set">index_set</a></h3><p>An ordered set of indices, like <code>std::set&lt;std::uint32_t&gt;</code> over a fixed range. One bit per index plus 1.6%: 100 million indices take 12.7 MB. Lazy set algebra, parallel traversal and lock-free concurrent insert.</p></div>
+<div><h3><a href="#i-index-map">index_map&lt;K, V, dense&gt;</a></h3><p>An ordered map from index to value, like <code>std::map&lt;K, V&gt;</code>, with one value slot per possible key. Best for dense data and small values. References to values never move.</p></div>
+<div><h3><a href="#i-packed-index-map">index_map&lt;K, V, packed&gt;</a></h3><p>The same interface, with values packed into a vector of exactly <code>size()</code> entries. Best for sparse data and large values. The fastest traversal is one contiguous pass.</p></div>
+<div><h3><a href="#h-bitmap-hive">hive&lt;T, bitmap&gt;</a></h3><p>The all-round hive. Least memory for large hives, the fastest refilling of erased slots and constant-time <code>get_iterator()</code>.</p></div>
+<div><h3><a href="#h-skipfield-hive">hive&lt;T, skipfield&gt;</a></h3><p>The hive for traversal-heavy work. The fastest dense iteration, 16-byte iterators and constant-time <code>get_iterator()</code>.</p></div>
+<div><h3><a href="#h-reference-hive">hive_simple&lt;T&gt;</a></h3><p>A simple <code>std::hive</code> written to be read, and the baseline <code>hive</code> is tested and measured against.</p></div>
+</div>
+<p>The layout of <code>index_map</code> and the layout of <code>hive</code> are template arguments with no default (<code>index_map_layout::dense</code> or <code>::packed</code>, <code>hive_layout::bitmap</code> or <code>::skipfield</code>), so the choice is always written down. Each reference page has a comparison to help choose, and the hive page has a short <a href="#h-overview">which hive do I want</a> guide.</p>
+
+<h2>Reference pages</h2>
+<table class="stack"><thead><tr><th>Page</th><th>Covers</th></tr></thead><tbody>
+<tr><td><a href="#i-overview">Index containers reference</a></td><td><code>index_set</code>, set expressions, <code>index_map</code> with dense and packed layout, <code>parallel_for_each()</code>, and <a href="#i-map-comparison">the two layouts side by side</a></td></tr>
+<tr><td><a href="#h-overview">Hive reference</a></td><td>Which hive to choose, the shared hive interface, <code>hive</code> with both layouts, <code>hive_simple</code>, and <a href="#h-comparison">the three side by side</a></td></tr>
+</tbody></table>
+
+<h2 id="complexity">Common operations</h2>
+<style>
+.good{color:light-dark(#18794e,#5fd38d);font-weight:600}.bad{color:light-dark(#c62828,#ff8a80);font-weight:600}
+.cx tr.g td{background:var(--head);font-weight:600}
+@media(max-width:600px){.cx.stack td{padding-inline-start:10.5em}.cx.stack td::before{width:10em;margin-inline-start:-10.5em}}
+</style>
+<p>Constant time throughout, except where marked. <span class="bad">Red</span> marks an operation that is not constant time, and amortised means an occasional growth step is spread over many calls. Bulk operations such as <code>clear()</code>, copying and destruction are linear, as in the standard containers.</p>
+<table class="cx stack"><thead><tr><th>Operation</th><th>index_set</th><th>index_map dense</th><th>index_map packed</th><th>hive</th><th>hive_simple</th></tr></thead><tbody>
+<tr><td>Insert</td><td>O(1)</td><td>O(1)</td><td>O(1) amortised</td><td>O(1) amortised</td><td>O(1) amortised</td></tr>
+<tr><td>Erase</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td>Lookup</td><td>O(1) <code>contains()</code></td><td>O(1) <code>find()</code>, <code>at()</code></td><td>O(1) <code>find()</code>, <code>at()</code></td><td>O(1) <code>get_iterator()</code> from a pointer</td><td class="bad">O(blocks) <code>get_iterator()</code></td></tr>
+<tr><td>Iteration step (<code>begin()</code>, <code>++</code>)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td><code>empty()</code></td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td><code>size()</code></td><td class="bad">O(used words): linear</td><td class="bad">O(used words): linear</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+<tr class="g"><td colspan="6">Bulk and less common operations</td></tr>
+<tr><td>Full traversal</td><td>O(members)</td><td>O(entries)</td><td>O(entries)</td><td>O(elements)</td><td>O(elements)</td></tr>
+<tr><td><code>clear()</code></td><td>O(used words)</td><td>O(entries)</td><td>O(entries)</td><td>O(elements)</td><td>O(elements)</td></tr>
+<tr><td>Construct with a capacity</td><td>O(capacity / 64)</td><td>O(capacity / 64)</td><td>O(capacity / 64)</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td><code>advance()</code>, <code>distance()</code></td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>O(blocks crossed)</td><td>O(blocks crossed)</td></tr>
+<tr><td><code>reserve()</code>, <code>shrink_to_fit()</code></td><td>O(capacity / 64)</td><td colspan="2">O(capacity / 64 + entries)</td><td colspan="2">Linear in the blocks or elements moved</td></tr>
+</tbody></table>
+<p>Constant here means the cost has a fixed upper bound that does not grow with the container, and typical operations cost much less than that bound. In the index containers an insert writes at most 6 memory words and an iteration step reads at most 11, because the summary hierarchy has at most 6 levels for 2<sup>32</sup> keys. Most operations touch a single word, and even the worst case stays fast:</p>
+<table class="stack"><thead><tr><th><code>index_set</code>, capacity 2<sup>32</sup></th><th>Typical</th><th>Worst case</th></tr></thead><tbody>
+<tr><td>Insert</td><td><!--m:index_set.insert.sequential-->2.1 ns<!--/m--> in sequence; <!--m:index_set.insert.present-->1.4 ns<!--/m--> if already present</td><td><!--m:index_set.insert.random,index_set.insert.worst-->28&ndash;39 ns<!--/m-->: random indices over the whole range, or every level written</td></tr>
+<tr><td><code>contains()</code></td><td><!--m:index_set.contains.hot-->0.93 ns<!--/m--></td><td><!--m:index_set.contains.random-->16 ns<!--/m-->: random lookups across 512 MiB, one cache miss each</td></tr>
+<tr><td>Iteration, per member</td><td><!--m:index_set.for_each.dense-->0.54 ns<!--/m--> with <code>for_each()</code>; <!--m:index_set.iterate.dense-->4.4 ns<!--/m--> with <code>++</code></td><td><!--m:index_set.iterate.worst-->117 ns<!--/m-->: a step across a large empty region, climbing all 6 levels</td></tr>
+</tbody></table>
+<p>The worst cases are set mostly by cache misses, not by the number of levels. An expensive iteration step happens only where members are far apart, so a full traversal of densely used keys runs at the typical rate. Measured with <code>benchmarks/index_set/bench_index_set.cpp</code> on <!--m:meta.index_set.date-->13 Dec 2026<!--/m-->: <!--m:meta.index_set.compiler-->GCC 13.3<!--/m-->, <code>-O3</code> (CMake Release), <!--m:meta.index_set.machine-->4 logical CPUs, Intel Xeon Processor @ 2.10GHz<!--/m-->, best of 5 runs.</p>
+<p>The exceptions, in full:</p>
+<ul>
+<li><code>index_set::size()</code> and <code>index_map::size()</code> count the members, in time proportional to the 64-index words in use. Use <code>empty()</code> to test for no members, which is O(1). With packed layout, <code>size()</code> is O(1).</li>
+<li><code>hive_simple::get_iterator()</code> searches the blocks: linear in the number of active blocks, which is what C++26 requires. <code>hive</code> strengthens this to constant time with either layout.</li>
+<li>Insertion into a packed <code>index_map</code> is amortised because its value vector grows. A hive insert that needs a new block pays for allocating it, which is spread over the block's slots.</li>
+</ul>
+
+<h2>Built for large, dense data</h2>
+<table class="stack"><thead><tr><th>Container</th><th>Memory</th><th>Scale</th></tr></thead><tbody>
+<tr><td><code>index_set</code></td><td>1 bit per possible index, plus 1.6%, whatever the number of members</td><td>Up to 2<sup>32</sup> indices. Smaller than <code>std::set</code> once more than 1 index in 380 is a member</td></tr>
+<tr><td><code>index_map</code>, dense</td><td>The key set plus one value slot per possible key</td><td>Best when many keys are used, or values are 4 bytes or less</td></tr>
+<tr><td><code>index_map</code>, packed</td><td>The key set, 4 bytes per possible key, plus the stored values and their keys</td><td>Best when fewer keys are used, or values are large</td></tr>
+<tr><td><code>hive</code></td><td>About <!--m:hive.memory.1M_elements.8B.bitmap-->6%<!--/m--> (bitmap) or <!--m:hive.memory.1M_elements.8B.skipfield-->28%<!--/m--> (skipfield) over the elements at 1M 8-byte elements</td><td>Measured to 100M elements: pointer to iterator takes <!--m:hive.get_iterator.10M_elements.8B.skipfield,hive.get_iterator.10M_elements.8B.bitmap-->38&ndash;49 ns<!--/m--> at 10M elements, and <!--m:hive.get_iterator.100M_elements.8B.skipfield,hive.get_iterator.100M_elements.8B.bitmap-->70&ndash;82 ns<!--/m--> at 100M as cache misses grow</td></tr>
+</tbody></table>
+<p>The index containers suit dense key ranges: memory follows the capacity, not the number of entries. A few members scattered over a huge range are cheaper in a <code>std::set</code> or a sorted vector.</p>
+
+<h2>Headers</h2>
+<table class="stack"><thead><tr><th>Header</th><th>Provides</th></tr></thead><tbody>
+<tr><td><code>index_set/index_set.hpp</code></td><td><code>index_set</code>, insert modes and set expressions</td></tr>
+<tr><td><code>index_set/index_set_parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_set</code> and set expressions (needs oneTBB)</td></tr>
+<tr><td><code>index_map/index_map.hpp</code></td><td><code>index_map</code> with both layouts</td></tr>
+<tr><td><code>index_map/index_map_parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_map</code>, and for sets too (needs oneTBB)</td></tr>
+<tr><td><code>hive/hive.hpp</code></td><td><code>hive</code> with both layouts, <code>hive_layout</code> and <code>pmr::hive</code></td></tr>
+<tr><td><code>hive/hive_simple.hpp</code></td><td><code>hive_simple</code></td></tr>
+</tbody></table>
+<p>Build and test with CMake from the workspace root: <code>cmake --preset asan &amp;&amp; cmake --build --preset asan &amp;&amp; ctest --preset asan</code>. See <code>README.md</code> there.</p>
+</section>
+
+
+
+<!-- =============================== OVERVIEW =============================== -->
+<section class="page" id="i-overview">
+<div class="crumb">Scalable Containers &rsaquo; mmj::containers</div>
+<h1>Index containers</h1>
+<p>A set and a map of unsigned integer keys: indices of up to 32 bits in <code>[0, capacity)</code>, such as vertex, tet or element numbers. Capacity reaches 2<sup>32</sup>, about 4.3 billion, and the containers are built to hold hundreds of millions of items. The map comes with two layouts. All are ordered, constant time for insert, erase, lookup and each iteration step, and store one bit per possible key for membership, with a small hierarchy of summary words that lets traversal skip empty regions.</p>
+
+<div class="cmp">
+<div><h3><a href="#i-index-set">index_set</a></h3><p>A sorted set of indices, like <code>std::set&lt;std::uint32_t&gt;</code> with a bounded key range. One bit per index plus 1.6%. Lazy set algebra, parallel traversal, lock-free concurrent insert.</p></div>
+<div><h3><a href="#i-index-map">index_map&lt;K, V, index_map_layout::dense&gt;</a></h3><p>A sorted map, like <code>std::map&lt;K, V&gt;</code>, with one value slot per possible key. Best for dense maps and small values. References to values never move.</p></div>
+<div><h3><a href="#i-packed-index-map">index_map&lt;K, V, index_map_layout::packed&gt;</a></h3><p>The same interface with the values packed into a vector of exactly <code>size()</code> entries. Best for sparse maps and large values. <code>size()</code> is O(1).</p></div>
+</div>
+
+<h2>Headers</h2>
+<table class="stack"><thead><tr><th>Header</th><th>Provides</th></tr></thead><tbody>
+<tr><td><code>index_set/index_set.hpp</code></td><td><a href="#i-index-set"><code>index_set</code></a>, the insert modes <a href="#i-set-insert"><code>exclusive</code> and <code>concurrent</code></a>, and the <a href="#i-set-expressions">set expression</a> operators. No dependencies beyond the standard library (C++20).</td></tr>
+<tr><td><code>index_map/index_map.hpp</code></td><td><a href="#i-index-map"><code>index_map&lt;K, V, Layout&gt;</code></a>, <code>index_map_layout</code>, the <code>index_key</code> concept and the <code>index_map_interface</code> concept that both layouts are checked against</td></tr>
+<tr><td><code>index_map/index_map_dense.hpp</code><br><code>index_map/index_map_packed.hpp</code></td><td>The implementations behind <code>index_map</code>, <code>detail::index_map_dense</code> and <code>detail::index_map_packed</code>. Included by <code>index_map/index_map.hpp</code>; not meant to be named directly.</td></tr>
+<tr><td><code>index_set/index_set_parallel.hpp</code></td><td><a href="#i-parallel-for-each"><code>parallel_for_each()</code></a> for sets and set expressions. Requires oneTBB.</td></tr>
+<tr><td><code>index_map/index_map_parallel.hpp</code></td><td><a href="#i-parallel-for-each"><code>parallel_for_each()</code></a> for maps, and includes the set version. Requires oneTBB.</td></tr>
+</tbody></table>
+<p>All headers need C++20 and depend only on the standard library, plus oneTBB for the two <code>_parallel.hpp</code> headers. <code>index_map</code> lives in its own folder, <code>include/index_map/</code>, and builds on <code>index_set</code>. They are tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. With libc++, <code>index_set</code> needs version 19 or later (Xcode 16.3 or later on macOS), the first with <code>std::atomic_ref</code>.</p>
+
+<h2 id="i-map-comparison">Dense and packed layout side by side</h2>
+<style>
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:1em 0}
+.side>div{border:1px solid var(--line);border-top:4px solid var(--ink);padding:4px 16px 12px}
+.side>div:last-child{border-top-color:var(--acc)}
+.side h3{font-family:var(--code)}
+.side ul{padding-left:1.1em;margin:.4em 0}
+.bars{margin:1em 0 1.4em}
+.bars .row{display:grid;grid-template-columns:minmax(9em,15em) minmax(0,1fr);gap:4px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.bars .lab{font-size:15px}
+.bars .pair{display:grid;gap:4px}
+.bars .b{display:flex;align-items:center;gap:8px;font-size:13px;font-family:var(--code)}
+.bars .b i{display:block;height:14px;background:var(--ink);flex:none}
+.bars .b.p i{background:var(--acc)}
+.bars .key{display:flex;gap:18px;font-size:14px;margin:.3em 0}
+.bars .key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--ink)}
+.bars .key span.p::before{background:var(--acc)}
+@media(max-width:600px){.bars .row{grid-template-columns:minmax(0,1fr)}}
+.cx td:nth-child(2),.cx td:nth-child(3){width:30%}
+.cx tr.g td{background:var(--head);font-weight:600}
+.good{color:light-dark(#18794e,#5fd38d);font-weight:600}.bad{color:light-dark(#c62828,#ff8a80);font-weight:600}
+</style>
+<p>The two maps have the same interface and the same ordered, constant-time behaviour. They differ in where the values live: the dense layout reserves a slot for every possible key, while the packed layout stores only the entries that exist.</p>
+
+<div class="side">
+<div><h3><a href="#i-index-map">dense</a></h3>
+<ul>
+<li>Memory set by the capacity, not by the number of entries</li>
+<li>References to values never break on insert or erase</li>
+<li>Ordered iteration visits values in memory order</li>
+<li>Best for dense data, or values of 4 bytes or less</li>
+</ul></div>
+<div><h3><a href="#i-packed-index-map">packed</a></h3>
+<ul>
+<li>Memory grows with the entries you store</li>
+<li><code>size()</code> is instant</li>
+<li>Fastest traversal: one contiguous pass over the values</li>
+<li>Best for sparse data or large values</li>
+</ul></div>
+</div>
+
+<h3>Memory</h3>
+<p>For a capacity of 1,000,000 keys. Both include the 0.125 MB key set; the packed figures leave out spare capacity in its value vector, which can add up to about as much again after growth.</p>
+<div class="bars">
+<div class="key"><span>dense</span><span class="p">packed</span></div>
+<div class="row"><div class="lab"><code>int</code>, 10% of keys used</div><div class="pair"><div class="b"><i style="width:calc(4.125/64.125*80%)"></i>4.1 MB</div><div class="b p"><i style="width:calc(4.925/64.125*80%)"></i>4.9 MB</div></div></div>
+<div class="row"><div class="lab"><code>double</code>, 10% used</div><div class="pair"><div class="b"><i style="width:calc(8.125/64.125*80%)"></i>8.1 MB</div><div class="b p"><i style="width:calc(5.325/64.125*80%)"></i>5.3 MB</div></div></div>
+<div class="row"><div class="lab"><code>double</code>, 50% used</div><div class="pair"><div class="b"><i style="width:calc(8.125/64.125*80%)"></i>8.1 MB</div><div class="b p"><i style="width:calc(10.125/64.125*80%)"></i>10.1 MB</div></div></div>
+<div class="row"><div class="lab">64-byte struct, 10% used</div><div class="pair"><div class="b"><i style="width:calc(64.125/64.125*80%)"></i>64.1 MB</div><div class="b p"><i style="width:calc(10.925/64.125*80%)"></i>10.9 MB</div></div></div>
+</div>
+<table class="stack"><thead><tr><th></th><th>dense</th><th>packed</th></tr></thead><tbody>
+<tr><td>Bytes</td><td><var>C</var>/8 + <var>C</var> &times; <var>s</var></td><td><var>C</var>/8 + <var>C</var> &times; 4 + <var>E</var> &times; (<var>s</var> + 4)</td></tr>
+<tr><td>Smaller when</td><td>more than (<var>s</var> &minus; 4) / (<var>s</var> + 4) of the keys are used, and always when <var>s</var> &le; 4</td><td>fewer keys are used than that: below about 1/3 for a <code>double</code>, below about 88% for a 64-byte struct</td></tr>
+<tr><td>Unused keys</td><td>Their slots are allocated but never written, so the operating system may not commit those pages</td><td>Cost 4 bytes each in the slot table</td></tr>
+</tbody></table>
+<p><var>C</var> is the capacity, <var>E</var> the number of entries, <var>s</var> = <code>sizeof(V)</code>, <var>W</var> the number of used 64-key words.</p>
+
+<h3>Complexity</h3>
+<table class="cx stack"><thead><tr><th>Operation</th><th>dense</th><th>packed</th></tr></thead><tbody>
+<tr class="g"><td colspan="3">Same in both</td></tr>
+<tr><td>Construct with capacity <var>C</var></td><td>O(<var>C</var>/64)</td><td>O(<var>C</var>/64)</td></tr>
+<tr><td><code>find()</code>, <code>contains()</code>, <code>count()</code>, <code>at()</code></td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td><code>empty()</code></td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td><code>begin()</code>, <code>++</code>, <code>lower_bound()</code></td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td>Ordered <code>for_each()</code>, full iteration</td><td>O(<var>E</var>)</td><td>O(<var>E</var>)</td></tr>
+<tr><td><code>clear()</code></td><td>O(<var>W</var>) + <var>E</var> destructors</td><td>O(<var>W</var>) + <var>E</var> destructors</td></tr>
+<tr><td><code>extract()</code>, <code>erase_if()</code></td><td>O(<var>E</var>)</td><td>O(<var>E</var>)</td></tr>
+<tr><td><code>clone()</code></td><td>O(<var>C</var>/64 + <var>E</var>)</td><td>O(<var>C</var>/64 + <var>E</var>)</td></tr>
+<tr class="g"><td colspan="3">Different <small style="font-weight:400">(<span class="good">green</span> is better, <span class="bad">red</span> is worse)</small></td></tr>
+<tr><td><code>size()</code></td><td class="bad">O(<var>W</var>), linear</td><td class="good">O(1), constant</td></tr>
+<tr><td>Insertion (<code>try_emplace()</code>, <code>operator[]</code>, ...)</td><td class="good">O(1)</td><td class="bad">O(1) amortised: the value vector may grow</td></tr>
+<tr><td><code>erase()</code></td><td class="good">O(1): one destructor</td><td class="bad">O(1): one move assignment and one destructor</td></tr>
+<tr><td>Unordered traversal</td><td class="bad">Not available</td><td class="good">O(<var>E</var>), one contiguous pass</td></tr>
+<tr><td>Memory access in ordered iteration</td><td class="good">Direct: values are read in key order, linear and cache-friendly over runs of keys</td><td class="bad">Indirect: each read goes through the slot table to a scattered position</td></tr>
+<tr><td><code>reserve(n)</code></td><td class="bad">O(<var>n</var>/64 + <var>E</var>): moves every value</td><td class="good">O(<var>n</var>/64 + <var>E</var>): values stay put</td></tr>
+<tr><td><code>shrink_to_fit()</code></td><td>O(<var>c</var>/64 + <var>E</var>): moves every value</td><td>O(<var>c</var>/64 + <var>E</var>), and shrinks the value vector</td></tr>
+</tbody></table>
+
+<h3>Interface</h3>
+<table class="stack"><thead><tr><th></th><th>dense</th><th>packed</th></tr></thead><tbody>
+<tr><td>Shared members</td><td colspan="2">Construction, <code>clone()</code>, <code>at()</code>, <code>operator[]</code>, iterators, <code>try_emplace()</code>, <code>emplace()</code>, <code>insert()</code>, <code>insert_or_assign()</code>, <code>erase()</code>, <code>erase_if()</code>, <code>clear()</code>, <code>extract()</code>, <code>find()</code>, <code>contains()</code>, <code>count()</code>, <code>lower_bound()</code>, <code>keys()</code>, <code>for_each()</code>, <code>reserve()</code>, <code>shrink_to_fit()</code>, <code>capacity()</code>, <code>size()</code>, <code>empty()</code></td></tr>
+<tr><td>Extra members</td><td>&mdash;</td><td><a href="#i-packed-for-each-unordered"><code>for_each_unordered()</code></a>, <a href="#i-packed-packed-values"><code>packed_values()</code>, <code>packed_keys()</code></a>, <a href="#i-packed-validate"><code>validate()</code></a></td></tr>
+<tr><td>References to values</td><td>Survive every insert and erase; invalidated only by <code>reserve()</code> and <code>shrink_to_fit()</code></td><td>Invalidated by any insert, erase or <code>shrink_to_fit()</code>; survive <code>reserve()</code></td></tr>
+<tr><td>Iterators</td><td colspan="2">Positions in both: they survive every modification. Dereferencing one whose key was erased is not allowed.</td></tr>
+<tr><td>Erase exceptions</td><td>Never throws</td><td>Basic guarantee if <code>V</code>'s move assignment throws</td></tr>
+<tr><td>Insert exceptions</td><td>Strong guarantee</td><td>Strong, unless <code>V</code> is move-only with a throwing move constructor</td></tr>
+<tr><td>Parallel loops</td><td colspan="2"><code>parallel_for_each(map, f)</code> and <code>for_each(range, f)</code> in both; the packed layout can also split <code>packed_values()</code> by index</td></tr>
+</tbody></table>
+<p>Both use <var>C</var>/8 bytes for the key set, and both expose it read-only through <code>keys()</code>.</p>
+
+<h2 id="i-set-workloads">At scale: real workloads</h2>
+<p>Whole applications at up to 100M elements, from <code>benchmarks/workloads</code>. Each is labelled by how well it suits <code>index_set</code>: <span class="good">home turf</span> exercises what it is built for, neutral favours nothing, and <span class="bad">worst case</span> uses none of its strengths. The best pick is not always ours. Full tables and the reasoning are in <a href="../benchmarks/workloads/RESULTS.md">RESULTS.md</a>.</p>
+<!--gen:workloads-index-set-->
+<table class="stack"><thead><tr><th>Workload</th><th>Suits it?</th><th>Result at 100M</th><th>Best pick</th></tr></thead><tbody>
+<tr><td>selection, 0.1% and 1%</td><td class="good">Home turf</td><td>index_set 3.4x faster than an atomic bitmap at 0.1%, 1.7x at 1%; 3.5-100x faster than sorted vectors and byte flags</td><td><strong>index_set</strong></td></tr>
+<tr><td>selection, 10%</td><td>Neutral (dense)</td><td>atomic bitmap 12% faster</td><td>atomic bitmap, or index_set at no real cost</td></tr>
+<tr><td>worklist</td><td class="good">Home turf</td><td>index_set 2x faster than the usual bitmap-plus-vectors worklist (3.5x on narrow fronts) with 5.5x less working memory, but 15-20% behind a bitmap scanned in full every round</td><td><strong>index_set</strong>; a hand-written full-scan bitmap if the last 15% matters</td></tr>
+<tr><td>mixed_index_set, scans</td><td class="good">Home turf</td><td>2.3x faster than vector&lt;bool&gt; (4x at low density), 18x faster than std::set with 190x less memory</td><td><strong>index_set</strong></td></tr>
+<tr><td>mixed_index_set, insert/erase/contains</td><td>Neutral to worst case</td><td>vector&lt;bool&gt; 1.7x faster on churn, equal on lookups</td><td>vector&lt;bool&gt;</td></tr>
+<tr><td>graph_bfs, multi-source parallel</td><td>Neutral</td><td>atomic bitmap with per-thread vectors 1.6x faster; index_set_par about 2x faster than a sequential BFS</td><td>atomic bitmap + vectors</td></tr>
+<tr><td>graph_bfs, one seed, sequential</td><td class="bad">Worst case (random visited checks, thin frontiers)</td><td>vector&lt;bool&gt; 1.5x faster</td><td>vector&lt;bool&gt; or bytes</td></tr>
+</tbody></table>
+<!--/gen:workloads-index-set-->
+
+<h2 id="i-words-blocks">Words and blocks</h2>
+<p>A <em>word</em> is the underlying storage: 64 bits, one per index, covering indices 64<var>k</var> to 64<var>k</var> + 63. A <em>block</em> is a word that holds at least one member. Traversal visits only blocks: a run of empty words is skipped in one step through the summary levels, as a hive skips its empty blocks. A block is handed out as a <a href="#i-set-word-view"><code>block_t</code></a>, a small copied value; iterate it, or call its <code>for_each()</code>, to visit its members.</p>
+
+<h2>Notation used on these pages</h2>
+<table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><var>C</var></td><td><code>capacity()</code>: keys lie in <code>[0, C)</code>, at most 2<sup>32</sup></td></tr>
+<tr><td><var>E</var></td><td>The number of members or entries</td></tr>
+<tr><td><var>W</var></td><td>The number of <a href="#i-words-blocks">blocks</a>: words holding at least one member. <var>W</var> &le; <var>E</var> and <var>W</var> &le; <var>C</var>/64</td></tr>
+<tr><td><var>L</var></td><td>The number of internal levels, at most 6, so O(<var>L</var>) is O(1)</td></tr>
+</tbody></table>
+</section>
+
+<!-- =============================== INDEXSET =============================== -->
+<section class="page" id="i-index-set">
+<div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; containers</div>
+<h1>mmj::containers::index_set</h1>
+<p class="lead"><code>index_set</code> is a container that holds a set of unsigned integer indices, such as vertex, tet or element numbers, drawn from a fixed range <code>[0, capacity)</code>. The range is bounded, not the full 64-bit range, but it reaches 2<sup>32</sup>, about 4.3 billion, and the containers are built to hold hundreds of millions of items. It stores one bit per possible index, so 100 million indices fit in 12.7 MB, and insert, erase, lookup and each iteration step take constant time, with members visited in ascending order. Use it in place of <code>std::set&lt;std::uint32_t&gt;</code> or <code>std::unordered_set</code> when the indices come from a known range and many of them are used: for marking work, removing duplicates, visiting in order, and combining sets with <code>&amp;</code>, <code>|</code>, <code>^</code> and <code>-</code>, on one thread or many.</p>
+<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set.hpp"</code></div>
+<div class="r"><pre>class index_set;</pre><span class="n"></span></div></div>
+
+<p><code>index_set</code> is an ordered set of 32-bit indices drawn from <code>[0, capacity())</code>, with an interface modelled on <code>std::set&lt;std::uint32_t&gt;</code>. It stores one bit per possible index, plus summary levels that record which 64-index words are non-empty. Insert, erase, membership and each iteration step take constant time with a hard bound that does not depend on the number of members, and inserting a member that is already present costs a single read.</p>
+<p>Memory depends on the capacity, not on the number of members: about <var>C</var>/8 &times; 64/63 bytes. 100 million indices take 12.7 MB. A <code>std::set&lt;std::uint32_t&gt;</code> needs about 48 bytes per member, so <code>index_set</code> is smaller once more than about 1 index in 380 is a member, and it never allocates per element.</p>
+<p>The type is move-only; copy with <a href="#i-set-clone"><code>clone()</code></a>. A moved-from set is empty with capacity 0, and usable.</p>
+
+<div class="toc scroll"><a href="#i-set-invalidation">Iterator invalidation</a><a href="#i-set-types">Member types</a><a href="#i-set-functions">Member functions</a><a href="#i-set-nonmembers">Non-member functions</a><a href="#i-set-thread">Thread safety</a><a href="#i-set-example">Example</a><a href="#i-set-details">Member details</a></div>
+
+<h2 id="i-set-invalidation">Iterator invalidation</h2>
+<table class="stack"><thead><tr><th>Operations</th><th>Invalidated</th></tr></thead><tbody>
+<tr><td>All read-only operations, <code>insert()</code>, <code>erase()</code>, <code>erase_if()</code>, <code>clear()</code>, <code>extract()</code>, <code>reserve()</code>, <code>shrink_to_fit()</code>, <code>|=</code>, <code>&amp;=</code>, <code>-=</code></td><td>Never</td></tr>
+<tr><td>Move construction, move assignment, destruction</td><td>All iterators, <code>block_range_t</code>s and set expressions referring to the set</td></tr>
+<tr><td><code>reserve()</code>, <code>shrink_to_fit()</code></td><td><code>block_range_t</code>s of the set</td></tr>
+</tbody></table>
+<ul>
+<li>An iterator is a position in the ordered index space: <code>++</code> moves to the first member greater than its position in the set's <em>current</em> contents.</li>
+<li>An iterator whose member was erased stays valid: <code>*it</code> still returns that index, which is no longer a member, and <code>++</code> gives the next member. (Stronger than <code>std::set</code>.)</li>
+<li>A member inserted ahead of an iterator is visited when it advances; one inserted behind it is not. A member erased ahead of it is not visited.</li>
+</ul>
+
+<h2 id="i-set-types">Member types</h2>
+<table class="mt stack"><thead><tr><th>Type</th><th>Definition</th></tr></thead><tbody>
+<tr><td>value_type</td><td><code>std::uint32_t</code></td></tr>
+<tr><td><a href="#i-set-const-iterator">const_iterator</a></td><td>Forward iterator over the members, ascending. <code>reference</code> is <code>value_type</code> (returned by value)</td></tr>
+<tr><td><a href="#i-set-word-view">block_t</a></td><td>One block: the members of one word, as a small copied value</td></tr>
+<tr><td><a href="#i-set-word-range">block_range_t</a></td><td>The blocks of a set: a forward range, and a splittable range for parallel schedulers (models the TBB Range concept)</td></tr>
+</tbody></table>
+<table class="mt stack"><thead><tr><th>Member constant</th><th>Definition</th></tr></thead><tbody>
+<tr><td>npos</td><td><code>static constexpr std::size_t npos = ~std::size_t{0};</code></td></tr>
+</tbody></table>
+
+<h2 id="i-set-functions">Member functions</h2>
+<table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
+<tr class="g"><td colspan="2">Construction</td></tr>
+<tr><td><a href="#i-set-ctor">(constructor)</a></td><td>constructs the set<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-from-span">from_span</a></td><td>builds a set from a list of indices<small>(public static member function)</small></td></tr>
+<tr><td><a href="#i-set-assign">operator=</a></td><td>move-assigns the set<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-clone">clone</a></td><td>deep copy, optionally into another capacity<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Iterators</td></tr>
+<tr><td><a href="#i-set-begin">begin<br>end</a></td><td>iterators to the first member and past the last<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Capacity</td></tr>
+<tr><td><a href="#i-set-empty">empty</a></td><td>checks whether the set has no members, O(1)<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-size">size</a></td><td>number of members, <strong>linear</strong><small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-capacity">capacity<br>max_size</a></td><td>the index range, and its largest possible value<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-reserve">reserve</a></td><td>raises the capacity<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-shrink">shrink_to_fit</a></td><td>reduces the capacity to the largest member + 1<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Modifiers</td></tr>
+<tr><td><a href="#i-set-insert">insert</a></td><td>adds an index; <code>insert&lt;concurrent&gt;</code> is lock-free and thread-safe<small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-set-erase">erase</a></td><td>removes an index, or the member at an iterator<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-erase-if">erase_if</a></td><td>removes the members satisfying a predicate<small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-set-clear">clear</a></td><td>removes every member, in time proportional to the members<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-extract">extract</a></td><td>removes every member and returns them as a sorted vector<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-algebra">operator|=<br>operator&amp;=<br>operator-=</a></td><td>in-place union, intersection and difference<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Lookup</td></tr>
+<tr><td><a href="#i-set-contains">contains</a></td><td>checks membership; false for any index out of range<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-subscript">operator[]</a></td><td>unchecked membership test<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-count">count</a></td><td>1 if the index is a member, else 0<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-lower-bound">lower_bound</a></td><td>iterator to the first member not less than an index<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-set-min-max">min<br>max</a></td><td>smallest and largest member, O(1)<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Fast and parallel traversal</td></tr>
+<tr><td><a href="#i-set-for-each">for_each</a></td><td>calls a function for each member; faster than iterating<small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-set-for-each-word">for_each_block</a></td><td>calls a function for each <a href="#i-words-blocks">block</a><small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-set-word-range-fn">blocks</a></td><td>the set as a splittable range for parallel loops<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Diagnostics</td></tr>
+<tr><td><a href="#i-set-diagnostics">levels<br>validate</a></td><td>internal level count and consistency check, for tests<small>(public member function)</small></td></tr>
+</tbody></table>
+
+<h2 id="i-set-nonmembers">Non-member functions</h2>
+<table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
+<tr><td><a href="#i-set-expressions">operator&amp;<br>operator|<br>operator^<br>operator-</a></td><td>lazy intersection, union, symmetric difference and difference<small>(function)</small></td></tr>
+<tr><td><a href="#i-parallel-for-each">parallel_for_each</a></td><td>calls a function for each member on many threads (<code>index_set/index_set_parallel.hpp</code>, <code>index_map/index_map_parallel.hpp</code>)<small>(function template)</small></td></tr>
+</tbody></table>
+
+<h2 id="i-set-thread">Thread safety</h2>
+<p>As for the standard containers: const calls (<code>contains()</code>, <code>begin()</code>, <code>++</code>, <code>size()</code>, <code>for_each()</code>, <code>blocks()</code>, ...) may overlap each other, but a call that modifies the set must not overlap any other call from another thread.</p>
+<p>The one exception is <a href="#i-set-insert"><code>insert&lt;concurrent&gt;(i)</code></a>: any number of threads may call it at once, with each other. It must not overlap any other kind of call, including the default <code>insert()</code>. Doing so is a data race, which ThreadSanitizer reports. Separate the phases with a barrier, such as a thread join or the end of a parallel loop.</p>
+
+<h2 id="i-set-example">Example</h2>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_set/index_set.hpp"
+#include &lt;cstdio&gt;
+using mmj::containers::index_set;
+
+int main() {
+    index_set pending(100);                       // members are indices in [0, 100)
+    for (std::uint32_t v : {42, 7, 99, 7, 13})
+        pending.insert(v);                       // the second 7 is ignored
+    pending.erase(13);
+
+    for (std::uint32_t v : pending)              // ascending order
+        std::printf("%u ", v);
+    std::printf("\nmin %u, max %u, contains(42) %d\n",
+                *pending.min(), *pending.max(), pending.contains(42));
+
+    // Erase while iterating: iterators stay valid across erase.
+    for (auto it = pending.begin(); it != pending.end(); )
+        it = (*it % 2 == 1) ? pending.erase(it) : std::next(it);
+
+    auto work = pending.extract();               // removes and returns every member
+    std::printf("extracted %zu (first %u), empty now: %d\n",
+                work.size(), work[0], pending.empty());
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>7 42 99
+min 7, max 99, contains(42) 1
+extracted 1 (first 42), empty now: 1</pre></div>
+
+<h2 id="i-set-details">Member details</h2>
+
+<div class="mem" id="i-set-ctor"><h3>index_set::index_set</h3>
+<div class="dcl">
+<div class="r"><pre>index_set();</pre><span class="n">(1)</span></div>
+<div class="r"><pre>explicit index_set(std::size_t capacity);</pre><span class="n">(2)</span></div>
+<div class="r"><pre>index_set(index_set&amp;&amp; other) noexcept;</pre><span class="n">(3)</span></div></div>
+<p>1) An empty set of capacity 0. 2) An empty set whose members may be any index in <code>[0, capacity)</code>. 3) Takes the contents of <var>other</var>, which is left empty with capacity 0.</p>
+<p>There is no copy constructor: use <a href="#i-set-clone"><code>clone()</code></a>.</p>
+<dl><dt>Complexity</dt><dd>(1), (3) constant. (2) O(<var>C</var>/64): the words are zeroed.</dd>
+<dt>Exceptions</dt><dd>(2) <code>std::length_error</code> if <var>capacity</var> &gt; <code>max_size()</code>; <code>std::bad_alloc</code>.</dd></dl></div>
+
+<div class="mem" id="i-set-from-span"><h3>index_set::from_span</h3>
+<div class="dcl"><div class="r"><pre>static index_set from_span(std::span&lt;const std::uint32_t&gt; values,
+                          std::size_t capacity = npos);</pre><span class="n"></span></div></div>
+<p>Builds a set holding every index in <var>values</var>; duplicates are ignored. If <var>capacity</var> is <code>npos</code>, the capacity is the largest value + 1 (0 if <var>values</var> is empty); otherwise every value must be below <var>capacity</var> (asserted).</p>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>auto a = index_set::from_span(ids);                       // capacity = max + 1
+auto b = index_set::from_span(ids, mesh.vertexCount());   // exact capacity</code></pre></div>
+<dl><dt>Complexity</dt><dd>O(<var>N</var> + <var>C</var>/64) for <var>N</var> values, plus O(<var>N</var>) to find the maximum when <var>capacity</var> is omitted.</dd></dl></div>
+
+<div class="mem" id="i-set-assign"><h3>index_set::operator=</h3>
+<div class="dcl"><div class="r"><pre>index_set&amp; operator=(index_set&amp;&amp; other) noexcept;</pre><span class="n"></span></div></div>
+<p>Replaces the contents with those of <var>other</var>, which is left empty with capacity 0. Self-assignment leaves the set unchanged. Invalidates the iterators of both sets.</p>
+<dl><dt>Complexity</dt><dd>Constant.</dd></dl></div>
+
+<div class="mem" id="i-set-clone"><h3>index_set::clone</h3>
+<div class="dcl">
+<div class="r"><pre>index_set clone() const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>index_set clone(std::size_t newCapacity) const;</pre><span class="n">(2)</span></div></div>
+<p>1) A deep copy. 2) A copy with capacity <var>newCapacity</var>; members at or above it are left out. This is the way to shrink a set to an arbitrary capacity, and it can also raise the capacity. The source is not modified.</p>
+<dl><dt>Return value</dt><dd>The new set.</dd>
+<dt>Complexity</dt><dd>O(<var>n</var>/64 + <var>W</var>), <var>n</var> being the new capacity. Needs the memory of a second set.</dd>
+<dt>Exceptions</dt><dd><code>std::length_error</code> above <code>max_size()</code>; <code>std::bad_alloc</code>.</dd></dl></div>
+
+<div class="mem" id="i-set-begin"><h3>index_set::begin, index_set::end</h3>
+<div class="dcl">
+<div class="r"><pre>const_iterator begin() const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>const_iterator end() const;</pre><span class="n">(2)</span></div></div>
+<p>1) An iterator to the smallest member, or <code>end()</code> if the set is empty. 2) The past-the-end iterator, a single sentinel whatever the set contains.</p>
+<dl><dt>Complexity</dt><dd>Constant: <code>begin()</code> reads at most 2<var>L</var> &minus; 1 = 11 words. Visiting all <var>E</var> members one by one is O(<var>E</var>).</dd></dl></div>
+
+<div class="mem" id="i-set-const-iterator"><h3>index_set::const_iterator</h3>
+<p>A forward iterator (<code>iterator_concept</code> is <code>std::forward_iterator_tag</code>; the legacy <code>iterator_category</code> is <code>std::input_iterator_tag</code>, because <code>*it</code> returns a value, not a reference). It stores the set and its position, nothing else, and <code>++</code> searches the live contents from there, which is what makes it tolerate every modification.</p>
+<dl><dt>Operations</dt><dd><code>*it</code> returns the member index. <code>++it</code> moves to the next member: at most 11 word reads, typically 1 in a dense set. Two iterators of one set compare equal exactly when they are at the same index.</dd></dl>
+<div class="note">Iterating yields members, not flags: <code>*it</code> is an index, as for <code>std::set&lt;std::uint32_t&gt;</code>. Use <a href="#i-set-contains"><code>contains(i)</code></a> for a boolean.</div></div>
+
+<div class="mem" id="i-set-empty"><h3>index_set::empty</h3>
+<div class="dcl"><div class="r"><pre>bool empty() const;</pre><span class="n"></span></div></div>
+<p>True if the set has no members. Prefer it to <code>size() == 0</code>.</p>
+<dl><dt>Complexity</dt><dd>O(1): at most <var>L</var> word reads, no scanning.</dd></dl></div>
+
+<div class="mem" id="i-set-size"><h3>index_set::size</h3>
+<div class="dcl"><div class="r"><pre>std::size_t size() const;</pre><span class="n"></span></div></div>
+<p>The number of members.</p>
+<div class="note"><strong>Linear, not O(1).</strong> It counts the bits of every block. Do not call it in loops or hot paths: use <a href="#i-set-empty"><code>empty()</code></a> for "no members", and keep a counter if you need the size often.</div>
+<dl><dt>Complexity</dt><dd>O(<var>W</var>): one popcount per block.</dd></dl></div>
+
+<div class="mem" id="i-set-capacity"><h3>index_set::capacity, index_set::max_size</h3>
+<div class="dcl">
+<div class="r"><pre>std::size_t capacity() const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>static constexpr std::size_t max_size();</pre><span class="n">(2)</span></div></div>
+<p>1) Indices must be below <code>capacity()</code>. <code>size() &lt;= capacity()</code> always holds. 2) The largest capacity: 2<sup>32</sup>. <em>Platform limit:</em> where <code>size_t</code> is 32 bits, 2<sup>32</sup> does not fit, so it is 2<sup>32</sup>&nbsp;&minus;&nbsp;1 and index <code>0xFFFFFFFF</code> cannot be used. 32-bit targets are not a goal of the library.</p>
+<dl><dt>Complexity</dt><dd>Constant.</dd></dl></div>
+
+<div class="mem" id="i-set-reserve"><h3>index_set::reserve</h3>
+<div class="dcl"><div class="r"><pre>void reserve(std::size_t newCapacity);</pre><span class="n"></span></div></div>
+<p>Raises the capacity to exactly <var>newCapacity</var>; does nothing if it is not larger than <code>capacity()</code>. The new indices are non-members and existing members are kept. Unlike <code>std::vector::reserve()</code>, the capacity is a hard limit on index values, not an allocation hint.</p>
+<dl><dt>Complexity</dt><dd>O(<var>n</var>/64) when it grows: the added words are zeroed, and the existing ones are copied if the storage reallocates. Calling it every round with a slightly larger value reallocates every round: reserve headroom once instead.</dd>
+<dt>Exceptions</dt><dd><code>std::length_error</code> above <code>max_size()</code>; <code>std::bad_alloc</code>. Strong guarantee: on an exception the set is unchanged.</dd>
+<dt>Invalidation</dt><dd>Iterators stay valid. <code>block_range_t</code>s of the set are invalidated.</dd></dl></div>
+
+<div class="mem" id="i-set-shrink"><h3>index_set::shrink_to_fit</h3>
+<div class="dcl"><div class="r"><pre>void shrink_to_fit();</pre><span class="n"></span></div></div>
+<p>Reduces the capacity to <code>*max() + 1</code> (0 for an empty set), releasing the memory beyond it. No member is removed. Unlike <code>std::vector::shrink_to_fit()</code>, this is exact, not a request.</p>
+<dl><dt>Complexity</dt><dd>O(<var>c</var>/64 + <var>W</var>), <var>c</var> being the new capacity: it builds a copy.</dd>
+<dt>Exceptions</dt><dd>Strong guarantee.</dd></dl></div>
+
+<div class="mem" id="i-set-insert"><h3>index_set::insert</h3>
+<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set.hpp"</code></div>
+<div class="r"><pre>struct exclusive {};
+struct concurrent {};</pre><span class="n">(insert modes)</span></div>
+<div class="r"><pre>template &lt;insert_mode Mode = exclusive&gt;
+void insert(std::size_t i);</pre><span class="n"></span></div></div>
+<p>Adds <var>i</var> to the set. Requires <code>i &lt; capacity()</code> (asserted). Inserting a member that is already present does nothing and costs one read. Unlike <code>std::set::insert()</code>, it returns nothing.</p>
+<p>With <code>Mode = concurrent</code>, any number of threads may call <code>insert&lt;concurrent&gt;</code> on the same set at once, including with the same index. It is lock-free. It must not overlap any other call, including the default <code>insert()</code>; see <a href="#i-set-thread">Thread safety</a>. The default is faster when one thread is inserting: measured up to 4.6&times; for sequential inserts and about 1.5&times; for random ones.</p>
+<dl><dt>Complexity</dt><dd>O(1): at most <var>L</var> words written.</dd></dl>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_set/index_set.hpp"
+#include &lt;cstdio&gt;
+#include &lt;thread&gt;
+#include &lt;vector&gt;
+using namespace mmj::containers;
+
+int main() {
+    index_set touched(1'000'000);
+    std::vector&lt;std::thread&gt; threads;
+    for (int t = 0; t &lt; 4; ++t)                       // phase 1: concurrent inserts only
+        threads.emplace_back([&amp;touched, t] {
+            for (std::uint32_t i = t; i &lt; 1'000'000; i += 3)
+                touched.insert&lt;concurrent&gt;(i);        // overlapping indices are fine
+        });
+    for (auto&amp; th : threads) th.join();               // barrier between the phases
+    std::printf("%zu members\n", touched.size());     // phase 2: ordinary calls
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>1000000 members</pre></div></div>
+
+<div class="mem" id="i-set-erase"><h3>index_set::erase</h3>
+<div class="dcl">
+<div class="r"><pre>std::size_t erase(std::size_t i);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>const_iterator erase(const_iterator pos);</pre><span class="n">(2)</span></div></div>
+<p>1) Removes <var>i</var> if it is a member. Total, like <code>contains()</code>: any <var>i</var> is accepted, and <code>i &gt;= capacity()</code> removes nothing. 2) Removes the member at <var>pos</var>, which must not be <code>end()</code>.</p>
+<dl><dt>Return value</dt><dd>1) The number removed, 0 or 1. 2) An iterator to the next member.</dd>
+<dt>Complexity</dt><dd>O(1): at most <var>L</var> words.</dd>
+<dt>Invalidation</dt><dd>None: every iterator, including <var>pos</var>, stays valid.</dd></dl></div>
+
+<div class="mem" id="i-set-erase-if"><h3>index_set::erase_if</h3>
+<div class="dcl"><div class="r"><pre>template &lt;class P&gt;
+std::size_t erase_if(P&amp;&amp; pred);</pre><span class="n"></span></div></div>
+<p>Removes the members for which <code>pred(member)</code> is true. Members are visited in ascending order and each is erased as soon as its predicate returns true, so the predicate may read the set and sees every earlier erasure. It is called exactly once per member and must not modify the set.</p>
+<dl><dt>Return value</dt><dd>The number of members removed.</dd>
+<dt>Complexity</dt><dd>O(<var>E</var>).</dd></dl></div>
+
+<div class="mem" id="i-set-clear"><h3>index_set::clear</h3>
+<div class="dcl"><div class="r"><pre>void clear();</pre><span class="n"></span></div></div>
+<p>Removes every member. The cost depends on the number of members, not on the capacity, so clearing a sparse set is fast.</p>
+<dl><dt>Complexity</dt><dd>O(<var>W</var>).</dd></dl></div>
+
+<div class="mem" id="i-set-extract"><h3>index_set::extract</h3>
+<div class="dcl"><div class="r"><pre>std::vector&lt;value_type&gt; extract();</pre><span class="n"></span></div></div>
+<p>Removes every member and returns them in ascending order. Unlike <code>std::set::extract()</code>, it takes all members and returns a vector, not a node handle.</p>
+<dl><dt>Complexity</dt><dd>O(<var>E</var>) time, and O(<var>E</var>) memory for the result.</dd></dl></div>
+
+<div class="mem" id="i-set-algebra"><h3>index_set::operator|=, operator&amp;=, operator-=</h3>
+<div class="dcl">
+<div class="r"><pre>index_set&amp; operator|=(const index_set&amp; other);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>index_set&amp; operator&amp;=(const index_set&amp; other);</pre><span class="n">(2)</span></div>
+<div class="r"><pre>index_set&amp; operator-=(const index_set&amp; other);</pre><span class="n">(3)</span></div></div>
+<p>In-place union, intersection and difference. Both sets must have the same capacity (asserted). <code>s |= s</code>, <code>s &amp;= s</code> and <code>s -= s</code> are well defined; the last empties <var>s</var>. For results that are only traversed, the lazy <a href="#i-set-expressions">set expressions</a> avoid modifying either set.</p>
+<dl><dt>Return value</dt><dd><code>*this</code>.</dd>
+<dt>Complexity</dt><dd>1) O(<var>W'</var>), the blocks of <var>other</var>. 2), 3) O(<var>W</var>), the blocks of <code>*this</code>: subtracting a small set from a large one still visits every block of the large one.</dd></dl></div>
+
+<div class="mem" id="i-set-contains"><h3>index_set::contains</h3>
+<div class="dcl"><div class="r"><pre>bool contains(std::size_t i) const;</pre><span class="n"></span></div></div>
+<p>True if <var>i</var> is a member. Total: false for any <code>i &gt;= capacity()</code>.</p>
+<dl><dt>Complexity</dt><dd>O(1): one word read.</dd></dl></div>
+
+<div class="mem" id="i-set-subscript"><h3>index_set::operator[]</h3>
+<div class="dcl"><div class="r"><pre>bool operator[](std::size_t i) const;</pre><span class="n"></span></div></div>
+<p>True if <var>i</var> is a member, like <code>std::bitset::operator[] const</code>. Unchecked: requires <code>i &lt; capacity()</code> (asserted in debug builds). It returns a plain <code>bool</code> and there is no non-const overload, so <code>s[i] = true</code> does not compile.</p>
+<dl><dt>Complexity</dt><dd>O(1).</dd></dl></div>
+
+<div class="mem" id="i-set-count"><h3>index_set::count</h3>
+<div class="dcl"><div class="r"><pre>std::size_t count(std::size_t i) const;</pre><span class="n"></span></div></div>
+<p>1 if <var>i</var> is a member, otherwise 0, as <code>std::set::count(key)</code>. It takes a key: it is not <code>std::bitset::count()</code>, which counts all members (that is <a href="#i-set-size"><code>size()</code></a>).</p>
+<dl><dt>Complexity</dt><dd>O(1).</dd></dl></div>
+
+<div class="mem" id="i-set-lower-bound"><h3>index_set::lower_bound</h3>
+<div class="dcl"><div class="r"><pre>const_iterator lower_bound(std::size_t i) const;</pre><span class="n"></span></div></div>
+<p>An iterator to the first member not less than <var>i</var>, or <code>end()</code>.</p>
+<dl><dt>Complexity</dt><dd>O(1): at most 11 word reads.</dd></dl></div>
+
+<div class="mem" id="i-set-min-max"><h3>index_set::min, index_set::max</h3>
+<div class="dcl">
+<div class="r"><pre>std::optional&lt;value_type&gt; min() const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>std::optional&lt;value_type&gt; max() const;</pre><span class="n">(2)</span></div></div>
+<p>The smallest and largest member, or <code>std::nullopt</code> for an empty set.</p>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>if (auto lo = pending.min()) {
+    auto hi = *pending.max();     // members lie in [*lo, hi]
+}</code></pre></div>
+<dl><dt>Complexity</dt><dd>O(1): at most <var>L</var> word reads each, descending the summaries, no scanning.</dd></dl>
+<p>On Windows, define <code>NOMINMAX</code> before including <code>&lt;windows.h&gt;</code>, which otherwise defines <code>min()</code> and <code>max()</code> macros.</p></div>
+
+<div class="mem" id="i-set-for-each"><h3>index_set::for_each</h3>
+<div class="dcl"><div class="r"><pre>template &lt;class F&gt;
+void for_each(F&amp;&amp; f) const;</pre><span class="n"></span></div></div>
+<p>Calls <code>f(member)</code> for each member, ascending, on the calling thread. Faster than iterating (measured 5&times; to 9&times; at 50% to 100% density, 1.6&times; at 1%), but unlike iterators it does not tolerate modification: <var>f</var> must not change the set.</p>
+<dl><dt>Complexity</dt><dd>O(<var>E</var>); the work between consecutive calls of <var>f</var> is bounded by a constant.</dd></dl></div>
+
+<div class="mem" id="i-set-for-each-word"><h3>index_set::for_each_block</h3>
+<div class="dcl"><div class="r"><pre>template &lt;class F&gt;
+void for_each_block(F&amp;&amp; f) const;</pre><span class="n"></span></div></div>
+<p>Calls <code>f(block_t)</code> once for each <a href="#i-words-blocks">block</a>, ascending: the members grouped by word (indices 64<var>k</var> to 64<var>k</var> + 63). A loop over <a href="#i-set-word-range"><code>blocks()</code></a> visits the same blocks; this callback form is up to about 15% faster on sparse sets, and the same on dense ones. For batching per block: one lock, one prefetch or one output slot per block. <var>f</var> must not change the set.</p>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>set.for_each_block([&amp;](index_set::block_t block) {
+    for (std::uint32_t v : block) visit(v);
+});</code></pre></div>
+<dl><dt>Complexity</dt><dd>O(<var>W</var>) calls of <var>f</var>.</dd></dl></div>
+
+<div class="mem" id="i-set-word-view"><h3>index_set::block_t</h3>
+<p>The members of one 64-index block. A small value holding a copy of the block, so it is unaffected by later changes to the set and stays valid after the set is gone. It never exposes the raw bits.</p>
+<table class="mt stack"><thead><tr><th>Member</th><th>Description</th></tr></thead><tbody>
+<tr><td>begin(), end()</td><td>forward iteration over the block's members, ascending</td></tr>
+<tr><td>for_each(f)</td><td>calls <code>f(member)</code> for each member of the block, ascending</td></tr>
+<tr><td>size()</td><td>the number of members, 1 to 64, O(1)</td></tr>
+<tr><td>front(), back()</td><td>the smallest and largest member, O(1)</td></tr>
+</tbody></table></div>
+
+<div class="mem" id="i-set-word-range-fn"><h3>index_set::blocks</h3>
+<div class="dcl"><div class="r"><pre>block_range_t blocks(std::size_t grainWords = 16) const;</pre><span class="n"></span></div></div>
+<p>The whole set as a <a href="#i-set-word-range"><code>block_range_t</code></a>. <var>grainWords</var> is the scheduler's grain size in words of 64 indices: a range of that many words or fewer is not split further. Lower it when the work per member is large or very uneven.</p>
+<dl><dt>Complexity</dt><dd>O(1): at most 11 word reads, to find the first block.</dd></dl></div>
+
+<div class="mem" id="i-set-word-range"><h3>index_set::block_range_t</h3>
+<p>The <a href="#i-words-blocks">blocks</a> of a set, ascending. It is a forward range of <code>block_t</code>, so a plain loop visits them: <code>for (index_set::block_t b : set.blocks())</code>. Each step jumps to the next block through the summary levels, never through empty words. It also models the TBB Range concept, so it works with <code>tbb::parallel_for</code> and <code>tbb::parallel_reduce</code>, and with any scheduler that splits ranges recursively. The scheduler balances the load across regions of different density or cost.</p>
+<ul><li>Splitting never divides a word: each member belongs to exactly one piece, and pieces never share a word.</li>
+<li>Empty regions are skipped through the summary levels and never become tasks.</li>
+<li>The set must not be modified, moved or destroyed while a range of it is in use.</li></ul>
+<table class="mt stack"><thead><tr><th>Member</th><th>Description</th></tr></thead><tbody>
+<tr><td>empty()</td><td>true if the range holds no members</td></tr>
+<tr><td>is_divisible()</td><td>true if it spans more than the grain and holds at least two blocks</td></tr>
+<tr><td>block_range_t(block_range_t&amp; r, Split)</td><td>splitting constructor: <var>r</var> keeps the lower half, the new range takes the upper half. <code>Split</code> is <code>tbb::split</code>; with <code>tbb::proportional_split</code> the proportion is ignored</td></tr>
+<tr><td>for_each(f)</td><td>calls <code>f(member)</code> for each member in the range, ascending</td></tr>
+<tr><td>for_each_block(f)</td><td>calls <code>f(block_t)</code> for each block in the range</td></tr>
+<tr><td>begin(), end()</td><td>forward iterators over the blocks in the range, as <code>block_t</code></td></tr>
+</tbody></table>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>tbb::parallel_for(set.blocks(), [&amp;](const index_set::block_range_t&amp; r) {
+    r.for_each([&amp;](std::uint32_t v) { visit(v); });
+});
+// or block by block, serially or in each parallel piece:
+for (index_set::block_t b : set.blocks())
+    batch(b.front(), b.size());</code></pre></div>
+<dl><dt>Complexity</dt><dd>Construction, <code>empty()</code>, <code>is_divisible()</code> and splitting: O(1), at most 11 word reads each. <code>for_each()</code>: O(members in the range). Each <code>++</code> over blocks: O(1).</dd></dl>
+<p>The range of a <a href="#i-set-expressions">set expression</a> has another type with the same members: take it as <code>const auto&amp;</code> in the loop body.</p></div>
+
+<div class="mem" id="i-set-diagnostics"><h3>index_set::levels, validate</h3>
+<div class="dcl">
+<div class="r"><pre>std::size_t levels() const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>static constexpr std::size_t levels(std::size_t capacity);</pre><span class="n">(2)</span></div>
+<div class="r"><pre>bool validate() const;</pre><span class="n">(3)</span></div></div>
+<p>1) The number of internal levels this set uses. 2) The number of internal levels a set of the given capacity uses, without making one; <code>s.levels() == index_set::levels(s.capacity())</code>. Both: 1 up to 64 indices, 2 up to 4096, at most 6 for 2<sup>32</sup>. 3) Checks that every summary bit matches its word; true if consistent. For tests and debugging.</p>
+<dl><dt>Complexity</dt><dd>1), 2) O(1). 3) O(<var>C</var>/64).</dd></dl></div>
+</section>
+
+<!-- =========================== SET EXPRESSIONS =========================== -->
+<section class="page" id="i-set-expressions">
+<div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; <a href="#i-index-set">index_set</a></div>
+<h1>Set expressions</h1>
+<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set.hpp"</code></div>
+<div class="r"><pre>/* expression */ operator&amp;(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>/* expression */ operator|(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(2)</span></div>
+<div class="r"><pre>/* expression */ operator^(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(3)</span></div>
+<div class="r"><pre>/* expression */ operator-(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(4)</span></div></div>
+<p>1) Intersection, 2) union, 3) symmetric difference and 4) difference of two sets. They do not build a set: each returns a small lazy expression that refers to <var>a</var> and <var>b</var> and is computed a word at a time during traversal. Nothing is allocated.</p>
+<p>Either operand may itself be an expression, so they nest: <code>(a | b) - c</code>, <code>(a &amp; b) ^ (b - c)</code>. The expression types are private; hold one with <code>auto</code> or use it directly.</p>
+
+<h2>Members of an expression</h2>
+<table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
+<tr><td>for_each(f)</td><td>calls <code>f(member)</code> for each member of the result, ascending</td></tr>
+<tr><td>for_each_block(f)</td><td>calls <code>f(block_t)</code> for each block of the result</td></tr>
+<tr><td>blocks(grainWords = 16)</td><td>a splittable range for parallel loops, with the members of <a href="#i-set-word-range"><code>block_range_t</code></a>; also what <a href="#i-parallel-for-each"><code>parallel_for_each()</code></a> uses</td></tr>
+<tr><td>empty()</td><td>true if the result has no members; stops at the first non-empty word</td></tr>
+<tr><td>capacity()</td><td>the capacity of the result (see below)</td></tr>
+<tr><td>to_set()</td><td>the result as a new <code>index_set</code>, built a whole word at a time</td></tr>
+</tbody></table>
+
+<h2>Cost</h2>
+<p>Each operand's summaries skip the regions that cannot hold members of the result:</p>
+<table class="stack"><thead><tr><th>Expression</th><th>Words visited</th><th>Complexity</th></tr></thead><tbody>
+<tr><td><code>a | b</code>, <code>a ^ b</code></td><td>The blocks of <var>a</var> or of <var>b</var></td><td>O(<var>W<sub>a</sub></var> + <var>W<sub>b</sub></var>)</td></tr>
+<tr><td><code>a &amp; b</code></td><td>The words used by both, found by leapfrogging</td><td>O(min(<var>W<sub>a</sub></var>, <var>W<sub>b</sub></var>)) steps of O(<var>L</var>)</td></tr>
+<tr><td><code>a - b</code></td><td>The blocks of <var>a</var></td><td>O(<var>W<sub>a</sub></var>)</td></tr>
+<tr><td><code>to_set()</code></td><td>As above, plus zeroing the result</td><td>O(<var>c</var>/64 + words visited)</td></tr>
+</tbody></table>
+<p>Only <code>|</code> is exactly output-sensitive. <code>&amp;</code>, <code>^</code> and <code>-</code> may visit words whose result is empty: the even and the odd indices intersect to nothing after min(<var>W</var>) steps, and <code>a - b</code> visits all of <var>a</var> even when <var>b</var> covers it. There is no complement operator, since a complement has no empty regions to skip.</p>
+
+<h2>Capacity of the result</h2>
+<p>Operands may have different capacities. The result's capacity is the smaller one for <code>&amp;</code>, the larger one for <code>|</code> and <code>^</code>, and <var>a</var>'s for <code>a - b</code>.</p>
+
+<h2>Lifetime</h2>
+<div class="note">An expression holds references, like <code>std::string_view</code>. Its operands must outlive it and must not be modified while it is used. Temporary sets are refused at compile time: <code>a &amp; b.clone()</code> does not compile.</div>
+<p>For in-place algebra on a set, <a href="#i-set-algebra"><code>|=</code>, <code>&amp;=</code> and <code>-=</code></a> remain.</p>
+
+<h2>Example</h2>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_set/index_set.hpp"
+#include &lt;cstdio&gt;
+using mmj::containers::index_set;
+
+int main() {
+    index_set even(1000), triple(1000);
+    for (std::uint32_t i = 0; i &lt; 1000; i += 2) even.insert(i);
+    for (std::uint32_t i = 0; i &lt; 1000; i += 3) triple.insert(i);
+
+    std::size_t both = 0;
+    (even &amp; triple).for_each([&amp;](std::uint32_t) { ++both; });   // nothing is allocated
+
+    index_set onlyEven = (even - triple).to_set();               // materialise a result
+    std::printf("%zu multiples of 6, %zu even non-multiples of 3\n", both, onlyEven.size());
+    std::printf("intersect: %s\n", (even &amp; triple).empty() ? "no" : "yes");
+
+    even |= triple;                                             // in-place union
+    std::printf("union has %zu members\n", even.size());
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>167 multiples of 6, 333 even non-multiples of 3
+intersect: yes
+union has 667 members</pre></div>
+</section>
+
+<!-- =============================== INDEXMAP =============================== -->
+<section class="page" id="i-index-map">
+<div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; containers</div>
+<h1>mmj::containers::index_map</h1>
+<p class="lead"><code>index_map</code> is a container that maps unsigned integer keys, such as vertex or element numbers in <code>[0, capacity)</code>, to values: a <code>std::map&lt;K, V&gt;</code> with a bounded key range. The range is not the full 64-bit range, but it reaches 2<sup>32</sup>, about 4.3 billion keys, and the map is built to hold hundreds of millions of entries. Its keys are an <code>index_set</code>, so insert, erase, lookup and each iteration step take constant time, iteration is in ascending key order, and the keys support set algebra. Use it to attach data to indices when a good share of the range has entries. Pick the dense layout for small values or many entries: one value slot per possible key, and references to values never move. Pick the packed layout for large values or few entries: the values sit in one contiguous vector, and <code>size()</code> is O(1).</p>
+<div class="dcl"><div class="hd">Defined in header <code>"index_map/index_map.hpp"</code></div>
+<div class="r"><pre>enum class index_map_layout { dense, packed };</pre><span class="n">(1)</span></div>
+<div class="r"><pre>template &lt;index_key K, class V, index_map_layout Layout&gt;
+using index_map = /* detail::index_map_dense&lt;K, V&gt; or
+                     detail::index_map_packed&lt;K, V&gt; */;</pre><span class="n">(2)</span></div></div>
+
+<p>1) How the map keeps its values. There is no default, so the choice is always written down. 2) <code>index_map</code> is an ordered map from unsigned keys in <code>[0, capacity())</code> to values, with an interface modelled on <code>std::map&lt;K, V&gt;</code>. This page documents the interface, with the dense layout; the <a href="#i-packed-index-map">packed layout</a> page lists only what differs.</p>
+<p>With <code>index_map_layout::dense</code>, its keys are a private <a href="#i-index-set"><code>index_set</code></a>, and its values live in a fixed array with one slot per possible key, constructed when a key is inserted and destroyed when it is erased.</p>
+<p>Insert, erase, lookup and each iteration step take constant time, and values never move, so references to them survive every insertion and erasure. Memory is <var>C</var> &times; <code>sizeof(V)</code> + <var>C</var>/8 bytes, whatever the number of entries; for a large capacity, the operating system typically does not commit the pages of slots that were never written. For sparse maps of large values, see the <a href="#i-packed-index-map">packed layout</a> and the <a href="#i-map-comparison">side-by-side comparison</a>.</p>
+
+<div class="toc scroll"><a href="#i-map-comparison">Compare dense and packed</a><a href="#i-map-params">Template parameters</a><a href="#i-map-invalidation">Invalidation</a><a href="#i-map-types">Member types</a><a href="#i-map-functions">Member functions</a><a href="#i-map-example">Example</a><a href="#i-map-details">Member details</a></div>
+
+<h2 id="i-map-params">Template parameters</h2>
+<table class="stack"><thead><tr><th>Parameter</th><th>Requirements</th></tr></thead><tbody>
+<tr><td><code>K</code></td><td>The key type: an unsigned integer of at most 32 bits, such as <code>std::uint32_t</code> or <code>std::uint16_t</code> (the <code>index_key</code> concept). <code>max_size()</code> is the smaller of 2<sup>32</sup> and the number of values of <code>K</code>: 65,536 for <code>std::uint16_t</code>. On 32-bit targets the 2<sup>32</sup> cap is 2<sup>32</sup>&nbsp;&minus;&nbsp;1, as for <code>index_set</code>.</td></tr>
+<tr><td><code>V</code></td><td>A non-const object type whose destructor does not throw. <code>operator[]</code> also needs it to be default-constructible, <code>clone()</code> copy-constructible and <code>extract()</code> move-constructible; other members need only what their arguments construct.</td></tr>
+</tbody></table>
+
+<h2 id="i-map-invalidation">Iterator and reference invalidation</h2>
+<table class="stack"><thead><tr><th>Operations</th><th>Iterators</th><th>References to values</th></tr></thead><tbody>
+<tr><td>Read-only operations, insertions, <code>insert_or_assign()</code></td><td>Never</td><td>Never</td></tr>
+<tr><td><code>erase()</code>, <code>erase_if()</code>, <code>clear()</code>, <code>extract()</code></td><td>Never (but see below)</td><td>Only those to erased values</td></tr>
+<tr><td><code>reserve()</code>, <code>shrink_to_fit()</code></td><td>Never</td><td>All</td></tr>
+<tr><td>Move construction, move assignment, destruction</td><td>All</td><td>All, for the source</td></tr>
+</tbody></table>
+<p>Iterators are positions, as for <code>index_set</code>: <code>++</code> is always well defined. Dereferencing an iterator whose key has been erased is not allowed, because its value no longer exists.</p>
+
+<h2 id="i-map-types">Member types</h2>
+<table class="mt stack"><thead><tr><th>Type</th><th>Definition</th></tr></thead><tbody>
+<tr><td>key_type</td><td><code>K</code></td></tr>
+<tr><td>mapped_type</td><td><code>V</code></td></tr>
+<tr><td>size_type</td><td><code>std::size_t</code></td></tr>
+<tr><td>value_type</td><td><code>std::pair&lt;const key_type, V&amp;&gt;</code>: what <code>*it</code> returns, by value (no pair is stored)</td></tr>
+<tr><td><a href="#i-map-iterators">iterator</a>, <a href="#i-map-iterators">const_iterator</a></td><td>Forward iterators in ascending key order; <code>iterator</code> converts to <code>const_iterator</code></td></tr>
+</tbody></table>
+
+<h2 id="i-map-functions">Member functions</h2>
+<table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
+<tr class="g"><td colspan="2">Construction</td></tr>
+<tr><td><a href="#i-map-ctor">(constructor)<br>(destructor)<br>operator=</a></td><td>construct, destroy and move-assign the map<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-clone">clone</a></td><td>deep copy<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Element access</td></tr>
+<tr><td><a href="#i-map-at">at</a></td><td>access with bounds checking<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-subscript">operator[]</a></td><td>access or insert a default value<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Iterators</td></tr>
+<tr><td><a href="#i-map-iterators">begin, cbegin<br>end, cend</a></td><td>iterators to the first entry and past the last<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Capacity</td></tr>
+<tr><td><a href="#i-map-size">empty<br>size<br>capacity<br>max_size</a></td><td><code>empty()</code> is O(1); <code>size()</code> is <strong>linear</strong><small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-reserve">reserve<br>shrink_to_fit</a></td><td>change the key capacity<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Modifiers</td></tr>
+<tr><td><a href="#i-map-try-emplace">try_emplace<br>emplace</a></td><td>insert a value constructed in place, if the key is absent<small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-map-insert">insert</a></td><td>insert a key and value pair, if the key is absent<small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-map-insert-or-assign">insert_or_assign</a></td><td>insert, or assign to the existing value<small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-map-erase">erase</a></td><td>remove a key, or the entry at an iterator<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-erase-if">erase_if</a></td><td>remove the entries satisfying a predicate<small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-map-clear">clear<br>extract</a></td><td>remove every entry, optionally returning them<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Lookup</td></tr>
+<tr><td><a href="#i-map-find">find<br>contains<br>count<br>lower_bound</a></td><td>find entries by key<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-keys">keys</a></td><td>the keys as a read-only <code>index_set</code><small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Fast traversal</td></tr>
+<tr><td><a href="#i-map-for-each">for_each</a></td><td>calls a function for each entry, or each entry of a parallel range piece<small>(public member function template)</small></td></tr>
+</tbody></table>
+<h3>Non-member functions</h3>
+<table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
+<tr><td><a href="#i-parallel-for-each">parallel_for_each</a></td><td>calls <code>f(key, value)</code> for each entry on many threads<small>(function template)</small></td></tr>
+</tbody></table>
+
+<h2 id="i-map-thread">Thread safety</h2>
+<p>As for the standard containers: const calls may overlap, a modifying call may not overlap any other. Different threads may modify the values of <em>different</em> keys through references at the same time, which is what <a href="#i-parallel-for-each"><code>parallel_for_each()</code></a> does.</p>
+
+<h2 id="i-map-example">Example</h2>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_map/index_map.hpp"
+#include &lt;cstdio&gt;
+using mmj::containers::index_map;
+using mmj::containers::index_map_layout;
+
+int main() {
+    index_map&lt;std::uint32_t, double, index_map_layout::dense&gt; weight(10);   // keys in [0, 10)
+    weight[3] += 1.5;                            // inserts 0.0, then adds
+    weight.try_emplace(7, 2.0);
+    weight.try_emplace(3, 9.0);                  // 3 is present: no effect
+    weight.insert_or_assign(5, 0.25);
+
+    for (auto [k, w] : weight)                   // ascending keys; w is a double&amp;
+        std::printf("%u:%g ", k, w);
+
+    if (auto it = weight.find(7); it != weight.end())
+        it-&gt;second *= 10;
+    std::printf("\nat(7) = %g, size = %zu\n", weight.at(7), weight.size());
+
+    auto n = weight.erase_if([](std::uint32_t, double w) { return w &lt; 1.0; });
+    std::printf("erased %zu, keys from %u to %u\n", n, *weight.keys().min(), *weight.keys().max());
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>3:1.5 5:0.25 7:2
+at(7) = 20, size = 3
+erased 1, keys from 3 to 7</pre></div>
+
+<h2 id="i-map-details">Member details</h2>
+
+<div class="mem" id="i-map-ctor"><h3>index_map::index_map, ~index_map, operator=</h3>
+<div class="dcl">
+<div class="r"><pre>index_map();</pre><span class="n">(1)</span></div>
+<div class="r"><pre>explicit index_map(std::size_t capacity);</pre><span class="n">(2)</span></div>
+<div class="r"><pre>index_map(index_map&amp;&amp; other) noexcept;</pre><span class="n">(3)</span></div>
+<div class="r"><pre>index_map&amp; operator=(index_map&amp;&amp; other) noexcept;</pre><span class="n">(4)</span></div>
+<div class="r"><pre>~index_map();</pre><span class="n">(5)</span></div></div>
+<p>1) An empty map of capacity 0. 2) An empty map accepting keys in <code>[0, capacity)</code>; the value slots are allocated but not touched. 3), 4) Take the entries of <var>other</var>, which is left empty with capacity 0 and usable; (4) first destroys this map's values. 5) Destroys every value.</p>
+<p>There is no copy constructor: use <a href="#i-map-clone"><code>clone()</code></a>.</p>
+<dl><dt>Complexity</dt><dd>2) O(<var>C</var>/64). 3) O(1). 4), 5) O(<var>E</var>) destructor calls, or O(<var>W</var>) for a trivially destructible <code>V</code>.</dd>
+<dt>Exceptions</dt><dd>2) <code>std::length_error</code> above <code>max_size()</code>; <code>std::bad_alloc</code>.</dd></dl></div>
+
+<div class="mem" id="i-map-clone"><h3>index_map::clone</h3>
+<div class="dcl"><div class="r"><pre>index_map clone() const requires std::copy_constructible&lt;V&gt;;</pre><span class="n"></span></div></div>
+<p>A deep copy with the same capacity. If a copy throws, the partial copy is destroyed and the source is untouched.</p>
+<dl><dt>Complexity</dt><dd>O(<var>C</var>/64 + <var>E</var>): <var>E</var> copies.</dd></dl></div>
+
+<div class="mem" id="i-map-at"><h3>index_map::at</h3>
+<div class="dcl">
+<div class="r"><pre>V&amp; at(key_type k);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>const V&amp; at(key_type k) const;</pre><span class="n">(2)</span></div></div>
+<p>A reference to the value under <var>k</var>.</p>
+<dl><dt>Exceptions</dt><dd><code>std::out_of_range</code> if <var>k</var> is not a key, including any <code>k &gt;= capacity()</code>.</dd>
+<dt>Complexity</dt><dd>O(1).</dd></dl></div>
+
+<div class="mem" id="i-map-subscript"><h3>index_map::operator[]</h3>
+<div class="dcl"><div class="r"><pre>V&amp; operator[](key_type k) requires std::default_initializable&lt;V&gt;;</pre><span class="n"></span></div></div>
+<p>A reference to the value under <var>k</var>, default-constructed first if <var>k</var> is absent. Requires <code>k &lt; capacity()</code> (asserted).</p>
+<dl><dt>Complexity</dt><dd>O(1), plus one construction when inserting.</dd>
+<dt>Exceptions</dt><dd>Strong guarantee: if the constructor throws, the map is unchanged.</dd></dl></div>
+
+<div class="mem" id="i-map-iterators"><h3>index_map::begin, cbegin, end, cend</h3>
+<div class="dcl">
+<div class="r"><pre>iterator begin();
+const_iterator begin() const;
+const_iterator cbegin() const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>iterator end();
+const_iterator end() const;
+const_iterator cend() const;</pre><span class="n">(2)</span></div></div>
+<p>1) An iterator to the entry with the smallest key. 2) The past-the-end iterator.</p>
+<p><code>*it</code> returns <code>std::pair&lt;const key_type, V&amp;&gt;</code> by value (<code>const V&amp;</code> for <code>const_iterator</code>), so <code>for (auto [k, v] : m)</code> binds <var>v</var> to the stored value, and <code>it-&gt;first</code> and <code>it-&gt;second</code> work. <code>it.key()</code> returns the key alone. The iterators are forward iterators by the C++20 concept; the legacy category is input, because <code>*it</code> is a value.</p>
+<dl><dt>Complexity</dt><dd>As <a href="#i-set-begin"><code>index_set</code> iterators</a>: O(1) per step.</dd></dl></div>
+
+<div class="mem" id="i-map-size"><h3>index_map::empty, size, capacity, max_size</h3>
+<div class="dcl">
+<div class="r"><pre>bool empty() const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>std::size_t size() const;</pre><span class="n">(2)</span></div>
+<div class="r"><pre>std::size_t capacity() const;</pre><span class="n">(3)</span></div>
+<div class="r"><pre>static constexpr std::size_t max_size();</pre><span class="n">(4)</span></div></div>
+<p>1) True if there are no entries, O(1). 2) The number of entries: <strong>linear</strong>, O(<var>W</var>), as <a href="#i-set-size"><code>index_set::size()</code></a>. 3) Keys must be below it. 4) 2<sup>32</sup>.</p></div>
+
+<div class="mem" id="i-map-reserve"><h3>index_map::reserve, shrink_to_fit</h3>
+<div class="dcl">
+<div class="r"><pre>void reserve(std::size_t newCapacity);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>void shrink_to_fit();</pre><span class="n">(2)</span></div></div>
+<p>1) Raises the capacity to exactly <var>newCapacity</var>; does nothing if it is not larger. 2) Reduces the capacity to the largest key + 1 (0 when empty). Both move the values to new storage, so references to values are invalidated; iterators stay valid.</p>
+<dl><dt>Complexity</dt><dd>O(<var>n</var>/64 + <var>E</var>): <var>E</var> moves, or copies if <code>V</code>'s move constructor may throw.</dd>
+<dt>Exceptions</dt><dd><code>std::length_error</code> above <code>max_size()</code>; <code>std::bad_alloc</code>. Strong guarantee: a throwing move or copy destroys what was built and leaves the map unchanged.</dd></dl></div>
+
+<div class="mem" id="i-map-try-emplace"><h3>index_map::try_emplace, emplace</h3>
+<div class="dcl">
+<div class="r"><pre>template &lt;class... Args&gt;
+std::pair&lt;iterator, bool&gt; try_emplace(key_type k, Args&amp;&amp;... args);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>template &lt;class... Args&gt;
+std::pair&lt;iterator, bool&gt; emplace(key_type k, Args&amp;&amp;... args);</pre><span class="n">(2)</span></div></div>
+<p>1) If <var>k</var> is absent, constructs <code>V(args...)</code> in place under <var>k</var>; otherwise does nothing and <var>args</var> are not used. Requires <code>k &lt; capacity()</code> (asserted). 2) The same as (1). Unlike <code>std::map::emplace()</code>, the key and the value's arguments are passed separately.</p>
+<dl><dt>Return value</dt><dd>An iterator to the entry under <var>k</var>, and whether it was inserted.</dd>
+<dt>Complexity</dt><dd>O(1), plus one construction.</dd>
+<dt>Exceptions</dt><dd>Strong guarantee: the value is constructed before the key is inserted.</dd></dl></div>
+
+<div class="mem" id="i-map-insert"><h3>index_map::insert</h3>
+<div class="dcl"><div class="r"><pre>template &lt;class V&gt;
+    requires std::constructible_from&lt;V, V&amp;&amp;&gt;
+std::pair&lt;iterator, bool&gt; insert(std::pair&lt;key_type, V&gt; p);</pre><span class="n"></span></div></div>
+<p>Inserts <code>p.second</code> under <code>p.first</code> if that key is absent, as <code>try_emplace(p.first, std::move(p.second))</code>.</p></div>
+
+<div class="mem" id="i-map-insert-or-assign"><h3>index_map::insert_or_assign</h3>
+<div class="dcl"><div class="r"><pre>template &lt;class V&gt;
+std::pair&lt;iterator, bool&gt; insert_or_assign(key_type k, V&amp;&amp; v);</pre><span class="n"></span></div></div>
+<p>Inserts <var>v</var> under <var>k</var>, or assigns it to the existing value. Requires <code>k &lt; capacity()</code>.</p>
+<dl><dt>Return value</dt><dd>An iterator to the entry, and <code>true</code> if it was inserted, <code>false</code> if assigned.</dd>
+<dt>Complexity</dt><dd>O(1), plus one construction or assignment.</dd></dl></div>
+
+<div class="mem" id="i-map-erase"><h3>index_map::erase</h3>
+<div class="dcl">
+<div class="r"><pre>std::size_t erase(key_type k);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>iterator erase(const_iterator pos);</pre><span class="n">(2)</span></div></div>
+<p>1) Removes and destroys the entry under <var>k</var>, if present. Any <var>k</var> is accepted. 2) Removes the entry at <var>pos</var>, which must not be <code>end()</code>.</p>
+<dl><dt>Return value</dt><dd>1) The number removed, 0 or 1. 2) An iterator to the next entry.</dd>
+<dt>Complexity</dt><dd>O(1), plus one destructor.</dd></dl>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>for (auto it = m.begin(); it != m.end(); )
+    it = stale(it-&gt;second) ? m.erase(it) : std::next(it);</code></pre></div></div>
+
+<div class="mem" id="i-map-erase-if"><h3>index_map::erase_if</h3>
+<div class="dcl"><div class="r"><pre>template &lt;class P&gt;
+std::size_t erase_if(P&amp;&amp; pred);</pre><span class="n"></span></div></div>
+<p>Removes the entries for which <code>pred(key, value)</code> is true. Entries are visited in ascending key order. <var>pred</var> receives the value by reference and may modify it, but must not modify the map.</p>
+<dl><dt>Return value</dt><dd>The number of entries removed.</dd>
+<dt>Complexity</dt><dd>O(<var>E</var>).</dd></dl></div>
+
+<div class="mem" id="i-map-clear"><h3>index_map::clear, extract</h3>
+<div class="dcl">
+<div class="r"><pre>void clear();</pre><span class="n">(1)</span></div>
+<div class="r"><pre>std::vector&lt;std::pair&lt;key_type, V&gt;&gt; extract()
+    requires std::move_constructible&lt;V&gt;;</pre><span class="n">(2)</span></div></div>
+<p>1) Removes and destroys every entry. 2) Removes every entry and returns them, moved out, in ascending key order.</p>
+<dl><dt>Complexity</dt><dd>O(<var>E</var>), or O(<var>W</var>) for clearing a trivially destructible <code>V</code>.</dd></dl></div>
+
+<div class="mem" id="i-map-find"><h3>index_map::find, contains, count, lower_bound</h3>
+<div class="dcl">
+<div class="r"><pre>iterator find(key_type k);
+const_iterator find(key_type k) const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>bool contains(key_type k) const;</pre><span class="n">(2)</span></div>
+<div class="r"><pre>std::size_t count(key_type k) const;</pre><span class="n">(3)</span></div>
+<div class="r"><pre>iterator lower_bound(key_type k);
+const_iterator lower_bound(key_type k) const;</pre><span class="n">(4)</span></div></div>
+<p>1) An iterator to the entry under <var>k</var>, or <code>end()</code>. 2) Whether <var>k</var> is a key; false for any <code>k &gt;= capacity()</code>. 3) 1 or 0. 4) An iterator to the first entry whose key is not less than <var>k</var>, or <code>end()</code>.</p>
+<dl><dt>Complexity</dt><dd>O(1).</dd></dl></div>
+
+<div class="mem" id="i-map-keys"><h3>index_map::keys</h3>
+<div class="dcl"><div class="r"><pre>const index_set&amp; keys() const;</pre><span class="n"></span></div></div>
+<p>The keys as a read-only <a href="#i-index-set"><code>index_set</code></a>: <code>min()</code>, <code>max()</code>, membership, iteration, <code>blocks()</code> and <a href="#i-set-expressions">set expressions</a>. Values are reached through the map.</p>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>(m.keys() - done).for_each([&amp;](std::uint32_t k) { process(k, m.at(k)); });
+auto lowest = m.keys().min();</code></pre></div></div>
+
+<div class="mem" id="i-map-for-each"><h3>index_map::for_each</h3>
+<div class="dcl">
+<div class="r"><pre>template &lt;class F&gt; void for_each(F&amp;&amp; f);
+template &lt;class F&gt; void for_each(F&amp;&amp; f) const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>template &lt;class F&gt; void for_each(const index_set::block_range_t&amp; r, F&amp;&amp; f);
+template &lt;class F&gt; void for_each(const index_set::block_range_t&amp; r, F&amp;&amp; f) const;</pre><span class="n">(2)</span></div></div>
+<p>1) Calls <code>f(key, value)</code> for each entry in ascending key order; <var>value</var> is <code>V&amp;</code>, or <code>const V&amp;</code> on a const map. Faster than iterators. <var>f</var> may modify the values but not the map. 2) The same for the entries of one piece of <code>keys().blocks()</code>. Pieces own disjoint keys, so tasks may modify their values concurrently. <var>r</var> must come from this map's <code>keys()</code>.</p>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>tbb::parallel_for(m.keys().blocks(), [&amp;](const index_set::block_range_t&amp; r) {
+    m.for_each(r, [&amp;](std::uint32_t v, double&amp; w) { w *= 2; });
+});</code></pre></div>
+<dl><dt>Complexity</dt><dd>1) O(<var>E</var>). 2) O(entries in <var>r</var>).</dd></dl></div>
+</section>
+
+<!-- =========================== PACKEDINDEXMAP =========================== -->
+<section class="page" id="i-packed-index-map">
+<div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; containers</div>
+<h1>mmj::containers::index_map&lt;K, V, index_map_layout::packed&gt;</h1>
+<p class="lead">The packed layout of <code>index_map</code> keeps exactly one value per entry, in a contiguous vector, plus a 4-byte slot per possible key that records where each value is. Use it when values are large or only a small share of the keys is used, or when you want to process every value in one contiguous pass. The price is that values move when others are inserted or erased, so hold keys or iterators across changes, not references.</p>
+<div class="dcl"><div class="hd">Defined in header <code>"index_map/index_map.hpp"</code></div>
+<div class="r"><pre>index_map&lt;K, V, index_map_layout::packed&gt;   // names detail::index_map_packed&lt;K, V&gt;</pre><span class="n"></span></div></div>
+
+<p>The packed layout has the same <a href="#i-index-map">interface</a> as the dense layout, with the values packed into a contiguous vector of exactly <code>size()</code> entries instead of one slot per possible key. The keys are an <code>index_set</code>, a slot table maps each key to the position of its value, and erasing moves the last value into the hole ("swap and pop").</p>
+<p>Memory is <var>C</var> &times; 4 + <var>E</var> &times; (<code>sizeof(V)</code> + 4) bytes, plus <var>C</var>/8 for the keys. It is smaller than the dense layout when fewer than (<var>s</var> &minus; 4) / (<var>s</var> + 4) of the keys are used, with <var>s</var> = <code>sizeof(V)</code>: never for <var>s</var> &le; 4, below about a third for a <code>double</code>, almost always for large structs.</p>
+
+<div class="toc scroll"><a href="#i-map-comparison">Side-by-side comparison</a><a href="#i-packed-differences">Differences from dense</a><a href="#i-packed-invalidation">Invalidation</a><a href="#i-packed-functions">Member functions</a><a href="#i-packed-example">Example</a><a href="#i-packed-details">Member details</a></div>
+
+<h2 id="i-packed-differences">Differences from the dense layout</h2>
+<ul>
+<li><code>size()</code> is O(1).</li>
+<li>Contiguous traversal in packed order: <a href="#i-packed-for-each-unordered"><code>for_each_unordered()</code></a> and <a href="#i-packed-packed-values"><code>packed_values()</code>, <code>packed_keys()</code></a>, the fastest way to visit every entry.</li>
+<li>Ordered iteration (iterators, <code>for_each()</code>) reaches each value through the slot table, so it is slower than the dense layout's when values are scattered.</li>
+<li>References to values move, as for <code>std::vector</code>: see the table below. Hold iterators or keys across modifications, not references.</li>
+<li><code>reserve()</code> changes only the key capacity, so it does not move the values.</li>
+<li><a href="#i-packed-validate"><code>validate()</code></a> checks the internal invariant, for tests.</li>
+</ul>
+
+<h2 id="i-packed-invalidation">Iterator and reference invalidation</h2>
+<table class="stack"><thead><tr><th>Operations</th><th>Iterators</th><th>References to values</th></tr></thead><tbody>
+<tr><td>Read-only operations, <code>insert_or_assign()</code> on a present key</td><td>Never</td><td>Never</td></tr>
+<tr><td>Insertions</td><td>Never</td><td>All: the value vector may grow</td></tr>
+<tr><td><code>erase()</code>, <code>erase_if()</code></td><td>Never</td><td>All: the last value moves into the hole</td></tr>
+<tr><td><code>reserve()</code></td><td>Never</td><td>Never</td></tr>
+<tr><td><code>shrink_to_fit()</code>, <code>clear()</code>, <code>extract()</code></td><td>Never</td><td>All</td></tr>
+<tr><td>Move construction, move assignment, destruction</td><td>All</td><td>None for the target of a move; all for a destroyed map</td></tr>
+</tbody></table>
+<p>An iterator finds its value again on every dereference, so it keeps working while values move. Dereferencing one whose key has been erased is not allowed.</p>
+
+<h2 id="i-packed-functions">Member functions</h2>
+<p>Every member of the dense layout is present with the same signature and meaning (both are checked against the <code>index_map_interface</code> concept), except where linked to this page's details.</p>
+<table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
+<tr class="g"><td colspan="2">As the dense layout</td></tr>
+<tr><td><a href="#i-map-ctor">(constructor)</a>, <a href="#i-map-clone">clone</a></td><td>the constructor allocates the slot table without touching it, O(<var>C</var>/64); moves leave the source empty with capacity 0<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-at">at</a>, <a href="#i-map-subscript">operator[]</a></td><td>element access<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-iterators">begin, end, cbegin, cend</a></td><td>ascending key order; <code>*it</code> is <code>std::pair&lt;const key_type, V&amp;&gt;</code><small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-try-emplace">try_emplace, emplace</a>, <a href="#i-map-insert">insert</a>, <a href="#i-map-insert-or-assign">insert_or_assign</a></td><td>insertion; O(1) amortised, as the value vector may grow<small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-map-erase-if">erase_if</a>, <a href="#i-map-clear">clear, extract</a></td><td>removal; <code>erase_if()</code> visits keys in ascending order<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-find">find, contains, count, lower_bound</a>, <a href="#i-map-keys">keys</a></td><td>lookup<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-map-for-each">for_each</a></td><td>ordered traversal, and per parallel range piece<small>(public member function template)</small></td></tr>
+<tr class="g"><td colspan="2">Different or added</td></tr>
+<tr><td><a href="#i-packed-size">size, empty</a></td><td>both O(1)<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-packed-erase">erase</a></td><td>swap and pop<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-packed-reserve">reserve, shrink_to_fit</a></td><td>change the key capacity<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-packed-for-each-unordered">for_each_unordered</a></td><td>contiguous traversal in packed order<small>(public member function template)</small></td></tr>
+<tr><td><a href="#i-packed-packed-values">packed_values<br>packed_keys</a></td><td>the values and their keys as spans<small>(public member function)</small></td></tr>
+<tr><td><a href="#i-packed-validate">validate</a></td><td>checks the internal invariant<small>(public member function)</small></td></tr>
+</tbody></table>
+
+<h2 id="i-packed-example">Example</h2>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_map/index_map.hpp"
+#include &lt;cstdio&gt;
+#include &lt;string&gt;
+using mmj::containers::index_map;
+using mmj::containers::index_map_layout;
+
+struct Tag { std::string name; int region; };
+
+int main() {
+    index_map&lt;std::uint32_t, Tag, index_map_layout::packed&gt; tags(1'000'000);   // 4 MB slot table
+    tags.try_emplace(500'000, "middle", 2);
+    tags.try_emplace(12, "start", 1);
+    tags.try_emplace(999'999, "end", 3);
+    tags.erase(500'000);                         // the last value moves into the hole
+
+    for (auto [k, t] : tags)                     // ascending keys
+        std::printf("%u=%s ", k, t.name.c_str());
+
+    int sum = 0;                                 // contiguous walk, packed order
+    tags.for_each_unordered([&amp;](std::uint32_t, const Tag&amp; t) { sum += t.region; });
+    std::printf("\nsize %zu (O(1)), region sum %d, packed %zu values\n",
+                tags.size(), sum, tags.packed_values().size());
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>12=start 999999=end
+size 2 (O(1)), region sum 4, packed 2 values</pre></div>
+
+<h2 id="i-packed-details">Member details</h2>
+
+<div class="mem" id="i-packed-size"><h3>index_map::size, empty <small style="font-weight:400;font-family:inherit">(packed)</small></h3>
+<div class="dcl">
+<div class="r"><pre>std::size_t size() const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>bool empty() const;</pre><span class="n">(2)</span></div></div>
+<p>1) The number of entries. 2) True if there are none.</p>
+<dl><dt>Complexity</dt><dd>O(1) for both.</dd></dl></div>
+
+<div class="mem" id="i-packed-erase"><h3>index_map::erase <small style="font-weight:400;font-family:inherit">(packed)</small></h3>
+<div class="dcl">
+<div class="r"><pre>std::size_t erase(key_type k);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>iterator erase(const_iterator pos);</pre><span class="n">(2)</span></div></div>
+<p>As <a href="#i-map-erase"><code>index_map::erase()</code></a>. The last value in packed order is move-assigned into the erased value's position, and the vector shrinks by one, so references to values are invalidated. Iterators are not.</p>
+<dl><dt>Complexity</dt><dd>O(1): one move assignment and one destructor.</dd>
+<dt>Exceptions</dt><dd>Basic guarantee if <code>V</code>'s move assignment throws: the map stays consistent and the key stays present. Nothing is thrown for types with a non-throwing move assignment.</dd></dl></div>
+
+<div class="mem" id="i-packed-reserve"><h3>index_map::reserve, shrink_to_fit <small style="font-weight:400;font-family:inherit">(packed)</small></h3>
+<div class="dcl">
+<div class="r"><pre>void reserve(std::size_t newCapacity);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>void shrink_to_fit();</pre><span class="n">(2)</span></div></div>
+<p>1) Raises the key capacity to exactly <var>newCapacity</var>; does nothing if it is not larger. The values do not move, so references stay valid. 2) Reduces the key capacity to the largest key + 1 and releases spare value storage, which invalidates references.</p>
+<dl><dt>Complexity</dt><dd>O(<var>n</var>/64 + <var>E</var>): a new slot table is filled from the packed keys.</dd>
+<dt>Exceptions</dt><dd><code>std::length_error</code> above <code>max_size()</code>; <code>std::bad_alloc</code>. Strong guarantee for the key capacity.</dd></dl></div>
+
+<div class="mem" id="i-packed-for-each-unordered"><h3>index_map::for_each_unordered <small style="font-weight:400;font-family:inherit">(packed)</small></h3>
+<div class="dcl"><div class="r"><pre>template &lt;class F&gt; void for_each_unordered(F&amp;&amp; f);
+template &lt;class F&gt; void for_each_unordered(F&amp;&amp; f) const;</pre><span class="n"></span></div></div>
+<p>Calls <code>f(key, value)</code> for each entry in packed order, which is unspecified: one contiguous pass, the fastest traversal. <var>f</var> may modify the values but not the map.</p>
+<dl><dt>Complexity</dt><dd>O(<var>E</var>).</dd></dl></div>
+
+<div class="mem" id="i-packed-packed-values"><h3>index_map::packed_values, packed_keys <small style="font-weight:400;font-family:inherit">(packed)</small></h3>
+<div class="dcl">
+<div class="r"><pre>std::span&lt;V&gt; packed_values();
+std::span&lt;const V&gt; packed_values() const;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>std::span&lt;const key_type&gt; packed_keys() const;</pre><span class="n">(2)</span></div></div>
+<p>1) The values in packed order. 2) Their keys: <code>packed_keys()[i]</code> is the key of <code>packed_values()[i]</code>. For bulk work and index-based parallel loops. Both spans are invalidated by any insertion or erasure.</p>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>auto values = m.packed_values();
+auto keys   = m.packed_keys();
+parallel_for(values.size(), [&amp;](std::size_t i) { values[i] = compute(keys[i]); });</code></pre></div>
+<dl><dt>Complexity</dt><dd>O(1).</dd></dl></div>
+
+<div class="mem" id="i-packed-validate"><h3>index_map::validate <small style="font-weight:400;font-family:inherit">(packed)</small></h3>
+<div class="dcl"><div class="r"><pre>bool validate() const;</pre><span class="n"></span></div></div>
+<p>Checks that the packed keys, the slot table and the key set agree: every packed key is in the set, its slot points back at its position, and the counts match. For tests and debugging.</p>
+<dl><dt>Complexity</dt><dd>O(<var>C</var>/64 + <var>E</var>).</dd></dl></div>
+</section>
+
+<!-- ========================== PARALLEL_FOR_EACH ========================== -->
+<section class="page" id="i-parallel-for-each">
+<div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; algorithms</div>
+<h1>mmj::containers::parallel_for_each</h1>
+<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set_parallel.hpp"</code> (1) and <code>"index_map/index_map_parallel.hpp"</code> (2), requires oneTBB</div>
+<div class="r"><pre>template &lt;class S, class F&gt;
+void parallel_for_each(const S&amp; set, F&amp;&amp; f, std::size_t grainWords = 16);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>template &lt;class Map, class F&gt;
+void parallel_for_each(Map&amp; map, F&amp;&amp; f, std::size_t grainWords = 16);</pre><span class="n">(2)</span></div></div>
+<p>1) Calls <code>f(member)</code> for every member of an <a href="#i-index-set"><code>index_set</code></a> or of a <a href="#i-set-expressions">set expression</a>, on many threads, through <code>tbb::parallel_for</code>. 2) Calls <code>f(key, value)</code> for every entry of an <a href="#i-index-map"><code>index_map</code></a> with either layout, const or not. Tasks own disjoint keys, so <var>f</var> may modify the values it is given.</p>
+<p>These overloads take part in overload resolution only when <var>S</var> has <code>blocks()</code> (1), or when <code>map.keys()</code> is an <code>index_set</code> (2). <code>index_set/index_set.hpp</code> itself does not depend on TBB.</p>
+
+<h2>Parameters</h2>
+<table class="stack"><thead><tr><th>Parameter</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><var>set</var>, <var>map</var></td><td>What to traverse. It (or an expression's operands) must not be modified, moved or destroyed until the call returns. A map's entries must not be inserted or erased.</td></tr>
+<tr><td><var>f</var></td><td>Called concurrently from several threads, so it must be thread-safe. The order of the calls is unspecified; each thread sees its own members in ascending order.</td></tr>
+<tr><td><var>grainWords</var></td><td>Ranges of that many words (64 indices each) or fewer are not split. Lower it when the work per member is large or uneven; raise it when <var>f</var> is very cheap.</td></tr>
+</tbody></table>
+
+<h2>Load balancing</h2>
+<p>The work is split between blocks, never inside one, so a task gets whole 64-index blocks and no two tasks touch the same word. Empty regions are skipped through the summary levels instead of becoming tasks. TBB's work stealing then balances regions of different density or cost.</p>
+
+<h2>Complexity</h2>
+<p>O(<var>E</var>) work in total, plus O(1) per split.</p>
+
+<h2>Example</h2>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_map/index_map_parallel.hpp"   // both versions
+#include &lt;atomic&gt;
+#include &lt;cstdio&gt;
+using namespace mmj::containers;
+
+int main() {
+    index_set pending(1'000'000), done(1'000'000);
+    for (std::uint32_t i = 0; i &lt; 1'000'000; i += 7)  pending.insert(i);
+    for (std::uint32_t i = 0; i &lt; 1'000'000; i += 14) done.insert(i);
+
+    std::atomic&lt;long&gt; count{0};
+    parallel_for_each(pending - done, [&amp;](std::uint32_t) { ++count; });   // f runs on many threads
+
+    index_map&lt;std::uint32_t, double, index_map_layout::dense&gt; weight(1'000'000);
+    pending.for_each([&amp;](std::uint32_t v) { weight[v] = 1.0; });
+    parallel_for_each(weight, [](std::uint32_t v, double&amp; w) { w = v * 0.5; });   // disjoint values
+
+    std::printf("%ld left, weight[7] = %g\n", count.load(), weight.at(7));
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>71429 left, weight[7] = 3.5</pre></div>
+</section>
+
+
+
+
+<!-- =============================== OVERVIEW =============================== -->
+<section class="page" id="h-overview">
+<div class="crumb">Scalable Containers &rsaquo; mmj::containers</div>
+<h1>Hives</h1>
+<p>Three implementations of C++26 <code>std::hive</code>: an unordered container for objects that must stay where they are. Inserting or erasing never moves the other elements, so pointers, references and iterators to them stay valid. Insert, erase and each iteration step take constant time, and erased slots are reused by later inserts.</p>
+<p>All three implement the full <code>std::hive</code> interface, documented once on the <a href="#h-hive"><strong>hive interface</strong></a> page, and pass the same tests. The two layouts of <a href="#h-scalable-hive"><code>hive</code></a> strengthen the C++26 requirements: C++26 specifies <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>, which turns a pointer to an element back into an iterator, as linear in the number of active blocks, and here it is constant time at any size. So a program can keep plain 8-byte element pointers as handles and still erase through them in constant time.</p>
+
+<div class="cmp">
+<div><h3><a href="#h-bitmap-hive">hive&lt;T, hive_layout::bitmap&gt;</a></h3><p>The best all-rounder. Least memory for large hives, fastest refilling of erased slots, constant-time <code>get_iterator()</code>. Blocks of up to 4,096 slots.</p></div>
+<div><h3><a href="#h-skipfield-hive">hive&lt;T, hive_layout::skipfield&gt;</a></h3><p>The fastest dense iteration, about twice the bitmap hive, with 16-byte iterators and constant-time <code>get_iterator()</code>. Slower to refill erased slots and larger in memory.</p></div>
+<div><h3><a href="#h-reference-hive">hive_simple&lt;T&gt;</a></h3><p>The simple reference implementation, written to be read. Least memory for small hives. <code>get_iterator()</code> searches the blocks, as the standard allows.</p></div>
+</div>
+<p>In <a href="#h-scalable-hive"><code>hive&lt;T, Layout&gt;</code></a> the second argument picks how each block indexes its slots. It has no default, so the choice is always written down. See the <a href="#h-comparison">comparison</a> for how the three differ.</p>
+
+<h2 id="h-choose">Which hive do I want?</h2>
+<ul>
+<li><strong>Start with</strong> <code>hive&lt;T, hive_layout::bitmap&gt;</code>. It is the best all-rounder: the least memory for large hives (about <!--m:hive.memory.1M_elements.8B.bitmap-->6%<!--/m--> overhead at 1M 8-byte elements), the fastest refilling of erased slots (about <!--m:hive.ops.insert_into_erased_slots.8B.bitmap-->4.2 ns<!--/m-->), and constant-time <code>get_iterator()</code>.</li>
+<li><strong>Choose</strong> <code>hive&lt;T, hive_layout::skipfield&gt;</code> <strong>when traversal dominates</strong> and the hive is large and mostly full: dense iteration takes about <!--m:hive.ops.iterate_dense.8B.skipfield-->0.81 ns<!--/m--> per element against <!--m:hive.ops.iterate_dense.8B.bitmap-->1.9 ns<!--/m-->, and iterators are 16 bytes instead of 24. This holds for every kind of loop: range-for, standard algorithms, and code that keeps and steps iterators. The bitmap layout closes the gap only inside <a href="#h-hive-for-each"><code>for_each()</code></a>, <a href="#h-hive-parallel"><code>parallel_for_each()</code></a> and <a href="#h-hive-erase"><code>erase_if()</code></a>, which walk its bitmap words directly (about <!--m:hive.blocks.bitmap.0pct_erased.for_each-->1.0 ns<!--/m--> per element at 10M elements). So if your hot loops can be written as <code>for_each()</code>, the bitmap layout may serve; if they need iterators, choose skipfield. It pays with slower refilling of erased slots (about <!--m:hive.ops.insert_into_erased_slots.8B.skipfield-->10 ns<!--/m-->) and more memory (about <!--m:hive.memory.1M_elements.8B.skipfield-->28%<!--/m--> overhead; hives under about 1,000 elements can take twice the memory).</li>
+<li><strong>Choose</strong> <code>hive_simple&lt;T&gt;</code> <strong>for many small hives</strong>, where it uses the least memory, or to read how a hive works, or as a baseline in tests and benchmarks. Its <code>get_iterator()</code> searches the blocks, so avoid it when you erase through stored pointers.</li>
+<li><strong>Erasing through stored pointers?</strong> Either layout of <code>hive</code> turns a pointer back into an iterator in constant time at any size.</li>
+<li><strong>Not sure?</strong> All three have the same interface, so switching is one template argument. Measure with your own workload.</li>
+</ul>
+
+<h2>Headers</h2>
+<table class="stack"><thead><tr><th>Header</th><th>Provides</th></tr></thead><tbody>
+<tr><td><code>hive/hive.hpp</code></td><td>The <a href="#h-scalable-hive"><code>hive</code></a> alias and <a href="#h-scalable-hive-pmr"><code>pmr::hive</code></a>, with both implementations. The usual header to include.</td></tr>
+<tr><td><code>hive/hive_simple.hpp</code></td><td><a href="#h-reference-hive"><code>hive_simple</code></a></td></tr>
+<tr><td><code>hive/hive_bitmap.hpp</code><br><code>hive/hive_skipfield.hpp</code></td><td>The implementations behind <code>hive</code>, <code>detail::hive_bitmap</code> and <code>detail::hive_skipfield</code>. Included by <code>hive/hive.hpp</code>; not meant to be named directly.</td></tr>
+<tr><td><code>hive/hive_common.hpp</code></td><td><a href="#h-hive-limits"><code>hive_limits</code></a>, <code>from_range</code>, <a href="#h-scalable-hive-layout"><code>hive_layout</code></a> and <a href="#h-scalable-hive-spacing"><code>hive_marker_spacing</code></a>, shared by all three. Included by each of the headers above.</td></tr>
+</tbody></table>
+<p>All headers need C++20 and depend only on the standard library. Under C++23, <code>from_range</code> is <code>std::from_range</code>; under C++20 it is an equivalent type of our own, so do not mix translation units built as C++20 and C++23 in one program. Tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022.</p>
+
+<h2>Example</h2>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+#include &lt;cstdio&gt;
+using mmj::containers::hive;
+using mmj::containers::hive_layout;
+
+int main() {
+    hive&lt;int, hive_layout::bitmap&gt; h{10, 20, 30, 40};
+    int* p = &amp;*h.begin();                  // a plain pointer to the first element
+
+    for (int i = 0; i &lt; 1000; ++i)         // grow the hive: elements never move
+        h.insert(i);
+    std::printf("still at the same address: %d\n", *p);
+
+    h.erase(h.get_iterator(p));            // pointer back to iterator, O(1)
+    erase_if(h, [](int v) { return v &gt;= 10; });   // free erase_if, found by ADL
+
+    long sum = 0;
+    for (int v : h)                        // visits live elements only
+        sum += v;
+    std::printf("%zu elements, sum %ld\n", h.size(), sum);
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>still at the same address: 10
+10 elements, sum 45</pre></div>
+
+<h2>Notation used on these pages</h2>
+<table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><var>N</var></td><td><code>size()</code>: the number of elements</td></tr>
+<tr><td><var>B</var></td><td>The number of active blocks (blocks holding at least one element)</td></tr>
+<tr><td><var>n</var>, <var>k</var></td><td>A count the caller passes, or the number of elements an operation inserts or erases</td></tr>
+</tbody></table>
+</section>
+
+<!-- =============================== COMPARISON =============================== -->
+<section class="page" id="h-comparison">
+<div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
+<h1>The three hives side by side</h1>
+<style>
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin:1em 0}
+.side>div{border:1px solid var(--line);border-top:4px solid var(--ink);padding:4px 16px 12px}
+.side>div:last-child{border-top-color:var(--acc)}
+.side h3{font-family:var(--code)}
+.side ul{padding-left:1.1em;margin:.4em 0}
+.bars{margin:1em 0 1.4em}
+.bars .row{display:grid;grid-template-columns:minmax(9em,15em) minmax(0,1fr);gap:4px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.bars .lab{font-size:15px}
+.bars .pair{display:grid;gap:4px}
+.bars .b{display:flex;align-items:center;gap:8px;font-size:13px;font-family:var(--code)}
+.bars .b i{display:block;height:14px;background:var(--ink);flex:none}
+.bars .b.p i{background:var(--acc)}
+.bars .key{display:flex;gap:18px;font-size:14px;margin:.3em 0}
+.bars .key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--ink)}
+.bars .key span.p::before{background:var(--acc)}
+@media(max-width:600px){.bars .row{grid-template-columns:minmax(0,1fr)}}
+.cx td:nth-child(2),.cx td:nth-child(3){width:30%}
+.cx tr.g td{background:var(--head);font-weight:600}
+.good{color:light-dark(#18794e,#5fd38d);font-weight:600}.bad{color:light-dark(#c62828,#ff8a80);font-weight:600}
+</style>
+
+<style>
+.side>div:nth-child(2){border-top-color:light-dark(#18794e,#5fd38d)}
+.mx td:not(:first-child),.mx th:not(:first-child){text-align:right;white-space:nowrap}
+.mx td.plf,.mx th.plf{color:var(--mute)}
+.ft td:not(:first-child){width:24%}
+</style>
+<p>The three share the <a href="#h-hive">interface</a> and the constant-time insert, erase and iteration that <code>std::hive</code> requires. They differ in how each block records which slots hold elements, and in whether a pointer can be turned back into an iterator without searching.</p>
+
+<div class="side">
+<div><h3><a href="#h-bitmap-hive">hive&lt;T, hive_layout::bitmap&gt;</a></h3>
+<ul>
+<li>Least memory for large hives</li>
+<li>Fastest refilling of erased slots, about 3&times; the others</li>
+<li>Constant-time <code>get_iterator()</code></li>
+<li>Best all-rounder, and for churn-heavy use</li>
+</ul></div>
+<div><h3><a href="#h-skipfield-hive">hive&lt;T, hive_layout::skipfield&gt;</a></h3>
+<ul>
+<li>Fastest dense iteration, about 2&times; the others</li>
+<li>Small 16-byte iterators</li>
+<li>Constant-time <code>get_iterator()</code></li>
+<li>Best when traversal dominates</li>
+</ul></div>
+<div><h3><a href="#h-reference-hive">hive_simple&lt;T&gt;</a></h3>
+<ul>
+<li>Short and easy to read</li>
+<li>Least memory for small hives</li>
+<li><code>get_iterator()</code> searches the blocks</li>
+<li>Best for learning, and as a baseline</li>
+</ul></div>
+</div>
+
+<h3 id="h-cmp-measured">Measured</h3>
+<p>Lower is better throughout. <span class="good">Green</span> is the best of the three, <span class="bad">red</span> the worst; plf::hive is shown in grey as an outside reference. Iteration and refill use 1M 8-byte elements.</p>
+<!--gen:hive-measured-->
+<table class="mx stack"><thead><tr><th>Measure</th><th>bitmap</th><th>skipfield</th><th>simple</th><th class="plf">plf::hive</th></tr></thead><tbody>
+<tr><td>Dense iteration, ns per element</td><td><!--m:hive.ops.iterate_dense.8B.bitmap num2-->1.92<!--/m--></td><td class="good"><!--m:hive.ops.iterate_dense.8B.skipfield num2-->0.81<!--/m--></td><td class="bad"><!--m:hive.ops.iterate_dense.8B.simple num2-->1.93<!--/m--></td><td class="plf"><!--m:hive.ops.iterate_dense.8B.plf num2-->1.82<!--/m--></td></tr>
+<tr><td>Iteration with 50% erased at random, ns per element</td><td><!--m:hive.ops.iterate_50pct_erased_scattered.8B.bitmap num2-->2.06<!--/m--></td><td class="bad"><!--m:hive.ops.iterate_50pct_erased_scattered.8B.skipfield num2-->2.10<!--/m--></td><td class="good"><!--m:hive.ops.iterate_50pct_erased_scattered.8B.simple num2-->1.75<!--/m--></td><td class="plf"><!--m:hive.ops.iterate_50pct_erased_scattered.8B.plf num2-->1.93<!--/m--></td></tr>
+<tr><td>Insert into erased slots, ns</td><td class="good"><!--m:hive.ops.insert_into_erased_slots.8B.bitmap num1-->4.2<!--/m--></td><td class="bad"><!--m:hive.ops.insert_into_erased_slots.8B.skipfield num1-->10.5<!--/m--></td><td><!--m:hive.ops.insert_into_erased_slots.8B.simple num1-->9.3<!--/m--></td><td class="plf"><!--m:hive.ops.insert_into_erased_slots.8B.plf num1-->10.3<!--/m--></td></tr>
+<tr><td>Pointer to iterator at 10M elements</td><td><!--m:hive.get_iterator.10M_elements.8B.bitmap ns-->49 ns<!--/m--></td><td class="good"><!--m:hive.get_iterator.10M_elements.8B.skipfield ns-->38 ns<!--/m--></td><td class="bad"><!--m:hive.get_iterator.10M_elements.8B.simple ns-->1.7 &micro;s<!--/m--></td><td class="plf"><!--m:hive.get_iterator.10M_elements.8B.plf ns-->286 &micro;s<!--/m--></td></tr>
+<tr><td>Memory overhead at 1M elements</td><td class="good"><!--m:hive.memory.1M_elements.8B.bitmap pct-->6%<!--/m--></td><td class="bad"><!--m:hive.memory.1M_elements.8B.skipfield pct-->28%<!--/m--></td><td><!--m:hive.memory.1M_elements.8B.simple pct-->26%<!--/m--></td><td class="plf"><!--m:hive.memory.1M_elements.8B.plf pct-->16%<!--/m--></td></tr>
+<tr><td>Memory overhead at 100 elements</td><td><!--m:hive.memory.100_elements.8B.bitmap pct-->113%<!--/m--></td><td class="bad"><!--m:hive.memory.100_elements.8B.skipfield pct-->232%<!--/m--></td><td class="good"><!--m:hive.memory.100_elements.8B.simple pct-->105%<!--/m--></td><td class="plf"><!--m:hive.memory.100_elements.8B.plf pct-->96%<!--/m--></td></tr>
+<tr><td>Build a 100-element hive, ns per element</td><td class="good"><!--m:hive.build_small.100_element_hive.8B.bitmap num1-->4.4<!--/m--></td><td class="bad"><!--m:hive.build_small.100_element_hive.8B.skipfield num1-->5.2<!--/m--></td><td class="good"><!--m:hive.build_small.100_element_hive.8B.simple num1-->4.4<!--/m--></td><td class="plf"><!--m:hive.build_small.100_element_hive.8B.plf num1-->2.0<!--/m--></td></tr>
+</tbody></table>
+<!--/gen:hive-measured-->
+<p>From <code>benchmarks/hive/bench.cpp</code> on <!--m:meta.hive.date-->13 Dec 2026<!--/m-->: <!--m:meta.hive.compiler-->GCC 13.3<!--/m-->, <code>-O3</code> (CMake Release), <!--m:meta.hive.machine-->4 logical CPUs, Intel Xeon Processor @ 2.10GHz<!--/m-->. Regenerate with <code>tools/bench/run_benchmarks.py</code>. Differences under about 15% are noise, and small-hive memory varies with where the allocator places blocks.</p>
+
+<h3 id="h-cmp-workloads">At scale: real workloads</h3>
+<p>Whole applications at up to 100M elements, from <code>benchmarks/workloads</code>. Each is labelled by how well it suits the hive: <span class="good">home turf</span> exercises what the hive is built for, neutral favours nothing, and <span class="bad">worst case</span> uses none of its strengths. The best pick is not always ours. Full tables and the reasoning are in <a href="../benchmarks/workloads/RESULTS.md">RESULTS.md</a>.</p>
+<!--gen:workloads-hive-->
+<table class="stack"><thead><tr><th>Workload</th><th>Suits it?</th><th>Result at 100M</th><th>Best pick</th></tr></thead><tbody>
+<tr><td>mesh_refine</td><td class="good">Home turf</td><td>bitmap hive 20% faster than skipfield and a deque free list, 17% less memory than the deque</td><td><strong>hive bitmap</strong></td></tr>
+<tr><td>particles</td><td class="good">Home turf</td><td>bitmap hive refills 2.2x faster than any other; update/render 23% behind a vector that cannot keep references</td><td><strong>hive bitmap</strong> (skipfield if the frame is mostly read passes)</td></tr>
+<tr><td>mixed_hive</td><td>Neutral (random access through a handle table)</td><td>plf::hive 1.4x faster on churn and 1.8x on scans; the mmj hives use 28% less memory with pointer handles</td><td>plf::hive for speed; <strong>hive bitmap</strong> when memory or 8-byte handles matter; vector if references need not stay valid</td></tr>
+</tbody></table>
+<!--/gen:workloads-hive-->
+
+<h3 id="h-cmp-complexity">Complexity and guarantees</h3>
+<table class="cx stack ft"><thead><tr><th>Operation</th><th>bitmap</th><th>skipfield</th><th>simple</th></tr></thead><tbody>
+<tr class="g"><td colspan="4">Same in all three</td></tr>
+<tr><td><code>insert()</code>, <code>emplace()</code></td><td colspan="3">O(1); a new block when all are full</td></tr>
+<tr><td><code>erase(pos)</code></td><td colspan="3">O(1)</td></tr>
+<tr><td><code>++</code>, <code>--</code>, <code>*</code></td><td colspan="3">O(1)</td></tr>
+<tr><td><code>size()</code>, <code>empty()</code>, <code>capacity()</code></td><td colspan="3">O(1)</td></tr>
+<tr><td><code>advance()</code>, <code>next()</code>, <code>prev()</code>, <code>distance()</code></td><td colspan="3">O(<var>B</var>) blocks crossed, skipping whole blocks</td></tr>
+<tr><td><code>clear()</code>, copy, destruction</td><td colspan="3">O(<var>N</var>)</td></tr>
+<tr><td><code>sort()</code>, <code>unique()</code></td><td colspan="3">O(<var>N</var> log <var>N</var>), O(<var>N</var>)</td></tr>
+<tr><td>Allocators</td><td colspan="3">Allocator-aware throughout; <code>std::pmr</code> works</td></tr>
+<tr class="g"><td colspan="4">Different <small style="font-weight:400">(<span class="good">green</span> is better, <span class="bad">red</span> is worse)</small></td></tr>
+<tr><td><a href="#h-hive-get-iterator"><code>get_iterator(p)</code></a></td><td class="good">O(1): stronger than C++26</td><td class="good">O(1): stronger than C++26</td><td class="bad">O(<var>B</var>), as C++26 allows: searches the blocks</td></tr>
+<tr><td>Iterator size</td><td class="bad">24 bytes: element, block and a cached bitmap word</td><td class="good">16 bytes: element and its counter</td><td class="good">16 bytes: block and index</td></tr>
+<tr><td>Finding a free slot to refill</td><td class="good">Bit scans of a free bitmap</td><td class="bad">Free list of runs, kept in step with the skipfield</td><td>Free list of runs</td></tr>
+<tr><td>Skipping erased slots</td><td>Bit scans of a live bitmap, a cached word per iterator</td><td>Jump-counting skipfield, with a branch-prediction hint</td><td>Jump-counting skipfield</td></tr>
+<tr><td>Largest block (hard limit)</td><td class="bad">4,032 slots for <code>long</code> (4,096 less a few reserved slots)</td><td>About 65,000 slots</td><td class="good">65,535 slots</td></tr>
+<tr><td>Smallest element slot</td><td>Element size</td><td class="bad">At least 4 bytes, 4-aligned: <code>char</code> costs 6 bytes</td><td>Element size</td></tr>
+<tr><td>Fancy-pointer allocators</td><td>Supported, including offset pointers into shared memory; marker spacing capped at the relocation granularity</td><td>Supported, as bitmap</td><td>Supported, any move distance</td></tr>
+<tr><td><code>get_iterator()</code> followed by <code>++</code></td><td class="bad">The first <code>++</code> fills the cached word</td><td class="good">No extra cost</td><td>Pays for the search</td></tr>
+</tbody></table>
+
+<h3 id="h-cmp-features">How each is built</h3>
+<table class="stack ft"><thead><tr><th>Feature</th><th>bitmap</th><th>skipfield</th><th>simple</th></tr></thead><tbody>
+<tr><td>Separate block headers</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Markers every <var>M</var> bytes</td><td>block header pointer below each boundary</td><td>int32 offset</td><td>no</td></tr>
+<tr><td>Mirrored layout, BASE recovered from the iterator</td><td>no</td><td>yes, two layouts (U and L)</td><td>no</td></tr>
+<tr><td>Fixed end guard and phantom slot</td><td>no</td><td>yes</td><td>no</td></tr>
+<tr><td>Block numbers for ordering iterators</td><td>in the block header</td><td>in block memory</td><td>in the block header</td></tr>
+<tr><td>7/8 rule for block allocation</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td>Lazy markers</td><td>no</td><td>yes</td><td>no</td></tr>
+</tbody></table>
+<p>The design notes are in <code>docs/hive/hive_variants_and_features.md</code> and <code>docs/hive/storage_layout_skipfield_hive.md</code>.</p>
+</section>
+
+<!-- =============================== HIVE INTERFACE =============================== -->
+<section class="page" id="h-hive">
+<div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
+<h1>Hive interface</h1>
+<p class="lead">The three hives have the same interface: the C++26 <code>std::hive</code> interface, plus five extensions: <a href="#h-hive-blocks"><code>blocks()</code></a>, a loop over the hive one block at a time; the free functions <a href="#h-hive-for-each"><code>for_each()</code></a>, a fast loop over every element, and <a href="#h-hive-parallel"><code>parallel_for_each()</code></a>, which runs over the elements on many threads; and a tuning value, <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>, on both layouts of <code>hive</code>; and support for <a href="#h-hive-extensions">fancy-pointer allocators</a> whose memory may move, as shared memory does. This page documents it once; <var>hive</var> stands for any of the three. Each class page lists only what is particular to it.</p>
+<div class="dcl"><div class="hd">Defined in headers <code>"hive/hive.hpp"</code> and <code>"hive/hive_simple.hpp"</code></div>
+<div class="r"><pre>template &lt;class T, hive_layout Layout, class Allocator = std::allocator&lt;T&gt;&gt;
+using hive = /* see below */;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>template &lt;class T, class Allocator = std::allocator&lt;T&gt;&gt;
+class hive_simple;</pre><span class="n">(2)</span></div></div>
+
+<p>A hive stores elements in blocks. Erasing an element leaves a hole that iteration skips in constant time and a later insert reuses, so elements never move. Iteration order is not insertion order: it is block order, and within a block, slot order.</p>
+
+<div class="toc scroll"><a href="#h-hive-extensions">Extensions</a><a href="#h-hive-invalidation">Iterator invalidation</a><a href="#h-hive-params">Template parameters</a><a href="#h-hive-types">Member types</a><a href="#h-hive-functions">Member functions</a><a href="#h-hive-nonmembers">Non-member functions</a><a href="#h-hive-thread">Thread safety</a><a href="#h-hive-details">Member details</a></div>
+
+<h2 id="h-hive-extensions">Extensions beyond C++26</h2>
+<p>Everything else on this page is C++26 <code>std::hive</code>. In the headers, each of these is marked <code>// EXTENSION</code> or <code>// STRONGER</code> on its declaration.</p>
+<table class="mt stack"><thead><tr><th>Name</th><th>What it adds</th></tr></thead><tbody>
+<tr><td><a href="#h-scalable-hive-layout"><code>hive_layout</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The <code>Layout</code> template parameter of <code>hive</code>, which picks the bitmap or skipfield layout. Required, with no default.</td></tr>
+<tr><td><a href="#h-hive-blocks"><code>blocks()</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The active blocks as a sized range of <code>hive_block</code> views, with O(1) <code>size()</code>. Each view is a range of its live elements, with O(1) <code>size()</code> and a fast <code>for_each()</code>.</td></tr>
+<tr><td><a href="#h-hive-for-each"><code>for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>Calls <var>f</var> on every element. It walks the bitmap words directly, so the bitmap layout runs about four times faster than a loop. <strong>Precondition:</strong> <var>f</var> must not insert or erase.</td></tr>
+<tr><td><a href="#h-hive-parallel"><code>parallel_for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The same, on many threads through oneTBB, in <code>"hive/hive_parallel.hpp"</code>. Same precondition.</td></tr>
+<tr><td><a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>, <a href="#h-scalable-hive-spacing"><code>hive_marker_spacing&lt;T&gt;</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The tuning value behind constant-time <code>get_iterator()</code>, and how to change it. <code>hive</code> only.</td></tr>
+<tr><td><a href="#h-hive-params">Fancy-pointer allocators</a>, <code>hive_relocation_granularity&lt;Allocator&gt;</code> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>Allocators whose pointer is a class type, such as offset pointers into shared memory, work in all three hives: a hive can live in shared memory or a mapped file and be used from processes that map it at different addresses, or be saved to a file and loaded elsewhere. With such an allocator the marker spacing is capped at the relocation granularity (4096 by default), and elements over half of it are rejected at compile time. (C++26 allows fancy pointers; the extension is the guarantee that the whole hive may move.)</td></tr>
+<tr><td><a href="#h-hive-get-iterator"><code>get_iterator()</code></a> <span class="ext str" title="A stronger guarantee than C++26 std::hive">Stronger</span></td><td>O(1) in <code>hive</code>, where C++26 allows time linear in the number of blocks. <code>hive_simple</code> keeps the standard's linear search.</td></tr>
+</tbody></table>
+<p>Debug builds, without <code>NDEBUG</code>, check the preconditions of <code>for_each()</code> and <code>parallel_for_each()</code> after every call of <var>f</var>, and abort if the hive's size or block count changed. <code>erase_if()</code> gets the same check on <var>pred</var>, since a predicate that modifies the hive is already undefined in the standard.</p>
+
+<h2 id="h-hive-invalidation">Iterator invalidation</h2>
+<table class="stack"><thead><tr><th>Operations</th><th>Invalidated</th></tr></thead><tbody>
+<tr><td>All read-only operations, <code>swap()</code></td><td>Never (<code>swap()</code>: iterators now refer to the other hive)</td></tr>
+<tr><td><code>insert()</code>, <code>emplace()</code>, <code>insert_range()</code></td><td>Never. <code>end()</code> may change</td></tr>
+<tr><td><code>erase()</code></td><td>Only the erased elements, and <code>end()</code> if the last element is erased</td></tr>
+<tr><td><code>reserve()</code>, <code>trim_capacity()</code></td><td>Never (<code>end()</code> may change)</td></tr>
+<tr><td><code>splice()</code></td><td>Never: iterators into the source now refer into the destination. <code>end()</code> of both may change</td></tr>
+<tr><td><code>clear()</code>, <code>assign()</code>, <code>operator=</code>, <code>shrink_to_fit()</code>, <code>sort()</code>, <code>reshape()</code> (when elements must move), destruction</td><td>All</td></tr>
+<tr><td><code>unique()</code></td><td>Only the removed elements</td></tr>
+</tbody></table>
+<p>Pointers and references follow the same rules: an element's address changes only when an operation above moves it.</p>
+
+<h2 id="h-hive-params">Template parameters</h2>
+<dl class="mem" style="border:0;margin:0;padding:0"><dl>
+<dt>Layout <span class="ext" title="Not in C++26 std::hive">Extension</span></dt><dd><code>hive</code> only: <a href="#h-scalable-hive-layout"><code>hive_layout::bitmap</code> or <code>hive_layout::skipfield</code></a>, with no default. <code>std::hive</code> has no layout parameter.</dd>
+<dt>T</dt><dd>The element type. Must be <em>Erasable</em>; each member function states any further requirements, as for <code>std::hive</code>.</dd>
+<dt>Allocator</dt><dd>An allocator for <code>T</code>. Stateful allocators and <code>std::pmr::polymorphic_allocator</code> work. Fancy-pointer allocators (for example <code>boost::interprocess</code> allocators with offset pointers) work as well: the hive can live in shared memory or a mapped file and be used from processes that map it at different addresses, or be saved to a file and loaded elsewhere. The memory may only move by a multiple of <code>hive_relocation_granularity&lt;Allocator&gt;</code> (4096 by default), and iterators belong to one process: keep element pointers and use <code>get_iterator()</code>. (An extension: see <a href="#h-hive-extensions">Extensions</a>.)</dd>
+</dl></dl>
+
+<h2 id="h-hive-types">Member types</h2>
+<table class="mt stack"><thead><tr><th>Type</th><th>Definition</th></tr></thead><tbody>
+<tr><td>value_type</td><td><code>T</code></td></tr>
+<tr><td>allocator_type</td><td><code>Allocator</code></td></tr>
+<tr><td>size_type, difference_type</td><td>From <code>std::allocator_traits&lt;Allocator&gt;</code></td></tr>
+<tr><td>reference, const_reference</td><td><code>T&amp;</code>, <code>const T&amp;</code></td></tr>
+<tr><td>pointer, const_pointer</td><td>From <code>std::allocator_traits&lt;Allocator&gt;</code></td></tr>
+<tr><td>iterator, const_iterator</td><td>Bidirectional iterators, totally ordered with <code>&lt;=&gt;</code> in iteration order</td></tr>
+<tr><td>reverse_iterator, const_reverse_iterator</td><td><code>std::reverse_iterator</code> of the above</td></tr>
+</tbody></table>
+
+<h2 id="h-hive-functions">Member functions</h2>
+<table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
+<tr class="g"><td colspan="2">Construction</td></tr>
+<tr><td><a href="#h-hive-ctor">(constructor)</a></td><td>constructs the hive<small>(public member function)</small></td></tr>
+<tr><td><a href="#h-hive-assign">operator=<br>assign<br>assign_range</a></td><td>replaces the contents<small>(public member function)</small></td></tr>
+<tr><td>get_allocator</td><td>returns the allocator<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Iterators</td></tr>
+<tr><td><a href="#h-hive-begin">begin, end<br>cbegin, cend<br>rbegin, rend<br>crbegin, crend</a></td><td>iterators to the first element and past the last, and their reverse forms<small>(public member function)</small></td></tr>
+<tr><td><a href="#h-hive-blocks">blocks</a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>the active blocks, each a range of its live elements with an O(1) <code>size()</code><small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Size and capacity</td></tr>
+<tr><td><a href="#h-hive-size">empty<br>size<br>max_size</a></td><td>number of elements, O(1)<small>(public member function)</small></td></tr>
+<tr><td><a href="#h-hive-capacity">capacity<br>reserve<br>shrink_to_fit<br>trim_capacity</a></td><td>slots allocated, and growing or releasing them<small>(public member function)</small></td></tr>
+<tr><td><a href="#h-hive-limits-fn">block_capacity_limits<br>block_capacity_default_limits<br>block_capacity_hard_limits<br>is_within_hard_limits<br>reshape</a></td><td>the minimum and maximum block size, and changing them<small>(public member function)</small></td></tr>
+<tr><td><a href="#h-hive-marker-spacing">marker_spacing</a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>implementation tuning value; <code>hive</code> only<small>(public static member function)</small></td></tr>
+<tr class="g"><td colspan="2">Modifiers</td></tr>
+<tr><td><a href="#h-hive-insert">emplace<br>emplace_hint<br>insert<br>insert_range</a></td><td>inserts elements, reusing erased slots first<small>(public member function)</small></td></tr>
+<tr><td><a href="#h-hive-erase">erase</a></td><td>erases one element or a range<small>(public member function)</small></td></tr>
+<tr><td><a href="#h-hive-clear">clear<br>swap</a></td><td>erases every element; exchanges two hives<small>(public member function)</small></td></tr>
+<tr class="g"><td colspan="2">Operations</td></tr>
+<tr><td><a href="#h-hive-splice">splice</a></td><td>moves another hive's elements in, without copying them<small>(public member function)</small></td></tr>
+<tr><td><a href="#h-hive-sort">sort<br>unique</a></td><td>sorts the iteration order; removes consecutive duplicates<small>(public member function)</small></td></tr>
+<tr><td><a href="#h-hive-get-iterator">get_iterator</a> <span class="ext str" title="A stronger guarantee than C++26 std::hive">Stronger</span></td><td>iterator to the element a pointer points to; <strong>O(1)</strong> in <code>hive</code><small>(public member function)</small></td></tr>
+</tbody></table>
+
+<h2 id="h-hive-nonmembers">Non-member functions</h2>
+<table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
+<tr><td>swap</td><td>exchanges two hives<small>(function template)</small></td></tr>
+<tr><td><a href="#h-hive-erase">erase<br>erase_if</a></td><td>erases the elements equal to a value, or satisfying a predicate; returns the number erased<small>(function template)</small></td></tr>
+<tr><td><a href="#h-hive-for-each">for_each</a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>calls a function for every element, in order; much faster than a loop for the bitmap layout<small>(function template)</small></td></tr>
+<tr><td><a href="#h-hive-parallel">parallel_for_each</a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>calls a function for every element, on many threads, through oneTBB; in <code>"hive/hive_parallel.hpp"</code><small>(function template)</small></td></tr>
+<tr><td><a href="#h-hive-advance">advance<br>next<br>prev<br>distance</a></td><td>iterator moves that skip whole blocks; found by ADL when called unqualified<small>(function)</small></td></tr>
+<tr><td>deduction guides</td><td>for iterator pairs and <code>from_range</code>, with or without <code>hive_limits</code><small>(not through the <code>hive</code> alias: write the element type, as in <code>hive&lt;int, hive_layout::bitmap&gt; h{1, 2}</code>)</small></td></tr>
+</tbody></table>
+<p>All of these live beside their class, in <code>mmj::containers</code> or <code>mmj::containers::detail</code>, so call them unqualified (<code>erase_if(h, pred)</code>) and argument-dependent lookup finds them.</p>
+
+<h2 id="h-hive-limits">hive_limits and from_range</h2>
+<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_common.hpp"</code>, included by every hive header</div>
+<div class="r"><pre>struct hive_limits {
+    std::size_t min;
+    std::size_t max;
+    constexpr hive_limits(std::size_t minimum, std::size_t maximum) noexcept;
+};</pre><span class="n">(1)</span></div>
+<div class="r"><pre>using std::from_range_t;   using std::from_range;</pre><span class="n">(2)</span></div></div>
+<p>1) The smallest and largest number of slots a block may have, as <code>std::hive_limits</code>. One type serves all three hives, so limits can be passed between them. 2) The tag for constructing from a range; a library without C++23 ranges support gets an equivalent fallback.</p>
+
+<h2 id="h-hive-thread">Thread safety</h2>
+<p>As for the standard containers: const calls may overlap each other, but a call that modifies the hive must not overlap any other call on it from another thread. Different elements may be modified from different threads, through references or iterators, while no call modifies the hive itself.</p>
+
+<h2 id="h-hive-details">Member details</h2>
+
+<div class="mem" id="h-hive-ctor"><h3>hive::hive</h3>
+<div class="dcl">
+<div class="r"><pre>hive() noexcept(noexcept(Allocator()));
+explicit hive(const Allocator&amp; a) noexcept;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>explicit hive(hive_limits limits, const Allocator&amp; a = Allocator());</pre><span class="n">(2)</span></div>
+<div class="r"><pre>explicit hive(size_type n, [hive_limits limits,] const Allocator&amp; a = Allocator());
+hive(size_type n, const T&amp; value, [hive_limits limits,] const Allocator&amp; a = Allocator());</pre><span class="n">(3)</span></div>
+<div class="r"><pre>template &lt;std::input_iterator It&gt;
+hive(It first, It last, [hive_limits limits,] const Allocator&amp; a = Allocator());
+template &lt;compatible_range&lt;T&gt; R&gt;
+hive(from_range_t, R&amp;&amp; range, [hive_limits limits,] const Allocator&amp; a = Allocator());
+hive(std::initializer_list&lt;T&gt; il, [hive_limits limits,] const Allocator&amp; a = Allocator());</pre><span class="n">(4)</span></div>
+<div class="r"><pre>hive(const hive&amp; other);
+hive(const hive&amp; other, const std::type_identity_t&lt;Allocator&gt;&amp; a);</pre><span class="n">(5)</span></div>
+<div class="r"><pre>hive(hive&amp;&amp; other) noexcept;
+hive(hive&amp;&amp; other, const std::type_identity_t&lt;Allocator&gt;&amp; a);</pre><span class="n">(6)</span></div></div>
+<p>1) An empty hive. 2) An empty hive whose blocks hold between <code>limits.min</code> and <code>limits.max</code> slots. 3) <var>n</var> default-constructed elements, or <var>n</var> copies of <var>value</var>. 4) The elements of a range. 5) A copy, with the allocator from <code>select_on_container_copy_construction()</code> or the one given. 6) Takes <var>other</var>'s blocks; <var>other</var> is left empty. The allocator-extended form moves element by element when the allocators differ.</p>
+<p>Constructors 1) and 2) are <code>constexpr</code>, so a hive can be constant-initialised, for example as a global, without a static-initialisation-order risk. Without <var>limits</var>, each hive uses <a href="#h-hive-limits-fn"><code>block_capacity_default_limits()</code></a>. Limits outside <a href="#h-hive-limits-fn"><code>block_capacity_hard_limits()</code></a>, or with <code>min &gt; max</code>, throw <code>std::length_error</code>.</p>
+<dl><dt>Complexity</dt><dd>1, 2, 6) O(1); 6) with unequal allocators O(<var>N</var>). 3, 4, 5) Linear in the number of elements.</dd></dl></div>
+
+<div class="mem" id="h-hive-assign"><h3>hive::operator=, hive::assign, hive::assign_range</h3>
+<div class="dcl">
+<div class="r"><pre>hive&amp; operator=(const hive&amp; other);
+hive&amp; operator=(hive&amp;&amp; other) noexcept(/* propagate or always-equal */);
+hive&amp; operator=(std::initializer_list&lt;T&gt; il);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>template &lt;std::input_iterator It&gt; void assign(It first, It last);
+template &lt;compatible_range&lt;T&gt; R&gt; void assign_range(R&amp;&amp; range);
+void assign(size_type n, const T&amp; value);
+void assign(std::initializer_list&lt;T&gt; il);</pre><span class="n">(2)</span></div></div>
+<p>Replaces the contents, following the allocator's propagation traits. As C++26 specifies, copy assignment keeps this hive's own block limits. So does move assignment when the allocators differ and do not propagate: it then moves the elements one by one into blocks of this hive's limits, and leaves <var>other</var> empty. When the allocator propagates or is equal, move assignment takes <var>other</var>'s blocks and with them its limits.</p>
+<dl><dt>Complexity</dt><dd>Linear in the old and new sizes. Move assignment with a propagating or equal allocator: O(old <var>N</var>) to destroy, O(1) to take the blocks.</dd></dl></div>
+
+<div class="mem" id="h-hive-begin"><h3>hive::begin, hive::end, and the reverse forms</h3>
+<div class="dcl">
+<div class="r"><pre>iterator begin() noexcept;          const_iterator begin() const noexcept;
+iterator end() noexcept;            const_iterator end() const noexcept;
+const_iterator cbegin() const noexcept;  const_iterator cend() const noexcept;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>reverse_iterator rbegin() noexcept; reverse_iterator rend() noexcept;   (and const, crbegin, crend)</pre><span class="n">(2)</span></div></div>
+<p>Iterators visit live elements only, in block order. Iterators are totally ordered: <code>a &lt; b</code> when <var>a</var> comes first in iteration order, even across blocks.</p>
+<dl><dt>Complexity</dt><dd>O(1). Each <code>++</code> or <code>--</code> is O(1), skipping a run of erased slots in one step.</dd></dl></div>
+
+<div class="mem" id="h-hive-size"><h3>hive::empty, hive::size, hive::max_size</h3>
+<div class="dcl"><div class="r"><pre>bool empty() const noexcept;
+size_type size() const noexcept;
+size_type max_size() const noexcept;</pre><span class="n"></span></div></div>
+<p>Whether the hive has no elements, how many it has, and the largest size it could reach.</p>
+<dl><dt>Complexity</dt><dd>O(1)</dd></dl></div>
+
+<div class="mem" id="h-hive-capacity"><h3>hive::capacity, hive::reserve, hive::shrink_to_fit, hive::trim_capacity</h3>
+<div class="dcl">
+<div class="r"><pre>size_type capacity() const noexcept;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>void reserve(size_type n);</pre><span class="n">(2)</span></div>
+<div class="r"><pre>void shrink_to_fit();</pre><span class="n">(3)</span></div>
+<div class="r"><pre>void trim_capacity() noexcept;
+void trim_capacity(size_type n) noexcept;</pre><span class="n">(4)</span></div></div>
+<p>1) Slots allocated, live or not, including empty blocks kept for reuse. 2) Allocates empty blocks until <code>capacity() &gt;= n</code>; elements do not move. 3) Frees the empty blocks, and repacks the elements into as few blocks as the limits allow when that saves memory: dense again after a scattered erase, at the cost of invalidating every iterator. 4) Frees empty blocks kept for reuse (all of them, or while capacity stays at least <var>n</var>); elements do not move.</p>
+<dl><dt>Complexity</dt><dd>1) O(1). 2) Linear in the blocks allocated. 3) O(<var>N</var>) when it repacks. 4) Linear in the blocks freed.</dd></dl>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+#include &lt;cstdio&gt;
+using namespace mmj::containers;
+
+int main() {
+    hive&lt;int, hive_layout::bitmap&gt; h(hive_limits(64, 1024));   // blocks of 64 to 1,024 slots
+    h.reserve(5000);                               // allocate ahead, no elements yet
+    std::printf("size %zu, capacity &gt;= 5000: %d\n", h.size(), h.capacity() &gt;= 5000);
+
+    for (int i = 0; i &lt; 5000; ++i)
+        h.insert(i);
+    erase_if(h, [](int v) { return v % 2 == 0; });   // leaves holes in every block
+    h.shrink_to_fit();                             // repacks: dense again, less memory
+    std::printf("size %zu, capacity &lt; 5000: %d\n", h.size(), h.capacity() &lt; 5000);
+
+    h.reshape(hive_limits(16, 256));               // new limits; moves elements if needed
+    auto l = h.block_capacity_limits();
+    std::printf("limits now %zu..%zu\n", l.min, l.max);
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>size 0, capacity &gt;= 5000: 1
+size 2500, capacity &lt; 5000: 1
+limits now 16..256</pre></div></div>
+
+<div class="mem" id="h-hive-limits-fn"><h3>hive::block_capacity_limits, block_capacity_default_limits, block_capacity_hard_limits, reshape</h3>
+<div class="dcl">
+<div class="r"><pre>constexpr hive_limits block_capacity_limits() const noexcept;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>static constexpr hive_limits block_capacity_default_limits() noexcept;</pre><span class="n">(2)</span></div>
+<div class="r"><pre>static constexpr hive_limits block_capacity_hard_limits() noexcept;</pre><span class="n">(3)</span></div>
+<div class="r"><pre>static constexpr bool is_within_hard_limits(hive_limits limits) noexcept;</pre><span class="n">(4)</span></div>
+<div class="r"><pre>void reshape(hive_limits limits);</pre><span class="n">(5)</span></div></div>
+<p>1) The limits this hive's new blocks follow. 2) The limits used when none are given: in all three hives, blocks start at 8 slots and grow to about 1 MiB of elements, at most 8,192 slots (the bitmap layout: at most its hard limit, about 4,000). For very large <code>T</code> the bitmap layout starts smaller. 3) The widest limits the implementation allows for <code>T</code>; see each class page. 4) Whether <var>limits</var> is valid here: <code>min &lt;= max</code>, and both within the hard limits. Check this before constructing or reshaping with limits that come from input, since invalid limits throw. 5) Sets new limits. Blocks outside them are rebuilt, which moves those elements and invalidates iterators to them; throws <code>std::length_error</code> for limits outside the hard limits.</p>
+<dl><dt>Complexity</dt><dd>1&ndash;4) O(1). 5) O(<var>B</var>) to check the blocks, plus O(<var>N</var>) if elements must move.</dd></dl></div>
+
+<div class="mem" id="h-hive-marker-spacing"><h3>hive::marker_spacing <small style="font-weight:400;font-family:inherit">(hive only)</small> <span class="ext" title="Not in C++26 std::hive">Extension</span></h3>
+<div class="dcl"><div class="hd">Extension; not in <code>std::hive</code> or <code>hive_simple</code></div>
+<div class="r"><pre>static constexpr std::size_t marker_spacing() noexcept;</pre><span class="n"></span></div></div>
+<p>An implementation detail exposed for tuning. Constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a> works by placing a marker every <var>M</var> bytes of block memory, a power of two, that leads to its block; the slots a marker overlaps are never used. This returns <var>M</var>. The value is chosen per element type; specialise <a href="#h-scalable-hive-spacing"><code>hive_marker_spacing&lt;T&gt;</code></a> to change it.</p>
+<dl><dt>Complexity</dt><dd>O(1)</dd></dl></div>
+
+<div class="mem" id="h-hive-insert"><h3>hive::emplace, hive::insert, hive::insert_range</h3>
+<div class="dcl">
+<div class="r"><pre>template &lt;class... Args&gt; iterator emplace(Args&amp;&amp;... args);
+template &lt;class... Args&gt; iterator emplace_hint(const_iterator hint, Args&amp;&amp;... args);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>iterator insert(const T&amp; value);   iterator insert(T&amp;&amp; value);
+iterator insert(const_iterator hint, const T&amp; value);   iterator insert(const_iterator hint, T&amp;&amp; value);</pre><span class="n">(2)</span></div>
+<div class="r"><pre>void insert(size_type n, const T&amp; value);
+template &lt;std::input_iterator It&gt; void insert(It first, It last);
+template &lt;compatible_range&lt;T&gt; R&gt; void insert_range(R&amp;&amp; range);
+void insert(std::initializer_list&lt;T&gt; il);</pre><span class="n">(3)</span></div></div>
+<p>Inserts elements, reusing erased slots before appending, and allocating a new block only when every block is full. The position is chosen by the hive: the <var>hint</var> is ignored, as the standard permits. 1, 2) Return an iterator to the new element.</p>
+<dl><dt>Complexity</dt><dd>1, 2) O(1). 3) Linear in the number inserted.</dd>
+<dt>Exceptions</dt><dd>1, 2) If an exception is thrown, the hive is unchanged.</dd></dl></div>
+
+<div class="mem" id="h-hive-erase"><h3>hive::erase, erase, erase_if</h3>
+<div class="dcl">
+<div class="r"><pre>iterator erase(const_iterator pos);</pre><span class="n">(1)</span></div>
+<div class="r"><pre>iterator erase(const_iterator first, const_iterator last);</pre><span class="n">(2)</span></div>
+<div class="r"><pre>template &lt;class T, class A, class U = T&gt;
+size_type erase(hive&lt;T, A&gt;&amp; c, const U&amp; value);
+template &lt;class T, class A, class Pred&gt;
+size_type erase_if(hive&lt;T, A&gt;&amp; c, Pred pred);</pre><span class="n">(3)</span></div></div>
+<p>1) Erases the element at <var>pos</var>. 2) Erases <code>[first, last)</code>. Both return the iterator after the last element erased. A block left empty is kept for reuse (see <a href="#h-hive-capacity"><code>trim_capacity()</code></a>). 3) Non-member: erases every element equal to <var>value</var>, or for which <var>pred</var> is true, and returns how many. <var>pred</var> is called once per element, in iteration order, and must not insert into or erase from <var>c</var> (debug builds check this). The bitmap layout walks its bitmap words instead of stepping an iterator, so a scan of a full hive costs about <!--m:hive.blocks.bitmap.0pct_erased.erase_if_scan-->1.6 ns<!--/m--> per element, against <!--m:hive.blocks.bitmap.0pct_erased.plain-->3.4 ns<!--/m--> for an iterator loop.</p>
+<dl><dt>Complexity</dt><dd>1) O(1). 2) Linear in the number erased, plus blocks crossed. 3) O(<var>N</var>).</dd></dl></div>
+
+<div class="mem" id="h-hive-clear"><h3>hive::clear, hive::swap</h3>
+<div class="dcl"><div class="r"><pre>void clear() noexcept;
+void swap(hive&amp; other) noexcept(/* propagate or always-equal */);</pre><span class="n"></span></div></div>
+<p><code>clear()</code> destroys every element and keeps the blocks for reuse, so <code>capacity()</code> is unchanged. <code>swap()</code> exchanges contents, limits and, when the allocator propagates on swap, allocators.</p>
+<dl><dt>Complexity</dt><dd><code>clear()</code>: O(<var>N</var>). <code>swap()</code>: O(1).</dd></dl></div>
+
+<div class="mem" id="h-hive-splice"><h3>hive::splice</h3>
+<div class="dcl"><div class="r"><pre>void splice(hive&amp; source);
+void splice(hive&amp;&amp; source);</pre><span class="n"></span></div></div>
+<p>Moves every element of <var>source</var> into <code>*this</code> by relinking its blocks: no element is copied or moved, and pointers, references and iterators to them stay valid, now referring into <code>*this</code>. <var>source</var> is left empty. Requires equal allocators. Throws <code>std::length_error</code> if a block of <var>source</var> is outside this hive's limits.</p>
+<dl><dt>Complexity</dt><dd>Linear in the blocks of <var>source</var>.</dd></dl></div>
+
+<div class="mem" id="h-hive-sort"><h3>hive::sort, hive::unique</h3>
+<div class="dcl">
+<div class="r"><pre>template &lt;class Compare = std::less&lt;T&gt;&gt; void sort(Compare comp = Compare());</pre><span class="n">(1)</span></div>
+<div class="r"><pre>template &lt;class BinaryPredicate = std::equal_to&lt;T&gt;&gt;
+size_type unique(BinaryPredicate pred = BinaryPredicate());</pre><span class="n">(2)</span></div></div>
+<p>1) Reorders the elements so that iteration visits them in <var>comp</var> order. Elements move, so every iterator and pointer is invalidated. 2) Erases each element equal to the one before it in iteration order, and returns how many it erased.</p>
+<dl><dt>Complexity</dt><dd>1) O(<var>N</var> log <var>N</var>). 2) O(<var>N</var>).</dd></dl>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+#include &lt;cstdio&gt;
+using namespace mmj::containers;
+
+int main() {
+    hive&lt;int, hive_layout::skipfield&gt; a{5, 3, 3, 1}, b{4, 2, 2};
+    a.splice(b);                          // moves b's blocks into a, no element is copied
+    a.sort();                             // ascending iteration order
+    std::size_t removed = a.unique();     // drops consecutive duplicates
+    std::printf("removed %zu, b empty %d:", removed, b.empty());
+    for (int v : a)
+        std::printf(" %d", v);
+    std::printf("\n");
+
+    auto it = a.begin();
+    advance(it, 3);                       // unqualified: found by ADL, skips whole blocks
+    std::printf("4th element %d, distance to end %td\n", *it, distance(it, a.end()));
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>removed 2, b empty 1: 1 2 3 4 5
+4th element 4, distance to end 2</pre></div></div>
+
+<div class="mem" id="h-hive-get-iterator"><h3>hive::get_iterator <span class="ext str" title="A stronger guarantee than C++26 std::hive">Stronger</span></h3>
+<div class="dcl"><div class="r"><pre>iterator get_iterator(const_pointer p) noexcept;
+const_iterator get_iterator(const_pointer p) const noexcept;</pre><span class="n"></span></div></div>
+<p>Returns the iterator to the element that <var>p</var> points to. <var>p</var> must point to a live element of this hive; anything else is undefined behaviour, as in the standard.</p>
+<p><code>hive</code> strengthens the C++26 requirement here. C++26 specifies this as linear in the number of active blocks, and implementations may search their blocks one by one, as <code>hive_simple</code> does. Both layouts of <code>hive</code> do it in constant time, one memory read however large the hive. So a program can keep 8-byte element pointers as handles, instead of 16 or 24-byte iterators, and recover an iterator whenever it needs one, for example to erase. (How it works is on the <a href="#h-bitmap-hive">class pages</a>.)</p>
+<dl><dt>Complexity</dt><dd><code>hive</code>: O(1), about <!--m:hive.get_iterator.10M_elements.8B.skipfield,hive.get_iterator.10M_elements.8B.bitmap-->38&ndash;49 ns<!--/m--> at 10M elements. <code>hive_simple</code>: O(<var>B</var>), about <!--m:hive.get_iterator.10M_elements.8B.simple-->1.7 &micro;s<!--/m--> at 10M elements.</dd></dl>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+#include &lt;cstdio&gt;
+#include &lt;vector&gt;
+using namespace mmj::containers;
+
+struct Particle { double x, v; };
+
+int main() {
+    hive&lt;Particle, hive_layout::bitmap&gt; particles;
+    std::vector&lt;Particle*&gt; handles;        // 8-byte handles instead of 24-byte iterators
+    for (int i = 0; i &lt; 1'000'000; ++i)
+        handles.push_back(&amp;*particles.insert({double(i), 1.0}));
+
+    // Erase every third particle through its handle: get_iterator() is one memory read.
+    for (std::size_t k = 0; k &lt; handles.size(); k += 3)
+        particles.erase(particles.get_iterator(handles[k]));
+
+    // The other handles still point at their particles.
+    std::printf("%zu left, handle 1 -&gt; x = %g\n", particles.size(), handles[1]-&gt;x);
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>666666 left, handle 1 -&gt; x = 1</pre></div></div>
+
+<div class="mem" id="h-hive-blocks"><h3>hive::blocks <span class="ext" title="Not in C++26 std::hive">Extension</span></h3>
+<div class="dcl"><div class="hd">Extension; not in <code>std::hive</code></div>
+<div class="r"><pre>/* block range */ blocks() noexcept;
+/* const block range */ blocks() const noexcept;</pre><span class="n"></span></div></div>
+<p>The active blocks, in iteration order, as a sized forward range: <code>h.blocks().size()</code> is the number of active blocks and <code>h.blocks().empty()</code> whether there are none, both O(1), because each hive keeps the count as blocks join and leave its list. So <code>h.size() / h.blocks().size()</code> is the average number of elements per block, a quick check on fragmentation. Each element of the range is a <code>hive_block</code>: a small value holding the block's first live element, its end (the next block's first live element, or <code>end()</code>), and the number of live elements. Iterate it like any range, with the hive's own iterators:</p>
+<pre>for (auto b : h.blocks())
+    for (auto&amp; x : b) ...</pre>
+<p>Together the blocks visit exactly the elements that <code>begin()</code>..<code>end()</code> visits, in the same order. Empty blocks are never visited: a hive keeps emptied blocks as reserved capacity for later inserts, but they are not active, so neither iteration nor <code>blocks()</code> sees them. Blocks are the natural unit to hand to threads, as <a href="#h-hive-parallel"><code>parallel_for_each()</code></a> does, or to report per-block statistics.</p>
+<p>A block view also has <code>b.for_each(f)</code> <span class="ext" title="Not in C++26 std::hive">Extension</span>, with the same precondition as <a href="#h-hive-for-each"><code>for_each()</code></a>, the same as <code>for (auto&amp; x : b) f(x)</code> but much faster for the bitmap layout; <a href="#h-hive-for-each"><code>for_each()</code></a> and <a href="#h-hive-parallel"><code>parallel_for_each()</code></a> use it.</p>
+<p>A block view is invalidated by anything that invalidates its iterators, and by inserting into or erasing from its block or the next one.</p>
+<dl><dt>Complexity</dt><dd>O(1) to get the range, its <code>size()</code>, each step to the next block, and each block's <code>size()</code>. A full loop costs the same as plain iteration: <!--m:hive.blocks.bitmap.0pct_erased.blocks,hive.blocks.bitmap.50pct_erased.blocks,hive.blocks.bitmap.90pct_erased.blocks,hive.blocks.skipfield.0pct_erased.blocks,hive.blocks.skipfield.50pct_erased.blocks,hive.blocks.skipfield.90pct_erased.blocks,hive.blocks.simple.0pct_erased.blocks,hive.blocks.simple.50pct_erased.blocks,hive.blocks.simple.90pct_erased.blocks-->1.7&ndash;4.5 ns<!--/m--> per element at 10M elements, within about 10% of <code>for (auto&amp; x : h)</code> in every layout and fill.</dd></dl>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+#include &lt;cstdio&gt;
+
+using namespace mmj::containers;
+
+int main() {
+    hive&lt;int, hive_layout::bitmap&gt; h(hive_limits(4, 4));  // small blocks, to show several
+    for (int i = 0; i &lt; 10; ++i) h.insert(i);
+    erase_if(h, [](int x) { return x % 3 == 0; });
+
+    for (auto b : h.blocks()) {  // each active block: its live elements, and how many
+        std::printf("block of %zu:", b.size());
+        for (int x : b) std::printf(" %d", x);
+        std::printf("\n");
+    }
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>block of 2: 1 2
+block of 3: 4 5 7
+block of 1: 8</pre></div></div>
+
+<div class="mem" id="h-hive-for-each"><h3>for_each <span class="ext" title="Not in C++26 std::hive">Extension</span></h3>
+<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_common.hpp"</code>, included by every hive header; extension</div>
+<div class="r"><pre>template &lt;class H, class F&gt;
+F for_each(H&amp; h, F f);</pre><span class="n"></span></div></div>
+<p>Calls <code>f(x)</code> for every element <var>x</var> of <var>h</var>, in iteration order, and returns <var>f</var>, like <code>std::for_each</code>. <var>h</var> is a <code>hive</code> of either layout or a <code>hive_simple</code>, const or not. It does exactly what <code>for (auto&amp; x : h) f(x)</code> does; the difference is speed.</p>
+<p><strong>Precondition:</strong> <var>f</var> may modify the element it is given, but must not insert into or erase from <var>h</var>. A hand-written loop may, because the standard keeps other iterators valid across insert and erase. That is exactly why a loop cannot walk the words. Debug builds check this after every call.</p>
+<p>A loop has to step an iterator, and the bitmap layout's <code>++</code> checks the real bitmap word on every step, because the standard lets a program insert or erase while it holds an iterator. Inside <code>for_each()</code> nothing can change, so the bitmap layout walks each block's bitmap words directly: one bit scan per element. The skipfield layout and <code>hive_simple</code> simply loop, since their iterators are already as fast as a word walk.</p>
+<table class="mt"><thead><tr><th>10M 8-byte elements, ns per element</th><th>loop</th><th>for_each()</th></tr></thead><tbody>
+<tr><td>bitmap, dense</td><td class="bad">3.4</td><td class="good">0.8</td></tr>
+<tr><td>bitmap, 50% erased</td><td>2.3</td><td class="good">1.2</td></tr>
+<tr><td>bitmap, 90% erased</td><td>4.6</td><td class="good">2.8</td></tr>
+<tr><td>skipfield, dense</td><td>0.9</td><td>0.9</td></tr>
+</tbody></table>
+<dl><dt>Complexity</dt><dd>O(<var>N</var> + <var>B</var>).</dd></dl>
+<pre>for_each(h, [&amp;](particle&amp; p) { p.advance(dt); });</pre></div>
+
+<div class="mem" id="h-hive-parallel"><h3>parallel_for_each <span class="ext" title="Not in C++26 std::hive">Extension</span></h3>
+<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_parallel.hpp"</code> (needs oneTBB; CMake target <code>mmj::hive_tbb</code>); extension</div>
+<div class="r"><pre>template &lt;class H, class F&gt;
+void parallel_for_each(H&amp; h, F&amp;&amp; f);</pre><span class="n"></span></div></div>
+<p>Calls <code>f(x)</code> for every element <var>x</var> of <var>h</var>, a <code>hive</code> of either layout or a <code>hive_simple</code>, const or not, on many threads. It runs <code>tbb::parallel_for_each</code> over <a href="#h-hive-blocks"><code>blocks()</code></a>: each task takes one whole block, walks it with the block's <code>for_each()</code>, and the work is never split inside a block. It is kept in its own header so that the hive headers do not depend on TBB. It sits beside the index containers' <code>parallel_for_each()</code>, and each is chosen for its own container.</p>
+<p><var>f</var> runs concurrently, so it must be thread-safe. Each element is visited exactly once, so <var>f</var> may modify the element it is given. <strong>Precondition:</strong> <var>f</var> must not insert into or erase from <var>h</var> (debug builds check this), and nothing else may modify, move or destroy the hive until the call returns. The order of the calls is unspecified.</p>
+<p>The block list is linked, so blocks are handed to threads one at a time. That costs a little per block, which suits blocks of a few hundred elements or more. On a 4-core machine at 10M elements it was about 3.5 times faster than a serial loop, both for a very cheap <var>f</var> (adding 1) and for a moderate one.</p>
+<dl><dt>Complexity</dt><dd>O(<var>N</var> + <var>B</var>) work in total.</dd></dl>
+<pre>parallel_for_each(particles, [&amp;](particle&amp; p) { p.advance(dt); });</pre></div>
+
+<div class="mem" id="h-hive-advance"><h3>advance, next, prev, distance</h3>
+<div class="dcl"><div class="r"><pre>void advance(iterator&amp; it, difference_type n);
+iterator next(iterator it, difference_type n = 1);
+iterator prev(iterator it, difference_type n = 1);
+difference_type distance(iterator first, iterator last);</pre><span class="n"></span></div></div>
+<p>Hidden friends of the iterators, found when called unqualified (argument-dependent lookup). They skip whole blocks using each block's element count, instead of stepping element by element. Qualified <code>std::advance()</code>, <code>std::distance()</code> and their <code>std::ranges</code> forms step one element at a time.</p>
+<dl><dt>Complexity</dt><dd>O(blocks crossed), plus the steps within the first and last block.</dd></dl></div>
+</section>
+
+<!-- =============================== HIVE ALIAS =============================== -->
+<section class="page" id="h-scalable-hive">
+<div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
+<h1>mmj::containers::hive</h1>
+<p class="lead"><code>hive</code> is a container for objects that must stay where they are: inserting or erasing never moves other elements, so pointers, references and iterators to them stay valid, and erased slots are reused by later inserts. It implements C++26 <code>std::hive</code> and strengthens it: <code>get_iterator()</code> turns a pointer back into an iterator in constant time at any size, so plain pointers can serve as handles. Use it for large pools of objects that are created and destroyed often and referred to from elsewhere, such as particles, mesh elements or entities. The second template argument picks the layout of each block: bitmap is the best all-round choice, skipfield the fastest to traverse.</p>
+<div class="dcl"><div class="hd">Defined in header <code>"hive/hive.hpp"</code></div>
+<div class="r"><pre>template &lt;class T, hive_layout Layout, class Allocator = std::allocator&lt;T&gt;&gt;
+using hive = /* detail::hive_bitmap&lt;T, Allocator&gt; or
+                detail::hive_skipfield&lt;T, Allocator&gt; */;</pre><span class="n">(1)</span></div>
+<div class="r"><pre>namespace pmr {
+template &lt;class T, hive_layout Layout&gt;
+using hive = mmj::containers::hive&lt;T, Layout, std::pmr::polymorphic_allocator&lt;T&gt;&gt;;
+}</pre><span class="n">(2)</span></div></div>
+<p>1) A C++26 <code>std::hive</code> with constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. <code>Layout</code> picks how each block indexes its slots: <a href="#h-bitmap-hive"><code>hive_layout::bitmap</code></a> or <a href="#h-skipfield-hive"><code>hive_layout::skipfield</code></a>. There is no default, so the choice is always visible; see <a href="#h-overview">which hive do I want</a>. Both have the same <a href="#h-hive">interface</a>, so switching is one template argument. 2) The same with a polymorphic allocator, as <code>std::pmr::hive</code> is to <code>std::hive</code>.</p>
+<p>Class template argument deduction does not work through an alias template in every compiler, so write the element type: <code>hive&lt;int, hive_layout::bitmap&gt; h{1, 2, 3}</code>.</p>
+
+<h2 id="h-scalable-hive-layout">hive_layout <span class="ext" title="Not in C++26 std::hive">Extension</span></h2>
+<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_common.hpp"</code>, included by every hive header</div>
+<div class="r"><pre>enum class hive_layout { bitmap, skipfield };</pre><span class="n"></span></div></div>
+<table class="stack"><thead><tr><th>Value</th><th>Selects</th><th>How each block indexes its slots</th></tr></thead><tbody>
+<tr><td><code>bitmap</code></td><td><a href="#h-bitmap-hive"><code>detail::hive_bitmap</code></a></td><td>A live bitmap and a free bitmap, each with a summary word</td></tr>
+<tr><td><code>skipfield</code></td><td><a href="#h-skipfield-hive"><code>detail::hive_skipfield</code></a></td><td>A jump-counting skipfield and a free list of erased runs</td></tr>
+</tbody></table>
+
+<h2 id="h-scalable-hive-pmr">pmr alias</h2>
+<table class="mt stack"><thead><tr><th>Alias</th><th>Definition</th></tr></thead><tbody>
+<tr><td>pmr::hive&lt;T, Layout&gt;</td><td><code>hive&lt;T, Layout, std::pmr::polymorphic_allocator&lt;T&gt;&gt;</code></td></tr>
+</tbody></table>
+
+<h2 id="h-scalable-hive-spacing">hive_marker_spacing <span class="ext" title="Not in C++26 std::hive">Extension</span></h2>
+<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_common.hpp"</code>; extension</div>
+<div class="r"><pre>template &lt;class T&gt;
+struct hive_marker_spacing : std::integral_constant&lt;std::size_t, 0&gt; {};</pre><span class="n"></span></div></div>
+<p>The marker spacing in bytes for element type <code>T</code>, rounded up to a valid power of two; 0, the default, lets the hive choose. Specialise it to trade memory (one dead slot every <var>M</var> bytes) against block size, or to stress-test with tiny spacing. <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a> reports the value in effect.</p>
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive_simple.hpp"
+#include "hive/hive.hpp"
+#include &lt;cstdio&gt;
+#include &lt;memory_resource&gt;
+using namespace mmj::containers;
+
+int main() {
+    hive&lt;long, hive_layout::bitmap&gt; a;               // bitmaps: steady speed, any size
+    hive&lt;long, hive_layout::skipfield&gt; b;            // skipfield: fastest dense iteration
+    hive&lt;int, hive_layout::bitmap&gt; c{1, 2, 3};       // initializer lists work as usual
+    pmr::hive&lt;long, hive_layout::bitmap&gt; d(std::pmr::new_delete_resource());
+
+    std::printf("bitmap:    largest block %zu slots, marker every %zu bytes\n",
+                a.block_capacity_hard_limits().max, a.marker_spacing());
+    std::printf("skipfield: largest block %zu slots, marker every %zu bytes\n",
+                b.block_capacity_hard_limits().max, b.marker_spacing());
+    std::printf("reference: largest block %zu slots\n",
+                hive_simple&lt;long&gt;::block_capacity_hard_limits().max);
+    std::printf("c holds %zu, d is empty: %d\n", c.size(), d.empty());
+}</code></pre></div>
+<div class="ex out"><div class="lbl">Output</div><pre>bitmap:    largest block 4032 slots, marker every 512 bytes
+skipfield: largest block 65021 slots, marker every 1024 bytes
+reference: largest block 65535 slots
+c holds 3, d is empty: 1</pre></div>
+</section>
+
+<!-- =============================== REFERENCE =============================== -->
+<section class="page" id="h-reference-hive">
+<div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
+<h1>mmj::containers::hive_simple</h1>
+<p class="lead"><code>hive_simple</code> is a short, readable implementation of C++26 <code>std::hive</code>: the same stable addresses and constant-time insert, erase and iteration as <code>hive</code>, with <code>get_iterator()</code> searching the blocks, as the standard allows. Use it to learn how a <code>hive</code> works, for many small hives, where it uses the least memory, or as the baseline that <code>hive</code> is tested and measured against.</p>
+<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_simple.hpp"</code></div>
+<div class="r"><pre>template &lt;class T, class Allocator = std::allocator&lt;T&gt;&gt;
+class hive_simple;</pre><span class="n"></span></div></div>
+<p>The simple reference implementation, written to be read: one header in three parts (one block, the iterator, the container). Read it first to learn how a hive works, or use it when simplicity matters most. It is also the baseline the tests and benchmarks compare <code>hive</code> against. It has the full <a href="#h-hive">hive interface</a> except <code>marker_spacing()</code>.</p>
+<h2>How it works</h2>
+<ul>
+<li>A doubly linked list of blocks, each with a small header in its own allocation, so walking the block list touches compact memory.</li>
+<li>A 16-bit jump-counting skipfield per slot: 0 for a live slot, and a run of erased slots stores its length at both ends, so <code>++</code> and <code>--</code> cross the run in one step.</li>
+<li>Each block keeps a doubly linked free list of its erased runs, stored inside the erased slots themselves, which is where inserts look first.</li>
+<li>Empty blocks move to a reserved list and are reused before any new allocation.</li>
+<li>An iterator is a block pointer and an index, 16 bytes.</li>
+</ul>
+<h2>Particular to hive_simple</h2>
+<table><thead><tr><th>Aspect</th><th>hive_simple</th></tr></thead><tbody>
+<tr><td><code>get_iterator()</code></td><td class="bad">O(<var>B</var>): searches the blocks, about <!--m:hive.get_iterator.10M_elements.8B.simple-->1.7 &micro;s<!--/m--> at 10M elements</td></tr>
+<tr><td>Memory, small hives</td><td class="good">Least of the three: about 105% overhead at 100 elements</td></tr>
+<tr><td>Memory, large hives</td><td>About 26% overhead at 1M 8-byte elements</td></tr>
+<tr><td><code>block_capacity_hard_limits()</code></td><td>1 to 65,535 slots</td></tr>
+<tr><td>Iterator</td><td>16 bytes: block pointer and index</td></tr>
+</tbody></table>
+</section>
+
+<!-- =============================== BITMAP =============================== -->
+<section class="page" id="h-bitmap-hive">
+<div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
+<h1>mmj::containers::hive&lt;T, hive_layout::bitmap&gt;</h1>
+<p class="lead">The bitmap layout, implemented by <code>detail::hive_bitmap</code> (<code>hive/hive_bitmap.hpp</code>). The best all-rounder: compact, with the fastest refilling of erased slots and constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. It has the full <a href="#h-hive">hive interface</a>, including <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>.</p>
+<div class="dcl"><div class="hd">Defined in header <code>"hive/hive.hpp"</code></div>
+<div class="r"><pre>hive&lt;T, hive_layout::bitmap, Allocator&gt;   // names detail::hive_bitmap&lt;T, Allocator&gt;</pre><span class="n"></span></div></div>
+
+<h2>How it works</h2>
+<ul>
+<li>Each block has a live bitmap and a free bitmap, one bit per slot, each with a 64-bit summary word. Iteration finds the next live slot, and insert the lowest free slot, with a few bit scans.</li>
+<li>Blocks hold at most 4,096 slots (64 &times; 64, one summary word). The standard requires neither geometric growth nor unlimited block size.</li>
+<li>Markers: every <var>M</var> bytes, the 8 bytes below the boundary hold the block header pointer, and the slots they overlap are marked dead. <var>M</var> is about &radic;(8 &middot; 4096 &middot; <code>sizeof(T)</code>), rounded up to a power of two: 512 bytes for <code>long</code>.</li>
+<li>The iterator is 24 bytes: element pointer, block pointer and a cached copy of the bitmap word it is stepping through. Each step checks the copy against the real word, so iterators stay valid across inserts and erases. The copy is filled on the first <code>++</code>, not when the iterator is made.</li>
+</ul>
+<h2>Particular to the bitmap layout</h2>
+<table><thead><tr><th>Aspect</th><th>hive_layout::bitmap</th></tr></thead><tbody>
+<tr><td>Insert into erased slots</td><td class="good">About <!--m:hive.ops.insert_into_erased_slots.8B.bitmap-->4.2 ns<!--/m-->, roughly <!--m:min(hive.ops.insert_into_erased_slots.8B.skipfield;hive.ops.insert_into_erased_slots.8B.simple)/hive.ops.insert_into_erased_slots.8B.bitmap-->2.2&times;<!--/m--> faster than the others</td></tr>
+<tr><td>Memory, large hives</td><td class="good">About 6% overhead at 1M 8-byte elements</td></tr>
+<tr><td>Dense iteration</td><td class="bad">About <!--m:hive.ops.iterate_dense.8B.bitmap-->1.9 ns<!--/m--> per element, <!--m:hive.ops.iterate_dense.8B.bitmap/hive.ops.iterate_dense.8B.skipfield-->2.4&times;<!--/m--> the skipfield hive's time (<a href="#h-hive-for-each"><code>for_each()</code></a> closes the gap)</td></tr>
+<tr><td><code>block_capacity_hard_limits()</code></td><td>1 to 4,096 less the marker slots: 4,032 for <code>long</code>, 3,968 for 64-byte types</td></tr>
+<tr><td>Iterator</td><td class="bad">24 bytes</td></tr>
+<tr><td>Allocator <code>pointer</code></td><td>Raw or fancy (offset pointers, shared memory). With a fancy pointer the marker spacing is capped at <code>hive_relocation_granularity</code> (4096 by default); elements over half of it do not compile</td></tr>
+</tbody></table>
+</section>
+
+<!-- =============================== SKIPFIELD =============================== -->
+<section class="page" id="h-skipfield-hive">
+<div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
+<h1>mmj::containers::hive&lt;T, hive_layout::skipfield&gt;</h1>
+<p class="lead">The skipfield layout, implemented by <code>detail::hive_skipfield</code> (<code>hive/hive_skipfield.hpp</code>), for traversal-heavy work: the fastest dense iteration, 16-byte iterators and constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. It has the full <a href="#h-hive">hive interface</a>, including <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>.</p>
+<div class="dcl"><div class="hd">Defined in header <code>"hive/hive.hpp"</code></div>
+<div class="r"><pre>hive&lt;T, hive_layout::skipfield, Allocator&gt;   // names detail::hive_skipfield&lt;T, Allocator&gt;</pre><span class="n"></span></div></div>
+
+<h2>How it works</h2>
+<ul>
+<li>hive_simple's 16-bit jump-counting skipfield and free list of runs, reorganised for speed.</li>
+<li>Slots run up and counters run down from a per-block point, BASE, so the iterator's two pointers (element and counter) determine BASE with a subtraction and an exact division, and BASE leads to the block. Each block picks the layout, counters below or above the slots, that wastes less of the memory the allocator returned.</li>
+<li>Markers: an int32 offset every <var>M</var> bytes, written lazily as appending reaches them.</li>
+<li>A fixed end guard after each block's last slot lets <code>++</code> find the end of a block without reading its header. Bit 0 of the element pointer marks sparse blocks, so <code>++</code> switches to a branch-free hop where holes are frequent.</li>
+<li>Block numbers sit in block memory, so ordering iterators in different blocks needs no header read.</li>
+</ul>
+<h2>Particular to the skipfield layout</h2>
+<table><thead><tr><th>Aspect</th><th>hive_layout::skipfield</th></tr></thead><tbody>
+<tr><td>Dense iteration</td><td class="good">About <!--m:hive.ops.iterate_dense.8B.skipfield-->0.81 ns<!--/m--> per element, roughly <!--m:min(hive.ops.iterate_dense.8B.bitmap;hive.ops.iterate_dense.8B.simple)/hive.ops.iterate_dense.8B.skipfield-->2.4&times;<!--/m--> as fast as the others</td></tr>
+<tr><td>Iterator</td><td class="good">16 bytes: element and counter, no block pointer</td></tr>
+<tr><td>Insert into erased slots</td><td class="bad">About <!--m:hive.ops.insert_into_erased_slots.8B.skipfield-->10 ns<!--/m-->: keeping the skipfield's runs correct costs, not the free list</td></tr>
+<tr><td>Memory</td><td class="bad">About 28% overhead at 1M 8-byte elements; hives under about 1,000 elements can take twice the memory</td></tr>
+<tr><td>Element slots</td><td>At least 4 bytes and 4-aligned, plus a 2-byte counter: <code>char</code> costs 6 bytes per element</td></tr>
+<tr><td><code>block_capacity_hard_limits()</code></td><td>1 to about 65,000 slots (65,021 for <code>long</code>)</td></tr>
+<tr><td>Allocator <code>pointer</code></td><td>Raw or fancy (offset pointers, shared memory). With a fancy pointer the marker spacing is capped at <code>hive_relocation_granularity</code> (4096 by default); elements over half of it do not compile</td></tr>
+</tbody></table>
+<h2>Testing macros</h2>
+<table class="mt stack"><thead><tr><th>Macro</th><th>Effect</th></tr></thead><tbody>
+<tr><td>MMJ_HIVE_SKIPFIELD_FORCE</td><td><code>1</code> or <code>2</code> forces the lower or upper block layout</td></tr>
+<tr><td>MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT</td><td>makes block numbers wrap early, to test renumbering</td></tr>
+</tbody></table>
+</section>
+
+</main>
+
+<script>
+{
+  const pages = [...document.querySelectorAll('.page')];
+  const links = [...document.querySelectorAll('#nav a')];
+  function route() {
+    const id = location.hash.slice(1) || 'overview';
+    const target = document.getElementById(id);
+    const page = target ? (target.classList.contains('page') ? target : target.closest('.page')) : null;
+    const show = page || pages[0];
+    for (const p of pages) p.classList.toggle('on', p === show);
+    for (const a of links) a.classList.toggle('on', a.getAttribute('href') === '#' + show.id);
+    if (target && target !== show) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  route();
+
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-copy]');
+    if (!b) return;
+    const code = b.closest('.ex').querySelector('pre').innerText;
+    try { await navigator.clipboard.writeText(code); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Select and copy'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+  });
+}
+</script>
+</body>
+</html>

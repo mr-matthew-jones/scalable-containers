@@ -1,0 +1,5685 @@
+{
+ "meta": {
+  "hive": {
+   "date": "13 Dec 2026",
+   "compiler": "GCC 13.3",
+   "machine": "4 logical CPUs, Intel Xeon Processor @ 2.10GHz",
+   "plf": true
+  },
+  "hive_blocks": {
+   "date": "13 Dec 2026",
+   "compiler": "GCC 13.3",
+   "machine": "4 logical CPUs, Intel Xeon Processor @ 2.10GHz"
+  },
+  "index_set": {
+   "date": "13 Dec 2026",
+   "compiler": "GCC 13.3",
+   "machine": "4 logical CPUs, Intel Xeon Processor @ 2.10GHz"
+  },
+  "workloads": {
+   "date": "13 Dec 2026",
+   "compiler": "GCC 13.3",
+   "flags": "-std=c++20 -O2 -DNDEBUG -march=native",
+   "machine": "4 logical CPUs, Intel Xeon Processor @ 2.10GHz, 15 GB RAM",
+   "tbb": "oneTBB 2021.11",
+   "plf": true,
+   "scales": "1M 10M 100M",
+   "ops_per_mix": "4M",
+   "runs": "single run each, shared machine"
+  }
+ },
+ "metrics": {
+  "hive.alloc_calls.100_elements.64B.bitmap": {
+   "value": 9.2,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100_elements.64B.plf": {
+   "value": 10.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100_elements.64B.simple": {
+   "value": 10.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100_elements.64B.skipfield": {
+   "value": 5.475,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100_elements.8B.bitmap": {
+   "value": 5.8,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100_elements.8B.plf": {
+   "value": 6.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100_elements.8B.simple": {
+   "value": 10.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100_elements.8B.skipfield": {
+   "value": 5.175,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100k_elements.64B.bitmap": {
+   "value": 68.75,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100k_elements.64B.plf": {
+   "value": 46.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100k_elements.64B.simple": {
+   "value": 46.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100k_elements.64B.skipfield": {
+   "value": 40.75,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100k_elements.8B.bitmap": {
+   "value": 66.125,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100k_elements.8B.plf": {
+   "value": 790.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100k_elements.8B.simple": {
+   "value": 46.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.100k_elements.8B.skipfield": {
+   "value": 40.325,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.10k_elements.64B.bitmap": {
+   "value": 24.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.10k_elements.64B.plf": {
+   "value": 24.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.10k_elements.64B.simple": {
+   "value": 24.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.10k_elements.64B.skipfield": {
+   "value": 18.575,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.10k_elements.8B.bitmap": {
+   "value": 20.575,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.10k_elements.8B.plf": {
+   "value": 86.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.10k_elements.8B.simple": {
+   "value": 24.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.10k_elements.8B.skipfield": {
+   "value": 18.525,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1M_elements.64B.bitmap": {
+   "value": 523.825,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1M_elements.64B.plf": {
+   "value": 266.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1M_elements.64B.simple": {
+   "value": 266.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1M_elements.64B.skipfield": {
+   "value": 260.525,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1M_elements.8B.bitmap": {
+   "value": 515.225,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1M_elements.8B.plf": {
+   "value": 7850.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1M_elements.8B.simple": {
+   "value": 266.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1M_elements.8B.skipfield": {
+   "value": 259.85,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1k_elements.64B.bitmap": {
+   "value": 16.425,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1k_elements.64B.plf": {
+   "value": 16.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1k_elements.64B.simple": {
+   "value": 16.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1k_elements.64B.skipfield": {
+   "value": 12.05,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1k_elements.8B.bitmap": {
+   "value": 12.75,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1k_elements.8B.plf": {
+   "value": 14.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1k_elements.8B.simple": {
+   "value": 16.0,
+   "unit": "calls"
+  },
+  "hive.alloc_calls.1k_elements.8B.skipfield": {
+   "value": 11.8,
+   "unit": "calls"
+  },
+  "hive.blocks.bitmap.0pct_erased.blocks": {
+   "value": 3.307,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.0pct_erased.erase_if_scan": {
+   "value": 1.562,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.0pct_erased.for_each": {
+   "value": 1.026,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.0pct_erased.parallel_cheap": {
+   "value": 0.3087,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.0pct_erased.parallel_heavy": {
+   "value": 2.501,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.0pct_erased.plain": {
+   "value": 3.353,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.0pct_erased.serial_heavy": {
+   "value": 9.52,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_erased.blocks": {
+   "value": 3.646,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_erased.erase_if_scan": {
+   "value": 1.585,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_erased.for_each": {
+   "value": 1.191,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_erased.parallel_cheap": {
+   "value": 0.4441,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_erased.parallel_heavy": {
+   "value": 3.035,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_erased.plain": {
+   "value": 3.348,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_erased.serial_heavy": {
+   "value": 13.22,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.90pct_erased.blocks": {
+   "value": 4.548,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.90pct_erased.erase_if_scan": {
+   "value": 3.225,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.90pct_erased.for_each": {
+   "value": 2.692,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.90pct_erased.parallel_cheap": {
+   "value": 1.421,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.90pct_erased.parallel_heavy": {
+   "value": 3.986,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.90pct_erased.plain": {
+   "value": 4.595,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.90pct_erased.serial_heavy": {
+   "value": 12.17,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.0pct_erased.blocks": {
+   "value": 2.693,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.0pct_erased.erase_if_scan": {
+   "value": 3.294,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.0pct_erased.for_each": {
+   "value": 2.706,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.0pct_erased.parallel_cheap": {
+   "value": 0.6309,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.0pct_erased.parallel_heavy": {
+   "value": 2.819,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.0pct_erased.plain": {
+   "value": 2.823,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.0pct_erased.serial_heavy": {
+   "value": 8.94,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_erased.blocks": {
+   "value": 2.055,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_erased.erase_if_scan": {
+   "value": 2.157,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_erased.for_each": {
+   "value": 2.007,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_erased.parallel_cheap": {
+   "value": 0.6031,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_erased.parallel_heavy": {
+   "value": 3.28,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_erased.plain": {
+   "value": 2.264,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_erased.serial_heavy": {
+   "value": 10.52,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.90pct_erased.blocks": {
+   "value": 3.582,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.90pct_erased.erase_if_scan": {
+   "value": 3.84,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.90pct_erased.for_each": {
+   "value": 3.589,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.90pct_erased.parallel_cheap": {
+   "value": 1.252,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.90pct_erased.parallel_heavy": {
+   "value": 3.398,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.90pct_erased.plain": {
+   "value": 3.733,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.90pct_erased.serial_heavy": {
+   "value": 11.33,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.0pct_erased.blocks": {
+   "value": 1.706,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.0pct_erased.erase_if_scan": {
+   "value": 2.156,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.0pct_erased.for_each": {
+   "value": 1.613,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.0pct_erased.parallel_cheap": {
+   "value": 0.3398,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.0pct_erased.parallel_heavy": {
+   "value": 2.46,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.0pct_erased.plain": {
+   "value": 1.659,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.0pct_erased.serial_heavy": {
+   "value": 8.814,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_erased.blocks": {
+   "value": 3.682,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_erased.erase_if_scan": {
+   "value": 4.388,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_erased.for_each": {
+   "value": 3.668,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_erased.parallel_cheap": {
+   "value": 0.803,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_erased.parallel_heavy": {
+   "value": 2.924,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_erased.plain": {
+   "value": 3.865,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_erased.serial_heavy": {
+   "value": 11.35,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.90pct_erased.blocks": {
+   "value": 4.456,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.90pct_erased.erase_if_scan": {
+   "value": 4.928,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.90pct_erased.for_each": {
+   "value": 4.397,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.90pct_erased.parallel_cheap": {
+   "value": 1.312,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.90pct_erased.parallel_heavy": {
+   "value": 3.102,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.90pct_erased.plain": {
+   "value": 4.609,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.90pct_erased.serial_heavy": {
+   "value": 10.87,
+   "unit": "ns"
+  },
+  "hive.build_small.100_element_hive.8B.bitmap": {
+   "value": 4.446,
+   "unit": "ns"
+  },
+  "hive.build_small.100_element_hive.8B.plf": {
+   "value": 2.03,
+   "unit": "ns"
+  },
+  "hive.build_small.100_element_hive.8B.simple": {
+   "value": 4.356,
+   "unit": "ns"
+  },
+  "hive.build_small.100_element_hive.8B.skipfield": {
+   "value": 5.209,
+   "unit": "ns"
+  },
+  "hive.build_small.10k_element_hive.8B.bitmap": {
+   "value": 3.04,
+   "unit": "ns"
+  },
+  "hive.build_small.10k_element_hive.8B.plf": {
+   "value": 1.772,
+   "unit": "ns"
+  },
+  "hive.build_small.10k_element_hive.8B.simple": {
+   "value": 2.662,
+   "unit": "ns"
+  },
+  "hive.build_small.10k_element_hive.8B.skipfield": {
+   "value": 3.194,
+   "unit": "ns"
+  },
+  "hive.build_small.1k_element_hive.8B.bitmap": {
+   "value": 3.697,
+   "unit": "ns"
+  },
+  "hive.build_small.1k_element_hive.8B.plf": {
+   "value": 1.708,
+   "unit": "ns"
+  },
+  "hive.build_small.1k_element_hive.8B.simple": {
+   "value": 2.955,
+   "unit": "ns"
+  },
+  "hive.build_small.1k_element_hive.8B.skipfield": {
+   "value": 3.772,
+   "unit": "ns"
+  },
+  "hive.get_iterator.100M_elements.8B.bitmap": {
+   "value": 82.016,
+   "unit": "ns"
+  },
+  "hive.get_iterator.100M_elements.8B.plf": {
+   "value": 3935928.706,
+   "unit": "ns"
+  },
+  "hive.get_iterator.100M_elements.8B.simple": {
+   "value": 40669.098,
+   "unit": "ns"
+  },
+  "hive.get_iterator.100M_elements.8B.skipfield": {
+   "value": 70.013,
+   "unit": "ns"
+  },
+  "hive.get_iterator.100k_elements.8B.bitmap": {
+   "value": 4.132,
+   "unit": "ns"
+  },
+  "hive.get_iterator.100k_elements.8B.plf": {
+   "value": 327.939,
+   "unit": "ns"
+  },
+  "hive.get_iterator.100k_elements.8B.simple": {
+   "value": 34.472,
+   "unit": "ns"
+  },
+  "hive.get_iterator.100k_elements.8B.skipfield": {
+   "value": 3.059,
+   "unit": "ns"
+  },
+  "hive.get_iterator.10M_elements.8B.bitmap": {
+   "value": 49.412,
+   "unit": "ns"
+  },
+  "hive.get_iterator.10M_elements.8B.plf": {
+   "value": 286291.864,
+   "unit": "ns"
+  },
+  "hive.get_iterator.10M_elements.8B.simple": {
+   "value": 1663.432,
+   "unit": "ns"
+  },
+  "hive.get_iterator.10M_elements.8B.skipfield": {
+   "value": 37.851,
+   "unit": "ns"
+  },
+  "hive.get_iterator.10k_elements.8B.bitmap": {
+   "value": 2.925,
+   "unit": "ns"
+  },
+  "hive.get_iterator.10k_elements.8B.plf": {
+   "value": 45.296,
+   "unit": "ns"
+  },
+  "hive.get_iterator.10k_elements.8B.simple": {
+   "value": 18.52,
+   "unit": "ns"
+  },
+  "hive.get_iterator.10k_elements.8B.skipfield": {
+   "value": 2.141,
+   "unit": "ns"
+  },
+  "hive.get_iterator.1M_elements.8B.bitmap": {
+   "value": 15.258,
+   "unit": "ns"
+  },
+  "hive.get_iterator.1M_elements.8B.plf": {
+   "value": 6272.41,
+   "unit": "ns"
+  },
+  "hive.get_iterator.1M_elements.8B.simple": {
+   "value": 224.721,
+   "unit": "ns"
+  },
+  "hive.get_iterator.1M_elements.8B.skipfield": {
+   "value": 15.507,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_100pct_occupied.8B.bitmap": {
+   "value": 48.974,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_100pct_occupied.8B.plf": {
+   "value": 285900.037,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_100pct_occupied.8B.simple": {
+   "value": 1403.288,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_100pct_occupied.8B.skipfield": {
+   "value": 37.017,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_10pct_occupied.8B.bitmap": {
+   "value": 70.087,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_10pct_occupied.8B.plf": {
+   "value": 305204.89,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_10pct_occupied.8B.simple": {
+   "value": 1394.222,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_10pct_occupied.8B.skipfield": {
+   "value": 53.675,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_50pct_occupied.8B.bitmap": {
+   "value": 59.545,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_50pct_occupied.8B.plf": {
+   "value": 285542.686,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_50pct_occupied.8B.simple": {
+   "value": 1392.306,
+   "unit": "ns"
+  },
+  "hive.get_iterator_occupancy.10M_slots_50pct_occupied.8B.skipfield": {
+   "value": 48.285,
+   "unit": "ns"
+  },
+  "hive.memory.100_elements.64B.bitmap": {
+   "value": 106.919,
+   "unit": "pct"
+  },
+  "hive.memory.100_elements.64B.plf": {
+   "value": 37.625,
+   "unit": "pct"
+  },
+  "hive.memory.100_elements.64B.simple": {
+   "value": 41.0,
+   "unit": "pct"
+  },
+  "hive.memory.100_elements.64B.skipfield": {
+   "value": 209.256,
+   "unit": "pct"
+  },
+  "hive.memory.100_elements.8B.bitmap": {
+   "value": 113.0,
+   "unit": "pct"
+  },
+  "hive.memory.100_elements.8B.plf": {
+   "value": 96.0,
+   "unit": "pct"
+  },
+  "hive.memory.100_elements.8B.simple": {
+   "value": 105.0,
+   "unit": "pct"
+  },
+  "hive.memory.100_elements.8B.skipfield": {
+   "value": 232.45,
+   "unit": "pct"
+  },
+  "hive.memory.100k_elements.64B.bitmap": {
+   "value": 5.83,
+   "unit": "pct"
+  },
+  "hive.memory.100k_elements.64B.plf": {
+   "value": 9.85,
+   "unit": "pct"
+  },
+  "hive.memory.100k_elements.64B.simple": {
+   "value": 9.869,
+   "unit": "pct"
+  },
+  "hive.memory.100k_elements.64B.skipfield": {
+   "value": 10.727,
+   "unit": "pct"
+  },
+  "hive.memory.100k_elements.8B.bitmap": {
+   "value": 9.34,
+   "unit": "pct"
+  },
+  "hive.memory.100k_elements.8B.plf": {
+   "value": 15.721,
+   "unit": "pct"
+  },
+  "hive.memory.100k_elements.8B.simple": {
+   "value": 33.327,
+   "unit": "pct"
+  },
+  "hive.memory.100k_elements.8B.skipfield": {
+   "value": 34.166,
+   "unit": "pct"
+  },
+  "hive.memory.10k_elements.64B.bitmap": {
+   "value": 29.381,
+   "unit": "pct"
+  },
+  "hive.memory.10k_elements.64B.plf": {
+   "value": 69.095,
+   "unit": "pct"
+  },
+  "hive.memory.10k_elements.64B.simple": {
+   "value": 69.19,
+   "unit": "pct"
+  },
+  "hive.memory.10k_elements.64B.skipfield": {
+   "value": 47.335,
+   "unit": "pct"
+  },
+  "hive.memory.10k_elements.8B.bitmap": {
+   "value": 28.3,
+   "unit": "pct"
+  },
+  "hive.memory.10k_elements.8B.plf": {
+   "value": 18.81,
+   "unit": "pct"
+  },
+  "hive.memory.10k_elements.8B.simple": {
+   "value": 105.88,
+   "unit": "pct"
+  },
+  "hive.memory.10k_elements.8B.skipfield": {
+   "value": 87.543,
+   "unit": "pct"
+  },
+  "hive.memory.1M_elements.64B.bitmap": {
+   "value": 4.148,
+   "unit": "pct"
+  },
+  "hive.memory.1M_elements.64B.plf": {
+   "value": 3.925,
+   "unit": "pct"
+  },
+  "hive.memory.1M_elements.64B.simple": {
+   "value": 3.937,
+   "unit": "pct"
+  },
+  "hive.memory.1M_elements.64B.skipfield": {
+   "value": 6.033,
+   "unit": "pct"
+  },
+  "hive.memory.1M_elements.8B.bitmap": {
+   "value": 6.124,
+   "unit": "pct"
+  },
+  "hive.memory.1M_elements.8B.plf": {
+   "value": 15.707,
+   "unit": "pct"
+  },
+  "hive.memory.1M_elements.8B.simple": {
+   "value": 26.072,
+   "unit": "pct"
+  },
+  "hive.memory.1M_elements.8B.skipfield": {
+   "value": 28.314,
+   "unit": "pct"
+  },
+  "hive.memory.1k_elements.64B.bitmap": {
+   "value": 54.203,
+   "unit": "pct"
+  },
+  "hive.memory.1k_elements.64B.plf": {
+   "value": 6.5,
+   "unit": "pct"
+  },
+  "hive.memory.1k_elements.64B.simple": {
+   "value": 7.1,
+   "unit": "pct"
+  },
+  "hive.memory.1k_elements.64B.skipfield": {
+   "value": 64.897,
+   "unit": "pct"
+  },
+  "hive.memory.1k_elements.8B.bitmap": {
+   "value": 62.362,
+   "unit": "pct"
+  },
+  "hive.memory.1k_elements.8B.plf": {
+   "value": 26.1,
+   "unit": "pct"
+  },
+  "hive.memory.1k_elements.8B.simple": {
+   "value": 35.2,
+   "unit": "pct"
+  },
+  "hive.memory.1k_elements.8B.skipfield": {
+   "value": 101.14,
+   "unit": "pct"
+  },
+  "hive.ops.copy_construct.64B.bitmap": {
+   "value": 17.684,
+   "unit": "ns"
+  },
+  "hive.ops.copy_construct.64B.plf": {
+   "value": 12.886,
+   "unit": "ns"
+  },
+  "hive.ops.copy_construct.64B.simple": {
+   "value": 20.071,
+   "unit": "ns"
+  },
+  "hive.ops.copy_construct.64B.skipfield": {
+   "value": 20.266,
+   "unit": "ns"
+  },
+  "hive.ops.copy_construct.8B.bitmap": {
+   "value": 4.123,
+   "unit": "ns"
+  },
+  "hive.ops.copy_construct.8B.plf": {
+   "value": 2.175,
+   "unit": "ns"
+  },
+  "hive.ops.copy_construct.8B.simple": {
+   "value": 2.777,
+   "unit": "ns"
+  },
+  "hive.ops.copy_construct.8B.skipfield": {
+   "value": 2.858,
+   "unit": "ns"
+  },
+  "hive.ops.dereference_stored_iterator_random.64B.bitmap": {
+   "value": 7.092,
+   "unit": "ns"
+  },
+  "hive.ops.dereference_stored_iterator_random.64B.plf": {
+   "value": 7.355,
+   "unit": "ns"
+  },
+  "hive.ops.dereference_stored_iterator_random.64B.simple": {
+   "value": 7.198,
+   "unit": "ns"
+  },
+  "hive.ops.dereference_stored_iterator_random.64B.skipfield": {
+   "value": 6.511,
+   "unit": "ns"
+  },
+  "hive.ops.dereference_stored_iterator_random.8B.bitmap": {
+   "value": 3.33,
+   "unit": "ns"
+  },
+  "hive.ops.dereference_stored_iterator_random.8B.plf": {
+   "value": 3.447,
+   "unit": "ns"
+  },
+  "hive.ops.dereference_stored_iterator_random.8B.simple": {
+   "value": 3.565,
+   "unit": "ns"
+  },
+  "hive.ops.dereference_stored_iterator_random.8B.skipfield": {
+   "value": 3.31,
+   "unit": "ns"
+  },
+  "hive.ops.erase_50pct_random.64B.bitmap": {
+   "value": 11.23,
+   "unit": "ns"
+  },
+  "hive.ops.erase_50pct_random.64B.plf": {
+   "value": 11.929,
+   "unit": "ns"
+  },
+  "hive.ops.erase_50pct_random.64B.simple": {
+   "value": 11.635,
+   "unit": "ns"
+  },
+  "hive.ops.erase_50pct_random.64B.skipfield": {
+   "value": 16.268,
+   "unit": "ns"
+  },
+  "hive.ops.erase_50pct_random.8B.bitmap": {
+   "value": 11.06,
+   "unit": "ns"
+  },
+  "hive.ops.erase_50pct_random.8B.plf": {
+   "value": 9.247,
+   "unit": "ns"
+  },
+  "hive.ops.erase_50pct_random.8B.simple": {
+   "value": 8.109,
+   "unit": "ns"
+  },
+  "hive.ops.erase_50pct_random.8B.skipfield": {
+   "value": 10.883,
+   "unit": "ns"
+  },
+  "hive.ops.insert.64B.bitmap": {
+   "value": 18.867,
+   "unit": "ns"
+  },
+  "hive.ops.insert.64B.plf": {
+   "value": 17.886,
+   "unit": "ns"
+  },
+  "hive.ops.insert.64B.simple": {
+   "value": 16.874,
+   "unit": "ns"
+  },
+  "hive.ops.insert.64B.skipfield": {
+   "value": 17.221,
+   "unit": "ns"
+  },
+  "hive.ops.insert.8B.bitmap": {
+   "value": 5.118,
+   "unit": "ns"
+  },
+  "hive.ops.insert.8B.plf": {
+   "value": 3.748,
+   "unit": "ns"
+  },
+  "hive.ops.insert.8B.simple": {
+   "value": 3.849,
+   "unit": "ns"
+  },
+  "hive.ops.insert.8B.skipfield": {
+   "value": 4.428,
+   "unit": "ns"
+  },
+  "hive.ops.insert_into_erased_slots.64B.bitmap": {
+   "value": 20.94,
+   "unit": "ns"
+  },
+  "hive.ops.insert_into_erased_slots.64B.plf": {
+   "value": 24.222,
+   "unit": "ns"
+  },
+  "hive.ops.insert_into_erased_slots.64B.simple": {
+   "value": 27.354,
+   "unit": "ns"
+  },
+  "hive.ops.insert_into_erased_slots.64B.skipfield": {
+   "value": 29.547,
+   "unit": "ns"
+  },
+  "hive.ops.insert_into_erased_slots.8B.bitmap": {
+   "value": 4.244,
+   "unit": "ns"
+  },
+  "hive.ops.insert_into_erased_slots.8B.plf": {
+   "value": 10.316,
+   "unit": "ns"
+  },
+  "hive.ops.insert_into_erased_slots.8B.simple": {
+   "value": 9.348,
+   "unit": "ns"
+  },
+  "hive.ops.insert_into_erased_slots.8B.skipfield": {
+   "value": 10.456,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_10pct_erased_scattered.64B.bitmap": {
+   "value": 6.633,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_10pct_erased_scattered.64B.plf": {
+   "value": 4.316,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_10pct_erased_scattered.64B.simple": {
+   "value": 5.4,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_10pct_erased_scattered.64B.skipfield": {
+   "value": 4.737,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_10pct_erased_scattered.8B.bitmap": {
+   "value": 2.02,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_10pct_erased_scattered.8B.plf": {
+   "value": 1.852,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_10pct_erased_scattered.8B.simple": {
+   "value": 1.726,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_10pct_erased_scattered.8B.skipfield": {
+   "value": 1.643,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_25pct_erased_scattered.64B.bitmap": {
+   "value": 5.641,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_25pct_erased_scattered.64B.plf": {
+   "value": 3.643,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_25pct_erased_scattered.64B.simple": {
+   "value": 3.789,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_25pct_erased_scattered.64B.skipfield": {
+   "value": 3.926,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_25pct_erased_scattered.8B.bitmap": {
+   "value": 2.069,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_25pct_erased_scattered.8B.plf": {
+   "value": 1.859,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_25pct_erased_scattered.8B.simple": {
+   "value": 1.697,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_25pct_erased_scattered.8B.skipfield": {
+   "value": 2.016,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_clustered_runs_of_32.64B.bitmap": {
+   "value": 4.968,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_clustered_runs_of_32.64B.plf": {
+   "value": 3.767,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_clustered_runs_of_32.64B.simple": {
+   "value": 3.451,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_clustered_runs_of_32.64B.skipfield": {
+   "value": 3.447,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_clustered_runs_of_32.8B.bitmap": {
+   "value": 2.053,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_clustered_runs_of_32.8B.plf": {
+   "value": 1.954,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_clustered_runs_of_32.8B.simple": {
+   "value": 1.719,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_clustered_runs_of_32.8B.skipfield": {
+   "value": 1.155,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_scattered.64B.bitmap": {
+   "value": 6.418,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_scattered.64B.plf": {
+   "value": 4.613,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_scattered.64B.simple": {
+   "value": 4.283,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_scattered.64B.skipfield": {
+   "value": 4.38,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_scattered.8B.bitmap": {
+   "value": 2.063,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_scattered.8B.plf": {
+   "value": 1.934,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_scattered.8B.simple": {
+   "value": 1.745,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_50pct_erased_scattered.8B.skipfield": {
+   "value": 2.097,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_dense.64B.bitmap": {
+   "value": 5.768,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_dense.64B.plf": {
+   "value": 4.079,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_dense.64B.simple": {
+   "value": 4.455,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_dense.64B.skipfield": {
+   "value": 3.601,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_dense.8B.bitmap": {
+   "value": 1.917,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_dense.8B.plf": {
+   "value": 1.823,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_dense.8B.simple": {
+   "value": 1.929,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_dense.8B.skipfield": {
+   "value": 0.807,
+   "unit": "ns"
+  },
+  "hive.ops.next_begin_k_random_k.64B.bitmap": {
+   "value": 333.343,
+   "unit": "ns"
+  },
+  "hive.ops.next_begin_k_random_k.64B.plf": {
+   "value": 159.323,
+   "unit": "ns"
+  },
+  "hive.ops.next_begin_k_random_k.64B.simple": {
+   "value": 197.666,
+   "unit": "ns"
+  },
+  "hive.ops.next_begin_k_random_k.64B.skipfield": {
+   "value": 220.017,
+   "unit": "ns"
+  },
+  "hive.ops.next_begin_k_random_k.8B.bitmap": {
+   "value": 301.18,
+   "unit": "ns"
+  },
+  "hive.ops.next_begin_k_random_k.8B.plf": {
+   "value": 6673.961,
+   "unit": "ns"
+  },
+  "hive.ops.next_begin_k_random_k.8B.simple": {
+   "value": 139.415,
+   "unit": "ns"
+  },
+  "hive.ops.next_begin_k_random_k.8B.skipfield": {
+   "value": 167.881,
+   "unit": "ns"
+  },
+  "hive.ops.splice_25pct_of_n.64B.bitmap": {
+   "value": 1.977,
+   "unit": "us"
+  },
+  "hive.ops.splice_25pct_of_n.64B.plf": {
+   "value": 5.028,
+   "unit": "us"
+  },
+  "hive.ops.splice_25pct_of_n.64B.simple": {
+   "value": 1.987,
+   "unit": "us"
+  },
+  "hive.ops.splice_25pct_of_n.64B.skipfield": {
+   "value": 2.578,
+   "unit": "us"
+  },
+  "hive.ops.splice_25pct_of_n.8B.bitmap": {
+   "value": 0.89,
+   "unit": "us"
+  },
+  "hive.ops.splice_25pct_of_n.8B.plf": {
+   "value": 16.303,
+   "unit": "us"
+  },
+  "hive.ops.splice_25pct_of_n.8B.simple": {
+   "value": 0.818,
+   "unit": "us"
+  },
+  "hive.ops.splice_25pct_of_n.8B.skipfield": {
+   "value": 0.886,
+   "unit": "us"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_512.8B.bitmap": {
+   "value": 108.027,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_512.8B.plf": {
+   "value": 114.247,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_512.8B.simple": {
+   "value": 109.488,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_512.8B.skipfield": {
+   "value": 146.951,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_64.8B.bitmap": {
+   "value": 116.889,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_64.8B.plf": {
+   "value": 129.935,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_64.8B.simple": {
+   "value": 117.572,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_64.8B.skipfield": {
+   "value": 168.453,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_8192.8B.bitmap": {
+   "value": 95.146,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_8192.8B.plf": {
+   "value": 103.876,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_8192.8B.simple": {
+   "value": 93.45,
+   "unit": "ms"
+  },
+  "hive.ordering.sort_1M_iterators_blocks_of_up_to_8192.8B.skipfield": {
+   "value": 128.534,
+   "unit": "ms"
+  },
+  "hive.workload.entity_frame_10k_entities_10pct_churn.32B.bitmap": {
+   "value": 35.921,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_10k_entities_10pct_churn.32B.plf": {
+   "value": 52.408,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_10k_entities_10pct_churn.32B.simple": {
+   "value": 57.69,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_10k_entities_10pct_churn.32B.skipfield": {
+   "value": 37.287,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_10k_entities_1pct_churn.32B.bitmap": {
+   "value": 21.312,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_10k_entities_1pct_churn.32B.plf": {
+   "value": 25.006,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_10k_entities_1pct_churn.32B.simple": {
+   "value": 23.204,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_10k_entities_1pct_churn.32B.skipfield": {
+   "value": 11.011,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_200k_entities_10pct_churn.32B.bitmap": {
+   "value": 1234.433,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_200k_entities_10pct_churn.32B.plf": {
+   "value": 2540.77,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_200k_entities_10pct_churn.32B.simple": {
+   "value": 2729.529,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_200k_entities_10pct_churn.32B.skipfield": {
+   "value": 2109.099,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_200k_entities_1pct_churn.32B.bitmap": {
+   "value": 550.757,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_200k_entities_1pct_churn.32B.plf": {
+   "value": 636.706,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_200k_entities_1pct_churn.32B.simple": {
+   "value": 662.356,
+   "unit": "us"
+  },
+  "hive.workload.entity_frame_200k_entities_1pct_churn.32B.skipfield": {
+   "value": 457.758,
+   "unit": "us"
+  },
+  "hive.workload.handle_pool_10k_objects_erase_by_pointer_insert.32B.bitmap": {
+   "value": 23.989,
+   "unit": "ns"
+  },
+  "hive.workload.handle_pool_10k_objects_erase_by_pointer_insert.32B.plf": {
+   "value": 26.843,
+   "unit": "ns"
+  },
+  "hive.workload.handle_pool_10k_objects_erase_by_pointer_insert.32B.simple": {
+   "value": 34.303,
+   "unit": "ns"
+  },
+  "hive.workload.handle_pool_10k_objects_erase_by_pointer_insert.32B.skipfield": {
+   "value": 27.331,
+   "unit": "ns"
+  },
+  "hive.workload.handle_pool_1M_objects_erase_by_pointer_insert.32B.bitmap": {
+   "value": 141.03,
+   "unit": "ns"
+  },
+  "hive.workload.handle_pool_1M_objects_erase_by_pointer_insert.32B.plf": {
+   "value": 278.935,
+   "unit": "ns"
+  },
+  "hive.workload.handle_pool_1M_objects_erase_by_pointer_insert.32B.simple": {
+   "value": 341.33,
+   "unit": "ns"
+  },
+  "hive.workload.handle_pool_1M_objects_erase_by_pointer_insert.32B.skipfield": {
+   "value": 151.082,
+   "unit": "ns"
+  },
+  "hive.workload.update_pass_after_population_shrank_60pct_1M_to_400k.32B.bitmap": {
+   "value": 1573.413,
+   "unit": "us"
+  },
+  "hive.workload.update_pass_after_population_shrank_60pct_1M_to_400k.32B.plf": {
+   "value": 1231.306,
+   "unit": "us"
+  },
+  "hive.workload.update_pass_after_population_shrank_60pct_1M_to_400k.32B.simple": {
+   "value": 1260.737,
+   "unit": "us"
+  },
+  "hive.workload.update_pass_after_population_shrank_60pct_1M_to_400k.32B.skipfield": {
+   "value": 1255.673,
+   "unit": "us"
+  },
+  "index_set.blocks.dense.for_each_block": {
+   "value": 4.279,
+   "unit": "ns"
+  },
+  "index_set.blocks.dense.loop": {
+   "value": 4.515,
+   "unit": "ns"
+  },
+  "index_set.blocks.expression.for_each_block": {
+   "value": 8.966,
+   "unit": "ns"
+  },
+  "index_set.blocks.expression.loop": {
+   "value": 9.666,
+   "unit": "ns"
+  },
+  "index_set.blocks.sparse.for_each_block": {
+   "value": 35.53,
+   "unit": "ns"
+  },
+  "index_set.blocks.sparse.loop": {
+   "value": 39.09,
+   "unit": "ns"
+  },
+  "index_set.contains.hot": {
+   "value": 0.9282,
+   "unit": "ns"
+  },
+  "index_set.contains.random": {
+   "value": 16,
+   "unit": "ns"
+  },
+  "index_set.for_each.dense": {
+   "value": 0.5416,
+   "unit": "ns"
+  },
+  "index_set.insert.present": {
+   "value": 1.378,
+   "unit": "ns"
+  },
+  "index_set.insert.random": {
+   "value": 28.36,
+   "unit": "ns"
+  },
+  "index_set.insert.sequential": {
+   "value": 2.111,
+   "unit": "ns"
+  },
+  "index_set.insert.worst": {
+   "value": 38.71,
+   "unit": "ns"
+  },
+  "index_set.iterate.dense": {
+   "value": 4.391,
+   "unit": "ns"
+  },
+  "index_set.iterate.sparse": {
+   "value": 135.6,
+   "unit": "ns"
+  },
+  "index_set.iterate.worst": {
+   "value": 116.8,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.100M.atomic_bitmap_par": {
+   "value": 22.57,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.100M.bytes": {
+   "value": 55.61,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.100M.index_set": {
+   "value": 81.18,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.100M.index_set_par": {
+   "value": 47.91,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.100M.unordered_set": {
+   "value": 377.6,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.100M.vector_bool": {
+   "value": 55.36,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.10M.atomic_bitmap_par": {
+   "value": 23.73,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.10M.bytes": {
+   "value": 34.24,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.10M.index_set": {
+   "value": 56.19,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.10M.index_set_par": {
+   "value": 36.47,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.10M.unordered_set": {
+   "value": 270.0,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.10M.vector_bool": {
+   "value": 39.86,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.1M.atomic_bitmap_par": {
+   "value": 33.14,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.1M.bytes": {
+   "value": 30.61,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.1M.index_set": {
+   "value": 46.17,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.1M.index_set_par": {
+   "value": 46.35,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.1M.unordered_set": {
+   "value": 183.5,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_ns_per_vertex.1M.vector_bool": {
+   "value": 33.5,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_giant_s.100M.atomic_bitmap_par": {
+   "value": 2.225,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.100M.bytes": {
+   "value": 5.482,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.100M.index_set": {
+   "value": 8.002,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.100M.index_set_par": {
+   "value": 4.723,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.100M.unordered_set": {
+   "value": 37.22,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.100M.vector_bool": {
+   "value": 5.458,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.10M.atomic_bitmap_par": {
+   "value": 0.234,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.10M.bytes": {
+   "value": 0.3375,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.10M.index_set": {
+   "value": 0.554,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.10M.index_set_par": {
+   "value": 0.3596,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.10M.unordered_set": {
+   "value": 2.662,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.10M.vector_bool": {
+   "value": 0.393,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.1M.atomic_bitmap_par": {
+   "value": 0.03266,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.1M.bytes": {
+   "value": 0.03016,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.1M.index_set": {
+   "value": 0.0455,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.1M.index_set_par": {
+   "value": 0.04568,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.1M.unordered_set": {
+   "value": 0.1808,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_giant_s.1M.vector_bool": {
+   "value": 0.03302,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.100M.atomic_bitmap_par": {
+   "value": 28.92,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.100M.bytes": {
+   "value": 93.59,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.100M.index_set": {
+   "value": 112.1,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.100M.index_set_par": {
+   "value": 46.62,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.100M.unordered_set": {
+   "value": 530.5,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.100M.vector_bool": {
+   "value": 101.8,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.10M.atomic_bitmap_par": {
+   "value": 20.2,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.10M.bytes": {
+   "value": 52.58,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.10M.index_set": {
+   "value": 78.44,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.10M.index_set_par": {
+   "value": 30.9,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.10M.unordered_set": {
+   "value": 405.0,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.10M.vector_bool": {
+   "value": 62.79,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.1M.atomic_bitmap_par": {
+   "value": 18.79,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.1M.bytes": {
+   "value": 43.49,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.1M.index_set": {
+   "value": 61.95,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.1M.index_set_par": {
+   "value": 25.68,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.1M.unordered_set": {
+   "value": 233.2,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_ns_per_vertex.1M.vector_bool": {
+   "value": 44.65,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.bfs_multi_s.100M.atomic_bitmap_par": {
+   "value": 2.851,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.100M.bytes": {
+   "value": 9.226,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.100M.index_set": {
+   "value": 11.05,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.100M.index_set_par": {
+   "value": 4.596,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.100M.unordered_set": {
+   "value": 52.29,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.100M.vector_bool": {
+   "value": 10.04,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.10M.atomic_bitmap_par": {
+   "value": 0.1992,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.10M.bytes": {
+   "value": 0.5184,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.10M.index_set": {
+   "value": 0.7733,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.10M.index_set_par": {
+   "value": 0.3046,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.10M.unordered_set": {
+   "value": 3.993,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.10M.vector_bool": {
+   "value": 0.619,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.1M.atomic_bitmap_par": {
+   "value": 0.01851,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.1M.bytes": {
+   "value": 0.04286,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.1M.index_set": {
+   "value": 0.06105,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.1M.index_set_par": {
+   "value": 0.02531,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.1M.unordered_set": {
+   "value": 0.2298,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.bfs_multi_s.1M.vector_bool": {
+   "value": 0.044,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.100M.bytes": {
+   "value": 59.38,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.100M.index_set": {
+   "value": 86.65,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.100M.unordered_set": {
+   "value": 303.6,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.100M.vector_bool": {
+   "value": 54.31,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.10M.bytes": {
+   "value": 36.78,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.10M.index_set": {
+   "value": 58.95,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.10M.unordered_set": {
+   "value": 233.4,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.10M.vector_bool": {
+   "value": 43.67,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.1M.bytes": {
+   "value": 32.69,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.1M.index_set": {
+   "value": 47.33,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.1M.unordered_set": {
+   "value": 145.6,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_ns_per_vertex.1M.vector_bool": {
+   "value": 31.95,
+   "unit": "ns"
+  },
+  "workloads.graph_bfs.components_s.100M.bytes": {
+   "value": 5.938,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.100M.index_set": {
+   "value": 8.666,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.100M.unordered_set": {
+   "value": 30.36,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.100M.vector_bool": {
+   "value": 5.431,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.10M.bytes": {
+   "value": 0.3679,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.10M.index_set": {
+   "value": 0.5898,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.10M.unordered_set": {
+   "value": 2.335,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.10M.vector_bool": {
+   "value": 0.4369,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.1M.bytes": {
+   "value": 0.03269,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.1M.index_set": {
+   "value": 0.04733,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.1M.unordered_set": {
+   "value": 0.1456,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.components_s.1M.vector_bool": {
+   "value": 0.03195,
+   "unit": "s"
+  },
+  "workloads.graph_bfs.graph_mb.100M.atomic_bitmap_par": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.100M.bytes": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.100M.index_set": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.100M.index_set_par": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.100M.unordered_set": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.100M.vector_bool": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.10M.atomic_bitmap_par": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.10M.bytes": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.10M.index_set": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.10M.index_set_par": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.10M.unordered_set": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.10M.vector_bool": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.1M.atomic_bitmap_par": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.1M.bytes": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.1M.index_set": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.1M.index_set_par": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.1M.unordered_set": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.graph_mb.1M.vector_bool": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.100M.atomic_bitmap_par": {
+   "value": 24.41,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.100M.bytes": {
+   "value": 95.38,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.100M.index_set": {
+   "value": 24.0,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.100M.index_set_par": {
+   "value": 24.61,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.100M.unordered_set": {
+   "value": 3814.0,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.100M.vector_bool": {
+   "value": 3.609,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.10M.atomic_bitmap_par": {
+   "value": 2.793,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.10M.bytes": {
+   "value": 9.5,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.10M.index_set": {
+   "value": 2.141,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.10M.index_set_par": {
+   "value": 2.805,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.10M.unordered_set": {
+   "value": 396.3,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.10M.vector_bool": {
+   "value": 0.2305,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.1M.atomic_bitmap_par": {
+   "value": 0.8281,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.1M.bytes": {
+   "value": 0.9492,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.1M.index_set": {
+   "value": 0.1172,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.1M.index_set_par": {
+   "value": 0.7344,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.1M.unordered_set": {
+   "value": 41.2,
+   "unit": "MiB"
+  },
+  "workloads.graph_bfs.work_peak_mb.1M.vector_bool": {
+   "value": 0.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.100M.deque_freelist": {
+   "value": 4738.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.100M.hive_bitmap": {
+   "value": 3930.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.100M.hive_skipfield": {
+   "value": 4097.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.10M.deque_freelist": {
+   "value": 477.8,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.10M.hive_bitmap": {
+   "value": 393.1,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.10M.hive_skipfield": {
+   "value": 409.7,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.1M.deque_freelist": {
+   "value": 47.03,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.1M.hive_bitmap": {
+   "value": 39.33,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.1M.hive_simple": {
+   "value": 40.37,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.1M.hive_skipfield": {
+   "value": 41.2,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.alloc_peak_mb.1M.plf_hive": {
+   "value": 40.37,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.build_s.100M.deque_freelist": {
+   "value": 0.08003,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.100M.hive_bitmap": {
+   "value": 0.07779,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.100M.hive_skipfield": {
+   "value": 0.07987,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.10M.deque_freelist": {
+   "value": 0.02324,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.10M.hive_bitmap": {
+   "value": 0.0168,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.10M.hive_skipfield": {
+   "value": 0.01879,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.1M.deque_freelist": {
+   "value": 0.002205,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.1M.hive_bitmap": {
+   "value": 0.0022,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.1M.hive_simple": {
+   "value": 0.001884,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.1M.hive_skipfield": {
+   "value": 0.002118,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.build_s.1M.plf_hive": {
+   "value": 0.001248,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.100M.deque_freelist": {
+   "value": 49.68,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.100M.hive_bitmap": {
+   "value": 41.21,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.100M.hive_skipfield": {
+   "value": 42.96,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.10M.deque_freelist": {
+   "value": 50.1,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.10M.hive_bitmap": {
+   "value": 41.22,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.10M.hive_skipfield": {
+   "value": 42.96,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.1M.deque_freelist": {
+   "value": 49.31,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.1M.hive_bitmap": {
+   "value": 41.24,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.1M.hive_simple": {
+   "value": 42.33,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.1M.hive_skipfield": {
+   "value": 43.2,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_bytes_per_tri.1M.plf_hive": {
+   "value": 42.33,
+   "unit": "B"
+  },
+  "workloads.mesh_refine.container_mb.100M.deque_freelist": {
+   "value": 4738.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.100M.hive_bitmap": {
+   "value": 3930.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.100M.hive_skipfield": {
+   "value": 4097.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.10M.deque_freelist": {
+   "value": 477.8,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.10M.hive_bitmap": {
+   "value": 393.1,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.10M.hive_skipfield": {
+   "value": 409.7,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.1M.deque_freelist": {
+   "value": 47.03,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.1M.hive_bitmap": {
+   "value": 39.33,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.1M.hive_simple": {
+   "value": 40.37,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.1M.hive_skipfield": {
+   "value": 41.2,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.container_mb.1M.plf_hive": {
+   "value": 40.37,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.100M.deque_freelist": {
+   "value": 6111.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.100M.hive_bitmap": {
+   "value": 5236.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.100M.hive_skipfield": {
+   "value": 5402.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.10M.deque_freelist": {
+   "value": 648.9,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.10M.hive_bitmap": {
+   "value": 561.5,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.10M.hive_skipfield": {
+   "value": 578.0,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.1M.deque_freelist": {
+   "value": 77.84,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.1M.hive_bitmap": {
+   "value": 69.07,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.1M.hive_simple": {
+   "value": 69.86,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.1M.hive_skipfield": {
+   "value": 70.79,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.peak_rss_mb.1M.plf_hive": {
+   "value": 69.34,
+   "unit": "MiB"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.100M.deque_freelist": {
+   "value": 586.3,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.100M.hive_bitmap": {
+   "value": 478.5,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.100M.hive_skipfield": {
+   "value": 601.7,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.10M.deque_freelist": {
+   "value": 298.4,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.10M.hive_bitmap": {
+   "value": 301.7,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.10M.hive_skipfield": {
+   "value": 275.9,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.1M.deque_freelist": {
+   "value": 312.6,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.1M.hive_bitmap": {
+   "value": 341.3,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.1M.hive_simple": {
+   "value": 323.8,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.1M.hive_skipfield": {
+   "value": 314.4,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_ns_per_split.1M.plf_hive": {
+   "value": 499.8,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.refine_s.100M.deque_freelist": {
+   "value": 28.73,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.100M.hive_bitmap": {
+   "value": 23.45,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.100M.hive_skipfield": {
+   "value": 29.49,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.10M.deque_freelist": {
+   "value": 1.417,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.10M.hive_bitmap": {
+   "value": 1.433,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.10M.hive_skipfield": {
+   "value": 1.31,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.1M.deque_freelist": {
+   "value": 0.1485,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.1M.hive_bitmap": {
+   "value": 0.1622,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.1M.hive_simple": {
+   "value": 0.1538,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.1M.hive_skipfield": {
+   "value": 0.1494,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.refine_s.1M.plf_hive": {
+   "value": 0.2374,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.100M.deque_freelist": {
+   "value": 0.7487,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.100M.hive_bitmap": {
+   "value": 0.5317,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.100M.hive_skipfield": {
+   "value": 0.4865,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.10M.deque_freelist": {
+   "value": 0.04622,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.10M.hive_bitmap": {
+   "value": 0.03502,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.10M.hive_skipfield": {
+   "value": 0.03831,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.1M.deque_freelist": {
+   "value": 0.004839,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.1M.hive_bitmap": {
+   "value": 0.004718,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.1M.hive_simple": {
+   "value": 0.004113,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_par_s.1M.hive_skipfield": {
+   "value": 0.006696,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.100M.deque_freelist": {
+   "value": 2.388,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.100M.hive_bitmap": {
+   "value": 1.929,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.100M.hive_skipfield": {
+   "value": 1.933,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.10M.deque_freelist": {
+   "value": 0.1377,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.10M.hive_bitmap": {
+   "value": 0.1309,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.10M.hive_skipfield": {
+   "value": 0.1355,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.1M.deque_freelist": {
+   "value": 0.01095,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.1M.hive_bitmap": {
+   "value": 0.01057,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.1M.hive_simple": {
+   "value": 0.01014,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.1M.hive_skipfield": {
+   "value": 0.008778,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.traverse_s.1M.plf_hive": {
+   "value": 0.008633,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.100M.deque_freelist": {
+   "value": 378.4,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.100M.hive_bitmap": {
+   "value": 360.1,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.100M.hive_skipfield": {
+   "value": 351.6,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.10M.deque_freelist": {
+   "value": 238.4,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.10M.hive_bitmap": {
+   "value": 236.1,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.10M.hive_skipfield": {
+   "value": 234.0,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.1M.deque_freelist": {
+   "value": 184.6,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.1M.hive_bitmap": {
+   "value": 178.6,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.1M.hive_simple": {
+   "value": 176.1,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.1M.hive_skipfield": {
+   "value": 161.2,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walk_ns_per_step.1M.plf_hive": {
+   "value": 167.0,
+   "unit": "ns"
+  },
+  "workloads.mesh_refine.walks_s.100M.deque_freelist": {
+   "value": 22.81,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.100M.hive_bitmap": {
+   "value": 21.7,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.100M.hive_skipfield": {
+   "value": 21.2,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.10M.deque_freelist": {
+   "value": 15.09,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.10M.hive_bitmap": {
+   "value": 14.95,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.10M.hive_skipfield": {
+   "value": 14.82,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.1M.deque_freelist": {
+   "value": 5.81,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.1M.hive_bitmap": {
+   "value": 5.623,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.1M.hive_simple": {
+   "value": 5.544,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.1M.hive_skipfield": {
+   "value": 5.076,
+   "unit": "s"
+  },
+  "workloads.mesh_refine.walks_s.1M.plf_hive": {
+   "value": 5.257,
+   "unit": "s"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.100M.hive_bitmap": {
+   "value": 3279.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.100M.hive_bitmap_iter": {
+   "value": 3279.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.100M.hive_skipfield": {
+   "value": 3399.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.100M.hive_skipfield_iter": {
+   "value": 3400.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.100M.list": {
+   "value": 4687.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.100M.plf_hive": {
+   "value": 3321.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.100M.vector": {
+   "value": 6144.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.10M.hive_bitmap": {
+   "value": 397.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.10M.hive_bitmap_iter": {
+   "value": 397.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.10M.hive_skipfield": {
+   "value": 411.7,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.10M.hive_skipfield_iter": {
+   "value": 411.7,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.10M.list": {
+   "value": 567.6,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.10M.plf_hive": {
+   "value": 402.3,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.10M.vector": {
+   "value": 768.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.1M.hive_bitmap": {
+   "value": 109.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.1M.hive_bitmap_iter": {
+   "value": 108.9,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.1M.hive_skipfield": {
+   "value": 112.9,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.1M.hive_skipfield_iter": {
+   "value": 113.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.1M.list": {
+   "value": 155.6,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.1M.plf_hive": {
+   "value": 110.3,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.alloc_peak_mb.1M.vector": {
+   "value": 192.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.bytes_per_elem.100M.hive_bitmap": {
+   "value": 41.57,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.100M.hive_bitmap_iter": {
+   "value": 57.58,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.100M.hive_skipfield": {
+   "value": 42.81,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.100M.hive_skipfield_iter": {
+   "value": 50.81,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.100M.list": {
+   "value": 56.0,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.100M.plf_hive": {
+   "value": 58.01,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.100M.vector": {
+   "value": 45.94,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.10M.hive_bitmap": {
+   "value": 41.58,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.10M.hive_bitmap_iter": {
+   "value": 57.58,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.10M.hive_skipfield": {
+   "value": 42.82,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.10M.hive_skipfield_iter": {
+   "value": 50.81,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.10M.list": {
+   "value": 56.0,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.10M.plf_hive": {
+   "value": 58.02,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.10M.vector": {
+   "value": 47.3,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.1M.hive_bitmap": {
+   "value": 41.61,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.1M.hive_bitmap_iter": {
+   "value": 57.6,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.1M.hive_skipfield": {
+   "value": 42.81,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.1M.hive_skipfield_iter": {
+   "value": 50.88,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.1M.list": {
+   "value": 56.0,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.1M.plf_hive": {
+   "value": 58.02,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.bytes_per_elem.1M.vector": {
+   "value": 43.48,
+   "unit": "B"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.100M.hive_bitmap": {
+   "value": 277.1,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.100M.hive_bitmap_iter": {
+   "value": 289.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.100M.hive_skipfield": {
+   "value": 382.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.100M.hive_skipfield_iter": {
+   "value": 319.2,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.100M.list": {
+   "value": 287.7,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.100M.plf_hive": {
+   "value": 196.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.100M.vector": {
+   "value": 150.8,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.10M.hive_bitmap": {
+   "value": 135.3,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.10M.hive_bitmap_iter": {
+   "value": 106.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.10M.hive_skipfield": {
+   "value": 186.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.10M.hive_skipfield_iter": {
+   "value": 131.8,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.10M.list": {
+   "value": 166.6,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.10M.plf_hive": {
+   "value": 99.55,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.10M.vector": {
+   "value": 56.31,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.1M.hive_bitmap": {
+   "value": 83.1,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.1M.hive_bitmap_iter": {
+   "value": 69.56,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.1M.hive_skipfield": {
+   "value": 98.54,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.1M.hive_skipfield_iter": {
+   "value": 95.51,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.1M.list": {
+   "value": 139.7,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.1M.plf_hive": {
+   "value": 71.11,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.churn_ns_per_op.1M.vector": {
+   "value": 38.74,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.container_mb.100M.hive_bitmap": {
+   "value": 3279.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.100M.hive_bitmap_iter": {
+   "value": 3279.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.100M.hive_skipfield": {
+   "value": 3399.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.100M.hive_skipfield_iter": {
+   "value": 3400.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.100M.list": {
+   "value": 4687.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.100M.plf_hive": {
+   "value": 3321.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.100M.vector": {
+   "value": 4096.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.10M.hive_bitmap": {
+   "value": 397.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.10M.hive_bitmap_iter": {
+   "value": 397.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.10M.hive_skipfield": {
+   "value": 411.7,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.10M.hive_skipfield_iter": {
+   "value": 411.7,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.10M.list": {
+   "value": 567.6,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.10M.plf_hive": {
+   "value": 402.3,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.10M.vector": {
+   "value": 512.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.1M.hive_bitmap": {
+   "value": 109.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.1M.hive_bitmap_iter": {
+   "value": 108.9,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.1M.hive_skipfield": {
+   "value": 112.9,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.1M.hive_skipfield_iter": {
+   "value": 113.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.1M.list": {
+   "value": 155.6,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.1M.plf_hive": {
+   "value": 110.3,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.container_mb.1M.vector": {
+   "value": 128.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.100M.hive_bitmap": {
+   "value": 34.91,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.100M.hive_bitmap_iter": {
+   "value": 81.87,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.100M.hive_skipfield": {
+   "value": 31.25,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.100M.hive_skipfield_iter": {
+   "value": 37.23,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.100M.list": {
+   "value": 64.58,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.100M.plf_hive": {
+   "value": 37.08,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.100M.vector": {
+   "value": 43.24,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.10M.hive_bitmap": {
+   "value": 26.77,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.10M.hive_bitmap_iter": {
+   "value": 33.99,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.10M.hive_skipfield": {
+   "value": 25.35,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.10M.hive_skipfield_iter": {
+   "value": 24.89,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.10M.list": {
+   "value": 54.75,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.10M.plf_hive": {
+   "value": 31.43,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.10M.vector": {
+   "value": 40.41,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.1M.hive_bitmap": {
+   "value": 21.85,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.1M.hive_bitmap_iter": {
+   "value": 32.23,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.1M.hive_skipfield": {
+   "value": 27.31,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.1M.hive_skipfield_iter": {
+   "value": 29.64,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.1M.list": {
+   "value": 55.51,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.1M.plf_hive": {
+   "value": 29.97,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.fill_ns_per_elem.1M.vector": {
+   "value": 36.14,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.100M.hive_bitmap": {
+   "value": 153.8,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.100M.hive_bitmap_iter": {
+   "value": 168.1,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.100M.hive_skipfield": {
+   "value": 249.6,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.100M.hive_skipfield_iter": {
+   "value": 143.1,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.100M.list": {
+   "value": 161.1,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.100M.plf_hive": {
+   "value": 109.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.100M.vector": {
+   "value": 104.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.10M.hive_bitmap": {
+   "value": 110.6,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.10M.hive_bitmap_iter": {
+   "value": 97.29,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.10M.hive_skipfield": {
+   "value": 144.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.10M.hive_skipfield_iter": {
+   "value": 91.09,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.10M.list": {
+   "value": 150.3,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.10M.plf_hive": {
+   "value": 80.81,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.10M.vector": {
+   "value": 53.7,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.1M.hive_bitmap": {
+   "value": 84.01,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.1M.hive_bitmap_iter": {
+   "value": 76.85,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.1M.hive_skipfield": {
+   "value": 85.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.1M.hive_skipfield_iter": {
+   "value": 81.97,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.1M.list": {
+   "value": 128.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.1M.plf_hive": {
+   "value": 65.62,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.grow_ns_per_op.1M.vector": {
+   "value": 54.23,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.handles_mb.100M.hive_bitmap": {
+   "value": 793.5,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.100M.hive_bitmap_iter": {
+   "value": 2380.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.100M.hive_skipfield": {
+   "value": 793.5,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.100M.hive_skipfield_iter": {
+   "value": 1587.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.100M.list": {
+   "value": 793.5,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.100M.plf_hive": {
+   "value": 2380.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.100M.vector": {
+   "value": 396.7,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.10M.hive_bitmap": {
+   "value": 106.8,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.10M.hive_bitmap_iter": {
+   "value": 320.4,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.10M.hive_skipfield": {
+   "value": 106.8,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.10M.hive_skipfield_iter": {
+   "value": 213.6,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.10M.list": {
+   "value": 106.8,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.10M.plf_hive": {
+   "value": 320.4,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.10M.vector": {
+   "value": 53.41,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.1M.hive_bitmap": {
+   "value": 38.15,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.1M.hive_bitmap_iter": {
+   "value": 114.4,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.1M.hive_skipfield": {
+   "value": 38.15,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.1M.hive_skipfield_iter": {
+   "value": 76.29,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.1M.list": {
+   "value": 38.15,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.1M.plf_hive": {
+   "value": 114.4,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.handles_mb.1M.vector": {
+   "value": 19.07,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.100M.hive_bitmap": {
+   "value": 4138.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.100M.hive_bitmap_iter": {
+   "value": 5700.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.100M.hive_skipfield": {
+   "value": 4204.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.100M.hive_skipfield_iter": {
+   "value": 4986.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.100M.list": {
+   "value": 7035.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.100M.plf_hive": {
+   "value": 5717.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.100M.vector": {
+   "value": 4356.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.10M.hive_bitmap": {
+   "value": 504.4,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.10M.hive_bitmap_iter": {
+   "value": 693.6,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.10M.hive_skipfield": {
+   "value": 512.3,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.10M.hive_skipfield_iter": {
+   "value": 606.9,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.10M.list": {
+   "value": 855.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.10M.plf_hive": {
+   "value": 695.5,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.10M.vector": {
+   "value": 547.7,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.1M.hive_bitmap": {
+   "value": 141.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.1M.hive_bitmap_iter": {
+   "value": 192.9,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.1M.hive_skipfield": {
+   "value": 143.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.1M.hive_skipfield_iter": {
+   "value": 169.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.1M.list": {
+   "value": 237.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.1M.plf_hive": {
+   "value": 193.3,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.peak_rss_mb.1M.vector": {
+   "value": 139.7,
+   "unit": "MiB"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.100M.hive_bitmap": {
+   "value": 138.5,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.100M.hive_bitmap_iter": {
+   "value": 152.2,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.100M.hive_skipfield": {
+   "value": 177.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.100M.hive_skipfield_iter": {
+   "value": 97.79,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.100M.list": {
+   "value": 132.5,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.100M.plf_hive": {
+   "value": 94.91,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.100M.vector": {
+   "value": 114.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.10M.hive_bitmap": {
+   "value": 70.05,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.10M.hive_bitmap_iter": {
+   "value": 78.86,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.10M.hive_skipfield": {
+   "value": 82.94,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.10M.hive_skipfield_iter": {
+   "value": 78.22,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.10M.list": {
+   "value": 81.77,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.10M.plf_hive": {
+   "value": 79.63,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.10M.vector": {
+   "value": 64.12,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.1M.hive_bitmap": {
+   "value": 39.77,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.1M.hive_bitmap_iter": {
+   "value": 45.17,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.1M.hive_skipfield": {
+   "value": 38.63,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.1M.hive_skipfield_iter": {
+   "value": 47.13,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.1M.list": {
+   "value": 46.57,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.1M.plf_hive": {
+   "value": 42.65,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.read_mostly_ns_per_op.1M.vector": {
+   "value": 31.45,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.100M.hive_bitmap": {
+   "value": 1041.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.100M.hive_bitmap_iter": {
+   "value": 843.6,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.100M.hive_skipfield": {
+   "value": 986.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.100M.hive_skipfield_iter": {
+   "value": 887.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.100M.list": {
+   "value": 1015.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.100M.plf_hive": {
+   "value": 569.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.100M.vector": {
+   "value": 444.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.10M.hive_bitmap": {
+   "value": 665.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.10M.hive_bitmap_iter": {
+   "value": 556.5,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.10M.hive_skipfield": {
+   "value": 561.1,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.10M.hive_skipfield_iter": {
+   "value": 455.6,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.10M.list": {
+   "value": 2087.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.10M.plf_hive": {
+   "value": 464.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.10M.vector": {
+   "value": 265.3,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.1M.hive_bitmap": {
+   "value": 300.8,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.1M.hive_bitmap_iter": {
+   "value": 313.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.1M.hive_skipfield": {
+   "value": 212.2,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.1M.hive_skipfield_iter": {
+   "value": 232.8,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.1M.list": {
+   "value": 2952.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.1M.plf_hive": {
+   "value": 217.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_hive.scan_heavy_ns_per_op.1M.vector": {
+   "value": 101.3,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.100M.index_set": {
+   "value": 36.93,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.100M.index_set_d1pct": {
+   "value": 55.03,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.100M.std_set": {
+   "value": 3370.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.100M.std_set_d1pct": {
+   "value": 3916.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.100M.unordered_set": {
+   "value": 253.2,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.100M.vector_bool": {
+   "value": 21.69,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.100M.vector_bool_d1pct": {
+   "value": 60.09,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.10M.index_set": {
+   "value": 23.89,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.10M.index_set_d1pct": {
+   "value": 38.32,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.10M.std_set": {
+   "value": 1739.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.10M.std_set_d1pct": {
+   "value": 2070.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.10M.unordered_set": {
+   "value": 207.1,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.10M.vector_bool": {
+   "value": 11.03,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.10M.vector_bool_d1pct": {
+   "value": 30.48,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.1M.index_set": {
+   "value": 17.06,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.1M.index_set_d1pct": {
+   "value": 23.33,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.1M.std_set": {
+   "value": 850.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.1M.std_set_d1pct": {
+   "value": 1270.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.1M.unordered_set": {
+   "value": 131.7,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.1M.vector_bool": {
+   "value": 6.613,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.churn_ns_per_op.1M.vector_bool_d1pct": {
+   "value": 13.72,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.100M.index_set": {
+   "value": 11.03,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.100M.index_set_d1pct": {
+   "value": 20.93,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.100M.std_set": {
+   "value": 772.2,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.100M.std_set_d1pct": {
+   "value": 1005.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.100M.unordered_set": {
+   "value": 168.6,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.100M.vector_bool": {
+   "value": 11.22,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.100M.vector_bool_d1pct": {
+   "value": 11.28,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.10M.index_set": {
+   "value": 10.05,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.10M.index_set_d1pct": {
+   "value": 23.32,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.10M.std_set": {
+   "value": 333.7,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.10M.std_set_d1pct": {
+   "value": 540.8,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.10M.unordered_set": {
+   "value": 151.7,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.10M.vector_bool": {
+   "value": 8.483,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.10M.vector_bool_d1pct": {
+   "value": 14.83,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.1M.index_set": {
+   "value": 10.45,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.1M.index_set_d1pct": {
+   "value": 23.64,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.1M.std_set": {
+   "value": 280.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.1M.std_set_d1pct": {
+   "value": 277.3,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.1M.unordered_set": {
+   "value": 125.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.1M.vector_bool": {
+   "value": 7.682,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.fill_ns_per_member.1M.vector_bool_d1pct": {
+   "value": 12.66,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.100M.index_set": {
+   "value": 31.44,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.100M.index_set_d1pct": {
+   "value": 50.05,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.100M.std_set": {
+   "value": 3222.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.100M.std_set_d1pct": {
+   "value": 3692.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.100M.unordered_set": {
+   "value": 277.3,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.100M.vector_bool": {
+   "value": 13.81,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.100M.vector_bool_d1pct": {
+   "value": 36.89,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.10M.index_set": {
+   "value": 18.54,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.10M.index_set_d1pct": {
+   "value": 42.44,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.10M.std_set": {
+   "value": 1656.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.10M.std_set_d1pct": {
+   "value": 2338.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.10M.unordered_set": {
+   "value": 209.2,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.10M.vector_bool": {
+   "value": 9.485,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.10M.vector_bool_d1pct": {
+   "value": 31.98,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.1M.index_set": {
+   "value": 11.7,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.1M.index_set_d1pct": {
+   "value": 19.66,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.1M.std_set": {
+   "value": 839.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.1M.std_set_d1pct": {
+   "value": 1984.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.1M.unordered_set": {
+   "value": 176.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.1M.vector_bool": {
+   "value": 4.81,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.grow_ns_per_op.1M.vector_bool_d1pct": {
+   "value": 13.54,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.100M.index_set": {
+   "value": 28.05,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.100M.index_set_d1pct": {
+   "value": 524.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.100M.std_set": {
+   "value": 4636.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.100M.std_set_d1pct": {
+   "value": 4863.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.100M.unordered_set": {
+   "value": 3866.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.100M.vector_bool": {
+   "value": 27.66,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.100M.vector_bool_d1pct": {
+   "value": 515.8,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.10M.index_set": {
+   "value": 6.355,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.10M.index_set_d1pct": {
+   "value": 125.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.10M.std_set": {
+   "value": 511.4,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.10M.std_set_d1pct": {
+   "value": 748.5,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.10M.unordered_set": {
+   "value": 434.6,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.10M.vector_bool": {
+   "value": 6.312,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.10M.vector_bool_d1pct": {
+   "value": 123.1,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.1M.index_set": {
+   "value": 4.168,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.1M.index_set_d1pct": {
+   "value": 16.04,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.1M.std_set": {
+   "value": 73.44,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.1M.std_set_d1pct": {
+   "value": 325.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.1M.unordered_set": {
+   "value": 81.36,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.1M.vector_bool": {
+   "value": 4.168,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.peak_rss_mb.1M.vector_bool_d1pct": {
+   "value": 15.85,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.100M.index_set": {
+   "value": 18.91,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.100M.index_set_d1pct": {
+   "value": 39.23,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.100M.std_set": {
+   "value": 3295.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.100M.std_set_d1pct": {
+   "value": 3761.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.100M.unordered_set": {
+   "value": 161.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.100M.vector_bool": {
+   "value": 17.98,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.100M.vector_bool_d1pct": {
+   "value": 38.41,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.10M.index_set": {
+   "value": 11.5,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.10M.index_set_d1pct": {
+   "value": 31.45,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.10M.std_set": {
+   "value": 1987.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.10M.std_set_d1pct": {
+   "value": 2309.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.10M.unordered_set": {
+   "value": 135.2,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.10M.vector_bool": {
+   "value": 9.015,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.10M.vector_bool_d1pct": {
+   "value": 28.5,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.1M.index_set": {
+   "value": 5.316,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.1M.index_set_d1pct": {
+   "value": 16.73,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.1M.std_set": {
+   "value": 1217.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.1M.std_set_d1pct": {
+   "value": 1699.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.1M.unordered_set": {
+   "value": 86.72,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.1M.vector_bool": {
+   "value": 3.271,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.read_mostly_ns_per_op.1M.vector_bool_d1pct": {
+   "value": 15.35,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.100M.index_set": {
+   "value": 245.3,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.100M.index_set_d1pct": {
+   "value": 566.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.100M.std_set": {
+   "value": 4475.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.100M.std_set_d1pct": {
+   "value": 5216.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.100M.vector_bool": {
+   "value": 558.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.100M.vector_bool_d1pct": {
+   "value": 2386.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.10M.index_set": {
+   "value": 172.1,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.10M.index_set_d1pct": {
+   "value": 552.9,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.10M.std_set": {
+   "value": 4076.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.10M.std_set_d1pct": {
+   "value": 4942.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.10M.vector_bool": {
+   "value": 415.2,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.10M.vector_bool_d1pct": {
+   "value": 3854.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.1M.index_set": {
+   "value": 147.7,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.1M.index_set_d1pct": {
+   "value": 352.4,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.1M.std_set": {
+   "value": 5792.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.1M.std_set_d1pct": {
+   "value": 7404.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.1M.vector_bool": {
+   "value": 329.5,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.scan_heavy_ns_per_op.1M.vector_bool_d1pct": {
+   "value": 1789.0,
+   "unit": "ns"
+  },
+  "workloads.mixed_index_set.set_mb.100M.index_set": {
+   "value": 24.38,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.100M.index_set_d1pct": {
+   "value": 520.4,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.100M.std_set": {
+   "value": 4578.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.100M.std_set_d1pct": {
+   "value": 4578.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.100M.unordered_set": {
+   "value": 3826.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.100M.vector_bool": {
+   "value": 24.02,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.100M.vector_bool_d1pct": {
+   "value": 512.2,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.10M.index_set": {
+   "value": 2.664,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.10M.index_set_d1pct": {
+   "value": 121.3,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.10M.std_set": {
+   "value": 458.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.10M.std_set_d1pct": {
+   "value": 458.0,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.10M.unordered_set": {
+   "value": 397.8,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.10M.vector_bool": {
+   "value": 2.625,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.10M.vector_bool_d1pct": {
+   "value": 119.4,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.1M.index_set": {
+   "value": 0.4844,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.1M.index_set_d1pct": {
+   "value": 12.35,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.1M.std_set": {
+   "value": 45.94,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.1M.std_set_d1pct": {
+   "value": 45.91,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.1M.unordered_set": {
+   "value": 41.75,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.1M.vector_bool": {
+   "value": 0.4805,
+   "unit": "MiB"
+  },
+  "workloads.mixed_index_set.set_mb.1M.vector_bool_d1pct": {
+   "value": 12.16,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.100M.deque_freelist": {
+   "value": 3975.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.100M.hive_bitmap": {
+   "value": 3202.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.100M.hive_simple": {
+   "value": 3244.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.100M.hive_skipfield": {
+   "value": 3320.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.100M.plf_hive": {
+   "value": 3243.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.100M.vector": {
+   "value": 6144.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.10M.deque_freelist": {
+   "value": 391.5,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.10M.hive_bitmap": {
+   "value": 320.2,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.10M.hive_simple": {
+   "value": 324.4,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.10M.hive_skipfield": {
+   "value": 332.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.10M.plf_hive": {
+   "value": 324.4,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.10M.vector": {
+   "value": 768.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.1M.deque_freelist": {
+   "value": 39.4,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.1M.hive_bitmap": {
+   "value": 32.05,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.1M.hive_simple": {
+   "value": 32.68,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.1M.hive_skipfield": {
+   "value": 33.43,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.1M.plf_hive": {
+   "value": 32.45,
+   "unit": "MiB"
+  },
+  "workloads.particles.alloc_peak_mb.1M.vector": {
+   "value": 48.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_bytes_per_particle.100M.deque_freelist": {
+   "value": 41.68,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.100M.hive_bitmap": {
+   "value": 33.58,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.100M.hive_simple": {
+   "value": 34.01,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.100M.hive_skipfield": {
+   "value": 34.81,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.100M.plf_hive": {
+   "value": 34.01,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.100M.vector": {
+   "value": 42.95,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.10M.deque_freelist": {
+   "value": 41.05,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.10M.hive_bitmap": {
+   "value": 33.58,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.10M.hive_simple": {
+   "value": 34.02,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.10M.hive_skipfield": {
+   "value": 34.81,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.10M.plf_hive": {
+   "value": 34.02,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.10M.vector": {
+   "value": 53.69,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.1M.deque_freelist": {
+   "value": 41.31,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.1M.hive_bitmap": {
+   "value": 33.61,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.1M.hive_simple": {
+   "value": 34.27,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.1M.hive_skipfield": {
+   "value": 35.05,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.1M.plf_hive": {
+   "value": 34.02,
+   "unit": "B"
+  },
+  "workloads.particles.container_bytes_per_particle.1M.vector": {
+   "value": 33.55,
+   "unit": "B"
+  },
+  "workloads.particles.container_mb.100M.deque_freelist": {
+   "value": 3975.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.100M.hive_bitmap": {
+   "value": 3202.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.100M.hive_simple": {
+   "value": 3244.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.100M.hive_skipfield": {
+   "value": 3320.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.100M.plf_hive": {
+   "value": 3243.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.100M.vector": {
+   "value": 4096.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.10M.deque_freelist": {
+   "value": 391.5,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.10M.hive_bitmap": {
+   "value": 320.2,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.10M.hive_simple": {
+   "value": 324.4,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.10M.hive_skipfield": {
+   "value": 332.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.10M.plf_hive": {
+   "value": 324.4,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.10M.vector": {
+   "value": 512.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.1M.deque_freelist": {
+   "value": 39.4,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.1M.hive_bitmap": {
+   "value": 32.05,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.1M.hive_simple": {
+   "value": 32.68,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.1M.hive_skipfield": {
+   "value": 33.43,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.1M.plf_hive": {
+   "value": 32.45,
+   "unit": "MiB"
+  },
+  "workloads.particles.container_mb.1M.vector": {
+   "value": 32.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.cull_ms_per_frame.100M.deque_freelist": {
+   "value": 576.8,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.100M.hive_bitmap": {
+   "value": 392.6,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.100M.hive_simple": {
+   "value": 508.0,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.100M.hive_skipfield": {
+   "value": 423.2,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.100M.plf_hive": {
+   "value": 507.2,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.100M.vector": {
+   "value": 481.0,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.10M.deque_freelist": {
+   "value": 49.45,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.10M.hive_bitmap": {
+   "value": 40.52,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.10M.hive_simple": {
+   "value": 46.25,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.10M.hive_skipfield": {
+   "value": 41.06,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.10M.plf_hive": {
+   "value": 42.66,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.10M.vector": {
+   "value": 35.99,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.1M.deque_freelist": {
+   "value": 2.358,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.1M.hive_bitmap": {
+   "value": 2.357,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.1M.hive_simple": {
+   "value": 3.134,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.1M.hive_skipfield": {
+   "value": 2.575,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.1M.plf_hive": {
+   "value": 2.876,
+   "unit": "ms"
+  },
+  "workloads.particles.cull_ms_per_frame.1M.vector": {
+   "value": 2.01,
+   "unit": "ms"
+  },
+  "workloads.particles.fill_s.100M.deque_freelist": {
+   "value": 4.525,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.100M.hive_bitmap": {
+   "value": 3.51,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.100M.hive_simple": {
+   "value": 3.92,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.100M.hive_skipfield": {
+   "value": 3.761,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.100M.plf_hive": {
+   "value": 4.504,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.100M.vector": {
+   "value": 5.825,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.10M.deque_freelist": {
+   "value": 0.4458,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.10M.hive_bitmap": {
+   "value": 0.3564,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.10M.hive_simple": {
+   "value": 0.3571,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.10M.hive_skipfield": {
+   "value": 0.3643,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.10M.plf_hive": {
+   "value": 0.3421,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.10M.vector": {
+   "value": 0.5709,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.1M.deque_freelist": {
+   "value": 0.04202,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.1M.hive_bitmap": {
+   "value": 0.03668,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.1M.hive_simple": {
+   "value": 0.03797,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.1M.hive_skipfield": {
+   "value": 0.04412,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.1M.plf_hive": {
+   "value": 0.03811,
+   "unit": "s"
+  },
+  "workloads.particles.fill_s.1M.vector": {
+   "value": 0.0458,
+   "unit": "s"
+  },
+  "workloads.particles.peak_rss_mb.100M.deque_freelist": {
+   "value": 4023.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.100M.hive_bitmap": {
+   "value": 3291.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.100M.hive_simple": {
+   "value": 3308.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.100M.hive_skipfield": {
+   "value": 3357.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.100M.plf_hive": {
+   "value": 3308.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.100M.vector": {
+   "value": 4100.0,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.10M.deque_freelist": {
+   "value": 417.6,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.10M.hive_bitmap": {
+   "value": 344.6,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.10M.hive_simple": {
+   "value": 346.3,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.10M.hive_skipfield": {
+   "value": 351.1,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.10M.plf_hive": {
+   "value": 345.5,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.10M.vector": {
+   "value": 516.1,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.1M.deque_freelist": {
+   "value": 57.13,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.1M.hive_bitmap": {
+   "value": 49.91,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.1M.hive_simple": {
+   "value": 49.99,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.1M.hive_skipfield": {
+   "value": 50.52,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.1M.plf_hive": {
+   "value": 49.32,
+   "unit": "MiB"
+  },
+  "workloads.particles.peak_rss_mb.1M.vector": {
+   "value": 36.09,
+   "unit": "MiB"
+  },
+  "workloads.particles.render_ms_per_frame.100M.deque_freelist": {
+   "value": 649.6,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.100M.hive_bitmap": {
+   "value": 498.2,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.100M.hive_simple": {
+   "value": 614.7,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.100M.hive_skipfield": {
+   "value": 435.8,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.100M.plf_hive": {
+   "value": 602.7,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.100M.vector": {
+   "value": 400.5,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.10M.deque_freelist": {
+   "value": 56.83,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.10M.hive_bitmap": {
+   "value": 50.64,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.10M.hive_simple": {
+   "value": 56.03,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.10M.hive_skipfield": {
+   "value": 41.51,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.10M.plf_hive": {
+   "value": 57.37,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.10M.vector": {
+   "value": 39.12,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.1M.deque_freelist": {
+   "value": 3.003,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.1M.hive_bitmap": {
+   "value": 2.786,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.1M.hive_simple": {
+   "value": 3.059,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.1M.hive_skipfield": {
+   "value": 2.675,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.1M.plf_hive": {
+   "value": 3.093,
+   "unit": "ms"
+  },
+  "workloads.particles.render_ms_per_frame.1M.vector": {
+   "value": 2.397,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.100M.deque_freelist": {
+   "value": 324.1,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.100M.hive_bitmap": {
+   "value": 146.2,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.100M.hive_simple": {
+   "value": 325.5,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.100M.hive_skipfield": {
+   "value": 332.4,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.100M.plf_hive": {
+   "value": 319.9,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.100M.vector": {
+   "value": 45.1,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.10M.deque_freelist": {
+   "value": 32.05,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.10M.hive_bitmap": {
+   "value": 15.25,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.10M.hive_simple": {
+   "value": 30.79,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.10M.hive_skipfield": {
+   "value": 32.91,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.10M.plf_hive": {
+   "value": 30.79,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.10M.vector": {
+   "value": 3.793,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.1M.deque_freelist": {
+   "value": 2.582,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.1M.hive_bitmap": {
+   "value": 2.618,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.1M.hive_simple": {
+   "value": 2.711,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.1M.hive_skipfield": {
+   "value": 2.615,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.1M.plf_hive": {
+   "value": 2.704,
+   "unit": "ms"
+  },
+  "workloads.particles.spawn_ms_per_frame.1M.vector": {
+   "value": 0.4061,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.100M.deque_freelist": {
+   "value": 8.606,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.100M.hive_bitmap": {
+   "value": 6.761,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.100M.hive_simple": {
+   "value": 7.513,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.100M.hive_skipfield": {
+   "value": 6.659,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.100M.plf_hive": {
+   "value": 7.617,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.10M.deque_freelist": {
+   "value": 7.167,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.10M.hive_bitmap": {
+   "value": 6.826,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.10M.hive_simple": {
+   "value": 6.095,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.10M.hive_skipfield": {
+   "value": 6.616,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.10M.plf_hive": {
+   "value": 6.535,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.1M.deque_freelist": {
+   "value": 3.82,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.1M.hive_bitmap": {
+   "value": 3.74,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.1M.hive_simple": {
+   "value": 3.766,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.1M.hive_skipfield": {
+   "value": 3.578,
+   "unit": "ms"
+  },
+  "workloads.particles.track_ms_per_frame.1M.plf_hive": {
+   "value": 3.548,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.100M.deque_freelist": {
+   "value": 703.7,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.100M.hive_bitmap": {
+   "value": 488.7,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.100M.hive_simple": {
+   "value": 639.9,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.100M.hive_skipfield": {
+   "value": 532.6,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.100M.plf_hive": {
+   "value": 644.5,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.100M.vector": {
+   "value": 397.6,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.10M.deque_freelist": {
+   "value": 60.98,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.10M.hive_bitmap": {
+   "value": 50.85,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.10M.hive_simple": {
+   "value": 56.54,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.10M.hive_skipfield": {
+   "value": 50.34,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.10M.plf_hive": {
+   "value": 57.35,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.10M.vector": {
+   "value": 39.42,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.1M.deque_freelist": {
+   "value": 3.295,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.1M.hive_bitmap": {
+   "value": 2.882,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.1M.hive_simple": {
+   "value": 3.357,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.1M.hive_skipfield": {
+   "value": 2.797,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.1M.plf_hive": {
+   "value": 3.285,
+   "unit": "ms"
+  },
+  "workloads.particles.update_ms_per_frame.1M.vector": {
+   "value": 2.498,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.100M.deque_freelist": {
+   "value": 209.4,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.100M.hive_bitmap": {
+   "value": 157.2,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.100M.hive_simple": {
+   "value": 187.2,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.100M.hive_skipfield": {
+   "value": 155.1,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.100M.vector": {
+   "value": 119.2,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.10M.deque_freelist": {
+   "value": 19.44,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.10M.hive_bitmap": {
+   "value": 16.18,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.10M.hive_simple": {
+   "value": 16.5,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.10M.hive_skipfield": {
+   "value": 15.6,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.10M.vector": {
+   "value": 11.39,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.1M.deque_freelist": {
+   "value": 1.346,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.1M.hive_bitmap": {
+   "value": 1.243,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.1M.hive_simple": {
+   "value": 1.221,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.1M.hive_skipfield": {
+   "value": 1.091,
+   "unit": "ms"
+  },
+  "workloads.particles.update_par_ms_per_frame.1M.vector": {
+   "value": 0.9087,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.atomic_bitmap": {
+   "value": 0.1811,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.atomic_bitmap_f0p1pct": {
+   "value": 0.2119,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.atomic_bitmap_f10pct": {
+   "value": 0.1769,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.byte_flags": {
+   "value": 2.654,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.byte_flags_f0p1pct": {
+   "value": 2.817,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.byte_flags_f10pct": {
+   "value": 2.443,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.index_set_par": {
+   "value": 0.09884,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.index_set_par_f0p1pct": {
+   "value": 0.01786,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.index_set_par_f10pct": {
+   "value": 0.6294,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.sorted_vector": {
+   "value": 0.722,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.sorted_vector_f0p1pct": {
+   "value": 0.1037,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.100M.sorted_vector_f10pct": {
+   "value": 5.379,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.atomic_bitmap": {
+   "value": 0.06817,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.atomic_bitmap_f0p1pct": {
+   "value": 0.05829,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.atomic_bitmap_f10pct": {
+   "value": 0.04289,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.byte_flags": {
+   "value": 0.1551,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.byte_flags_f0p1pct": {
+   "value": 0.2123,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.byte_flags_f10pct": {
+   "value": 0.1509,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.index_set_par": {
+   "value": 0.01285,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.index_set_par_f0p1pct": {
+   "value": 0.001133,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.index_set_par_f10pct": {
+   "value": 0.0586,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.sorted_vector": {
+   "value": 0.09253,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.sorted_vector_f0p1pct": {
+   "value": 0.0367,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.10M.sorted_vector_f10pct": {
+   "value": 0.5622,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.atomic_bitmap": {
+   "value": 0.01069,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.atomic_bitmap_f0p1pct": {
+   "value": 0.01039,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.atomic_bitmap_f10pct": {
+   "value": 0.01132,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.byte_flags": {
+   "value": 0.1275,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.byte_flags_f0p1pct": {
+   "value": 0.06736,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.byte_flags_f10pct": {
+   "value": 0.07329,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.index_set_par": {
+   "value": 0.000731,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.index_set_par_f0p1pct": {
+   "value": 0.000609,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.index_set_par_f10pct": {
+   "value": 0.007359,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.sorted_vector": {
+   "value": 0.000348,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.sorted_vector_f0p1pct": {
+   "value": 0.000187,
+   "unit": "ms"
+  },
+  "workloads.selection.clear_ms.1M.sorted_vector_f10pct": {
+   "value": 0.000606,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.atomic_bitmap": {
+   "value": 25.42,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.atomic_bitmap_f0p1pct": {
+   "value": 11.01,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.atomic_bitmap_f10pct": {
+   "value": 118.7,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.byte_flags": {
+   "value": 303.3,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.byte_flags_f0p1pct": {
+   "value": 311.4,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.byte_flags_f10pct": {
+   "value": 383.8,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.index_set_par": {
+   "value": 15.26,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.index_set_par_f0p1pct": {
+   "value": 3.241,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.index_set_par_f10pct": {
+   "value": 134.4,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.sorted_vector": {
+   "value": 101.7,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.sorted_vector_f0p1pct": {
+   "value": 11.4,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.100M.sorted_vector_f10pct": {
+   "value": 1117.0,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.atomic_bitmap": {
+   "value": 5.013,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.atomic_bitmap_f0p1pct": {
+   "value": 1.891,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.atomic_bitmap_f10pct": {
+   "value": 14.94,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.byte_flags": {
+   "value": 38.14,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.byte_flags_f0p1pct": {
+   "value": 43.5,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.byte_flags_f10pct": {
+   "value": 53.03,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.index_set_par": {
+   "value": 2.717,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.index_set_par_f0p1pct": {
+   "value": 1.06,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.index_set_par_f10pct": {
+   "value": 15.52,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.sorted_vector": {
+   "value": 11.3,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.sorted_vector_f0p1pct": {
+   "value": 1.958,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.10M.sorted_vector_f10pct": {
+   "value": 104.1,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.atomic_bitmap": {
+   "value": 0.8563,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.atomic_bitmap_f0p1pct": {
+   "value": 1.016,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.atomic_bitmap_f10pct": {
+   "value": 2.003,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.byte_flags": {
+   "value": 4.271,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.byte_flags_f0p1pct": {
+   "value": 6.178,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.byte_flags_f10pct": {
+   "value": 4.559,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.index_set_par": {
+   "value": 0.8883,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.index_set_par_f0p1pct": {
+   "value": 0.8007,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.index_set_par_f10pct": {
+   "value": 2.211,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.sorted_vector": {
+   "value": 1.971,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.sorted_vector_f0p1pct": {
+   "value": 1.299,
+   "unit": "ms"
+  },
+  "workloads.selection.frame_ms.1M.sorted_vector_f10pct": {
+   "value": 8.52,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.atomic_bitmap": {
+   "value": 9.561,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.atomic_bitmap_f0p1pct": {
+   "value": 1.877,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.atomic_bitmap_f10pct": {
+   "value": 60.66,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.byte_flags": {
+   "value": 5.595,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.byte_flags_f0p1pct": {
+   "value": 1.982,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.byte_flags_f10pct": {
+   "value": 33.78,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.index_set_par": {
+   "value": 7.943,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.index_set_par_f0p1pct": {
+   "value": 2.193,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.index_set_par_f10pct": {
+   "value": 68.36,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.sorted_vector": {
+   "value": 89.69,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.sorted_vector_f0p1pct": {
+   "value": 9.924,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.100M.sorted_vector_f10pct": {
+   "value": 1015.0,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.atomic_bitmap": {
+   "value": 3.25,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.atomic_bitmap_f0p1pct": {
+   "value": 0.775,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.atomic_bitmap_f10pct": {
+   "value": 8.514,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.byte_flags": {
+   "value": 1.339,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.byte_flags_f0p1pct": {
+   "value": 0.7741,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.byte_flags_f10pct": {
+   "value": 4.704,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.index_set_par": {
+   "value": 1.717,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.index_set_par_f0p1pct": {
+   "value": 0.8642,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.index_set_par_f10pct": {
+   "value": 8.906,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.sorted_vector": {
+   "value": 10.12,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.sorted_vector_f0p1pct": {
+   "value": 1.779,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.10M.sorted_vector_f10pct": {
+   "value": 92.48,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.atomic_bitmap": {
+   "value": 0.6745,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.atomic_bitmap_f0p1pct": {
+   "value": 0.6348,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.atomic_bitmap_f10pct": {
+   "value": 1.35,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.byte_flags": {
+   "value": 0.7905,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.byte_flags_f0p1pct": {
+   "value": 0.6221,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.byte_flags_f10pct": {
+   "value": 1.053,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.index_set_par": {
+   "value": 0.7157,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.index_set_par_f0p1pct": {
+   "value": 0.5772,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.index_set_par_f10pct": {
+   "value": 1.422,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.sorted_vector": {
+   "value": 1.864,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.sorted_vector_f0p1pct": {
+   "value": 1.254,
+   "unit": "ms"
+  },
+  "workloads.selection.mark_ms.1M.sorted_vector_f10pct": {
+   "value": 8.003,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.atomic_bitmap": {
+   "value": 15.68,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.atomic_bitmap_f0p1pct": {
+   "value": 8.922,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.atomic_bitmap_f10pct": {
+   "value": 57.85,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.byte_flags": {
+   "value": 295.1,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.byte_flags_f0p1pct": {
+   "value": 306.6,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.byte_flags_f10pct": {
+   "value": 347.6,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.index_set_par": {
+   "value": 7.22,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.index_set_par_f0p1pct": {
+   "value": 1.03,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.index_set_par_f10pct": {
+   "value": 65.41,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.sorted_vector": {
+   "value": 11.28,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.sorted_vector_f0p1pct": {
+   "value": 1.373,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.100M.sorted_vector_f10pct": {
+   "value": 96.08,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.atomic_bitmap": {
+   "value": 1.695,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.atomic_bitmap_f0p1pct": {
+   "value": 1.058,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.atomic_bitmap_f10pct": {
+   "value": 6.383,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.byte_flags": {
+   "value": 36.65,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.byte_flags_f0p1pct": {
+   "value": 42.51,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.byte_flags_f10pct": {
+   "value": 48.18,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.index_set_par": {
+   "value": 0.9873,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.index_set_par_f0p1pct": {
+   "value": 0.1946,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.index_set_par_f10pct": {
+   "value": 6.551,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.sorted_vector": {
+   "value": 1.092,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.sorted_vector_f0p1pct": {
+   "value": 0.1431,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.10M.sorted_vector_f10pct": {
+   "value": 11.03,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.atomic_bitmap": {
+   "value": 0.1711,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.atomic_bitmap_f0p1pct": {
+   "value": 0.3709,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.atomic_bitmap_f10pct": {
+   "value": 0.6413,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.byte_flags": {
+   "value": 3.353,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.byte_flags_f0p1pct": {
+   "value": 5.489,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.byte_flags_f10pct": {
+   "value": 3.432,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.index_set_par": {
+   "value": 0.1718,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.index_set_par_f0p1pct": {
+   "value": 0.2229,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.index_set_par_f10pct": {
+   "value": 0.7812,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.sorted_vector": {
+   "value": 0.1064,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.sorted_vector_f0p1pct": {
+   "value": 0.04417,
+   "unit": "ms"
+  },
+  "workloads.selection.query_ms.1M.sorted_vector_f10pct": {
+   "value": 0.5164,
+   "unit": "ms"
+  },
+  "workloads.selection.work_peak_mb.100M.atomic_bitmap": {
+   "value": 36.21,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.atomic_bitmap_f0p1pct": {
+   "value": 36.22,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.atomic_bitmap_f10pct": {
+   "value": 36.29,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.byte_flags": {
+   "value": 286.6,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.byte_flags_f0p1pct": {
+   "value": 286.6,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.byte_flags_f10pct": {
+   "value": 286.7,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.index_set_par": {
+   "value": 36.84,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.index_set_par_f0p1pct": {
+   "value": 36.85,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.index_set_par_f10pct": {
+   "value": 36.84,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.sorted_vector": {
+   "value": 67.27,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.sorted_vector_f0p1pct": {
+   "value": 21.44,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.100M.sorted_vector_f10pct": {
+   "value": 508.3,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.atomic_bitmap": {
+   "value": 4.141,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.atomic_bitmap_f0p1pct": {
+   "value": 4.141,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.atomic_bitmap_f10pct": {
+   "value": 4.141,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.byte_flags": {
+   "value": 29.14,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.byte_flags_f0p1pct": {
+   "value": 29.14,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.byte_flags_f10pct": {
+   "value": 29.14,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.index_set_par": {
+   "value": 4.141,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.index_set_par_f0p1pct": {
+   "value": 4.141,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.index_set_par_f10pct": {
+   "value": 4.137,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.sorted_vector": {
+   "value": 7.246,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.sorted_vector_f0p1pct": {
+   "value": 2.332,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.10M.sorted_vector_f10pct": {
+   "value": 49.79,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.atomic_bitmap": {
+   "value": 1.09,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.atomic_bitmap_f0p1pct": {
+   "value": 1.074,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.atomic_bitmap_f10pct": {
+   "value": 1.09,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.byte_flags": {
+   "value": 3.594,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.byte_flags_f0p1pct": {
+   "value": 3.594,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.byte_flags_f10pct": {
+   "value": 3.543,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.index_set_par": {
+   "value": 1.109,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.index_set_par_f0p1pct": {
+   "value": 1.012,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.index_set_par_f10pct": {
+   "value": 1.094,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.sorted_vector": {
+   "value": 1.414,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.sorted_vector_f0p1pct": {
+   "value": 1.09,
+   "unit": "MiB"
+  },
+  "workloads.selection.work_peak_mb.1M.sorted_vector_f10pct": {
+   "value": 7.84,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.100M.atomic_flags_scan": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.100M.atomic_flags_scan_sparse": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.100M.atomic_flags_vectors": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.100M.atomic_flags_vectors_sparse": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.100M.dijkstra_seq": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.100M.dijkstra_seq_sparse": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.100M.index_set_par": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.100M.index_set_par_sparse": {
+   "value": 2136.0,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.10M.atomic_flags_scan": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.10M.atomic_flags_scan_sparse": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.10M.atomic_flags_vectors": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.10M.atomic_flags_vectors_sparse": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.10M.dijkstra_seq": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.10M.dijkstra_seq_sparse": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.10M.index_set_par": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.10M.index_set_par_sparse": {
+   "value": 213.7,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.1M.atomic_flags_scan": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.1M.atomic_flags_scan_sparse": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.1M.atomic_flags_vectors": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.1M.atomic_flags_vectors_sparse": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.1M.dijkstra_seq": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.1M.dijkstra_seq_sparse": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.1M.index_set_par": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.worklist.graph_mb.1M.index_set_par_sparse": {
+   "value": 21.36,
+   "unit": "MiB"
+  },
+  "workloads.worklist.solve_ns_per_vertex.100M.atomic_flags_scan": {
+   "value": 94.96,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.100M.atomic_flags_scan_sparse": {
+   "value": 423.3,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.100M.atomic_flags_vectors": {
+   "value": 223.8,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.100M.atomic_flags_vectors_sparse": {
+   "value": 1758.0,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.100M.dijkstra_seq": {
+   "value": 697.0,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.100M.dijkstra_seq_sparse": {
+   "value": 555.1,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.100M.index_set_par": {
+   "value": 111.9,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.100M.index_set_par_sparse": {
+   "value": 506.0,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.10M.atomic_flags_scan": {
+   "value": 78.12,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.10M.atomic_flags_scan_sparse": {
+   "value": 445.7,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.10M.atomic_flags_vectors": {
+   "value": 173.8,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.10M.atomic_flags_vectors_sparse": {
+   "value": 1372.0,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.10M.dijkstra_seq": {
+   "value": 505.5,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.10M.dijkstra_seq_sparse": {
+   "value": 286.1,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.10M.index_set_par": {
+   "value": 83.7,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.10M.index_set_par_sparse": {
+   "value": 499.0,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.1M.atomic_flags_scan": {
+   "value": 81.34,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.1M.atomic_flags_scan_sparse": {
+   "value": 295.8,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.1M.atomic_flags_vectors": {
+   "value": 169.7,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.1M.atomic_flags_vectors_sparse": {
+   "value": 1124.0,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.1M.dijkstra_seq": {
+   "value": 276.4,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.1M.dijkstra_seq_sparse": {
+   "value": 148.0,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.1M.index_set_par": {
+   "value": 95.04,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_ns_per_vertex.1M.index_set_par_sparse": {
+   "value": 329.9,
+   "unit": "ns"
+  },
+  "workloads.worklist.solve_s.100M.atomic_flags_scan": {
+   "value": 9.361,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.100M.atomic_flags_scan_sparse": {
+   "value": 41.73,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.100M.atomic_flags_vectors": {
+   "value": 22.07,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.100M.atomic_flags_vectors_sparse": {
+   "value": 173.3,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.100M.dijkstra_seq": {
+   "value": 68.71,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.100M.dijkstra_seq_sparse": {
+   "value": 54.72,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.100M.index_set_par": {
+   "value": 11.03,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.100M.index_set_par_sparse": {
+   "value": 49.89,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.10M.atomic_flags_scan": {
+   "value": 0.7701,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.10M.atomic_flags_scan_sparse": {
+   "value": 4.394,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.10M.atomic_flags_vectors": {
+   "value": 1.714,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.10M.atomic_flags_vectors_sparse": {
+   "value": 13.53,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.10M.dijkstra_seq": {
+   "value": 4.983,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.10M.dijkstra_seq_sparse": {
+   "value": 2.821,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.10M.index_set_par": {
+   "value": 0.8252,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.10M.index_set_par_sparse": {
+   "value": 4.92,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.1M.atomic_flags_scan": {
+   "value": 0.08016,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.1M.atomic_flags_scan_sparse": {
+   "value": 0.2915,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.1M.atomic_flags_vectors": {
+   "value": 0.1673,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.1M.atomic_flags_vectors_sparse": {
+   "value": 1.107,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.1M.dijkstra_seq": {
+   "value": 0.2724,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.1M.dijkstra_seq_sparse": {
+   "value": 0.1459,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.1M.index_set_par": {
+   "value": 0.09366,
+   "unit": "s"
+  },
+  "workloads.worklist.solve_s.1M.index_set_par_sparse": {
+   "value": 0.3251,
+   "unit": "s"
+  },
+  "workloads.worklist.work_peak_mb.100M.atomic_flags_scan": {
+   "value": 24.43,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.100M.atomic_flags_scan_sparse": {
+   "value": 24.59,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.100M.atomic_flags_vectors": {
+   "value": 137.1,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.100M.atomic_flags_vectors_sparse": {
+   "value": 158.3,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.100M.dijkstra_seq": {
+   "value": 26.9,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.100M.dijkstra_seq_sparse": {
+   "value": 3.285,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.100M.index_set_par": {
+   "value": 24.7,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.100M.index_set_par_sparse": {
+   "value": 24.96,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.10M.atomic_flags_scan": {
+   "value": 2.887,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.10M.atomic_flags_scan_sparse": {
+   "value": 3.004,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.10M.atomic_flags_vectors": {
+   "value": 14.96,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.10M.atomic_flags_vectors_sparse": {
+   "value": 13.12,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.10M.dijkstra_seq": {
+   "value": 3.086,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.10M.dijkstra_seq_sparse": {
+   "value": 0.2266,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.10M.index_set_par": {
+   "value": 3.145,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.10M.index_set_par_sparse": {
+   "value": 3.004,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.1M.atomic_flags_scan": {
+   "value": 0.8516,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.1M.atomic_flags_scan_sparse": {
+   "value": 0.8516,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.1M.atomic_flags_vectors": {
+   "value": 2.016,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.1M.atomic_flags_vectors_sparse": {
+   "value": 2.395,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.1M.dijkstra_seq": {
+   "value": 0.1758,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.1M.dijkstra_seq_sparse": {
+   "value": 0.0,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.1M.index_set_par": {
+   "value": 0.8633,
+   "unit": "MiB"
+  },
+  "workloads.worklist.work_peak_mb.1M.index_set_par_sparse": {
+   "value": 0.8633,
+   "unit": "MiB"
+  }
+ }
+}

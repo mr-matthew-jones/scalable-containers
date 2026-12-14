@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// Copyright (c) 2026 Matthew Jones
+// hive.hpp — mmj::containers::hive<T, Layout>: C++26 std::hive with
+// constant-time get_iterator(). Part of Scalable Containers.
+//
+// hive is a container for objects that must stay where they are: inserting or
+// erasing never moves other elements, so pointers, references and iterators to
+// them stay valid, and erased slots are reused by later inserts. It implements
+// C++26 std::hive and strengthens it: get_iterator() turns a pointer back into
+// an iterator in constant time at any size, so plain pointers can serve as
+// handles. Use it for large pools of objects that are created and destroyed
+// often and referred to from elsewhere, such as particles, mesh elements or
+// entities. The second template argument picks the layout of each block: bitmap
+// is the best all-round choice, skipfield the fastest to traverse.
+//
+// In detail: C++26 makes insertion, erasure and iteration constant time, but
+// allows get_iterator(p), which turns a pointer to an element into its
+// iterator, time linear in the number of active blocks, and implementations
+// may search their blocks one by one.
+//
+// This hive strengthens that requirement: get_iterator() is constant time,
+// one memory read however large the hive. At 10M elements a lookup takes
+// 35-47 ns, against about 1.5 us for hive_simple and 291 us for plf::hive,
+// which search.
+//
+// So client code can store plain element pointers (8 bytes) instead of larger
+// iterators (16 or 24 bytes), and cheaply recover an iterator whenever it
+// needs one, for example to erase the element. Handles held by other objects,
+// back-references from other data structures and entries in lookup tables can
+// all be ordinary pointers.
+//
+// The other operations keep the standard's guarantees: advance(), distance()
+// and splice() still walk the blocks they cross, and clear(), copy and
+// destruction visit every element. Small hives take more memory than a hive
+// without the constant-time lookup.
+//
+// Choosing the layout
+//
+//   hive<T, hive_layout::bitmap>      a live bitmap and a free bitmap per
+//                                       block. The best all-rounder: least
+//                                       memory for large hives (about 6% over
+//                                       the elements at 1M 8-byte elements),
+//                                       fastest refilling of erased slots,
+//                                       scattered iteration as fast as any.
+//                                       Blocks hold up to 4,096 slots.
+//                                       Iterators are 24 bytes.
+//
+//   hive<T, hive_layout::skipfield>   a jump-counting skipfield and a free
+//                                       list of runs. The fastest dense
+//                                       iteration, about 2x the bitmap, and
+//                                       16-byte iterators. Costs more to refill
+//                                       erased slots (about 4x) and more memory
+//                                       (about 28% at 1M 8-byte elements).
+//
+//   There is no default: the choice is a trade-off, so it is made on purpose.
+//   Both have the same interface, so switching is one template argument.
+//   The implementations are detail::hive_bitmap and detail::hive_skipfield
+//   (hive_bitmap.hpp and hive_skipfield.hpp, each with a folder); compiler
+//   messages name them.
+//
+//   hive<T, Layout> is an alias, so it does not support class template
+//   argument deduction: write the element type.
+//
+// Allocators
+//
+//   hive<T, Layout, Allocator> takes any standard allocator, stateful ones
+//   included. pmr::hive<T, Layout> uses std::pmr::polymorphic_allocator, as
+//   std::pmr::hive is to std::hive.
+//
+//   Fancy-pointer allocators work too, such as boost::interprocess
+//   allocators, whose offset pointers let a hive live in shared memory or a
+//   memory-mapped file and be used from processes that map it at different
+//   addresses (EXTENSION). The links the hive keeps in memory then use the
+//   allocator's pointer type or self-relative offsets, so the whole hive can
+//   also be written to a file and read back elsewhere as one block of bytes.
+//   Three rules:
+//     * the memory may only move by a multiple of
+//       hive_relocation_granularity<Allocator> (4096 by default, which page-
+//       aligned mappings always are), and the marker spacing is capped at it;
+//       elements larger than half of it are rejected at compile time;
+//     * iterators hold ordinary addresses, so they belong to one process:
+//       keep element pointers (the allocator's pointer type) and turn them
+//       into iterators with get_iterator(), in constant time;
+//     * pointers that carry more than an address (capability hardware such
+//       as CHERI, segment-plus-offset pointers) are not supported, because
+//       the lookup treats addresses as integers.
+//
+// How the lookup works (an implementation detail): every M bytes of block
+// memory (a power of two) holds a marker that leads from any element's
+// address to its block. Each marker costs a dead slot. See marker_spacing()
+// and hive_marker_spacing<T> for tuning M.
+//
+// hive_simple.hpp holds hive_simple, the simple reference implementation and
+// the baseline for tests and benchmarks.
+//
+#ifndef MMJ_HIVE_HPP
+#define MMJ_HIVE_HPP
+
+#include <memory>
+#include <memory_resource>
+#include <type_traits>
+
+#include "hive_bitmap.hpp"
+#include "hive_common.hpp"
+#include "hive_skipfield.hpp"
+
+namespace mmj::containers {
+
+// EXTENSION: the Layout parameter. std::hive<T, Allocator> has no layout choice; here it is
+// required, with no default, so the choice is always written down.
+template <class T, hive_layout Layout, class Allocator = std::allocator<T>>
+using hive = std::conditional_t<Layout == hive_layout::bitmap,
+                                detail::hive_bitmap<T, Allocator>,
+                                detail::hive_skipfield<T, Allocator>>;
+
+// As std::pmr::hive: hive with a polymorphic allocator, so the memory resource
+// is chosen at run time.
+namespace pmr {
+template <class T, hive_layout Layout>
+using hive = mmj::containers::hive<T, Layout, std::pmr::polymorphic_allocator<T>>;
+}  // namespace pmr
+
+}  // namespace mmj::containers
+
+#endif  // MMJ_HIVE_HPP

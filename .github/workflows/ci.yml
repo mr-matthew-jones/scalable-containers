@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Builds and runs every test on the oldest and newest supported compilers, at C++20 and C++23.
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    name: ${{ matrix.cxx }} C++${{ matrix.std }} ${{ matrix.build }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # oldest supported (GCC 11, Clang 16) and newest available, C++20 and C++23
+          - { cxx: g++-11,     pkg: g++-11,   std: 20, build: Release }
+          - { cxx: g++-14,     pkg: g++-14,   std: 20, build: Release }
+          - { cxx: g++-14,     pkg: g++-14,   std: 23, build: Release }
+          - { cxx: clang++-16, pkg: clang-16, std: 20, build: Release }
+          - { cxx: clang++-18, pkg: clang-18, std: 23, build: Release }
+          # sanitizers (the asan preset's settings), GCC and Clang
+          - { cxx: g++-14,     pkg: g++-14,   std: 20, build: Debug, sanitize: "address,undefined" }
+          - { cxx: clang++-18, pkg: clang-18, std: 23, build: Debug, sanitize: "address,undefined" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compiler and oneTBB
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.pkg }} libtbb-dev ninja-build
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DCMAKE_CXX_STANDARD=${{ matrix.std }}
+          -DCMAKE_BUILD_TYPE=${{ matrix.build }}
+          -DMMJ_SANITIZE=${{ matrix.sanitize }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -j 4
+
+  windows:
+    name: MSVC C++${{ matrix.std }} ${{ matrix.build }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        std: [20, 23]          # 23 maps to /std:c++latest on MSVC
+        build: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_CXX_STANDARD=${{ matrix.std }}
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build }} --parallel
+      - name: Test
+        run: ctest --test-dir build -C ${{ matrix.build }} --output-on-failure -j 4
+
+  windows-clang-cl:
+    name: clang-cl C++20 Release
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -T ClangCL -DCMAKE_CXX_STANDARD=20
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure -j 4

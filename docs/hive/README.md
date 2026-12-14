@@ -1,0 +1,123 @@
+# hive
+
+Implementations of C++26 `std::hive` in namespace `mmj::containers`.
+
+**Requirements:** C++20 (GCC 11+, Clang 16+, Visual Studio 2022); works with any recent libc++.
+Under C++23 `from_range` is `std::from_range`, under C++20 an equivalent type of our own, so don't
+mix C++20 and C++23 translation units in one program. oneTBB only for `hive_parallel.hpp`.
+
+| Header | What it is |
+|---|---|
+| `include/hive/hive.hpp` | The main header: `hive<T, hive_layout, Allocator>` and `pmr::hive<T, Layout>`. There is no default layout, so the choice is always written down. |
+| `hive_bitmap.hpp` and `hive_bitmap/` (same folder) | `hive<T, hive_layout::bitmap>`: live and free bitmaps per block. Fastest refill, smallest memory. The default choice. |
+| `hive_skipfield.hpp` and `hive_skipfield/` | `hive<T, hive_layout::skipfield>`: jump-counting skipfield. Fastest dense iteration. |
+| `hive_simple.hpp` | `hive_simple<T>`: a simple, readable reference, and the baseline for tests and benchmarks. |
+| `hive_common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
+| `hive_link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |
+
+Everything is C++26 `std::hive` except what the headers mark `// EXTENSION` (the `hive_layout`
+parameter, `blocks()`, `for_each(h, f)`, `parallel_for_each(h, f)` in `hive_parallel.hpp`, and the
+marker-spacing tuning, fancy-pointer support and `hive_relocation_granularity`) or `// STRONGER` (O(1) `get_iterator()`). The reference page lists them in
+one table. `for_each`, `parallel_for_each` and `erase_if` require that `f` or `pred` does not
+insert into or erase from the hive; debug builds check this (`tests/hive/contract_check.cpp`).
+
+Both scalable hives turn an element pointer back into an iterator in constant time
+(`get_iterator`), using a marker every M bytes that leads from any element address to its block.
+
+Headers are in `include/hive/`; include them as `"hive/hive.hpp"`. Documentation, beside this README
+in `docs/hive/`: `hive_reference.html` (reference, choosing a hive, comparison), and the design
+notes `hive_variants_and_features.md` and `storage_layout_skipfield_hive.md`. Tests are in
+`tests/hive/`, examples in `examples/hive/`, benchmarks in `benchmarks/hive/`.
+
+Tutorials, each a complete, commented program that checks its own answer (and runs as a test):
+
+- [`examples/hive/delaunay.cpp`](../../examples/hive/delaunay.cpp): Delaunay triangulation by
+  Bowyer–Watson. Triangles hold pointers to their neighbours, the cavity around each new point
+  is erased through those pointers (`get_iterator`), and new triangles refill the slots.
+- [`examples/hive/entities.cpp`](../../examples/hive/entities.cpp): a tiny game world. Rocks
+  and missiles spawn and die every frame, missiles point at their rocks, and the pointer to the
+  ship stays valid all game.
+
+## Fancy-pointer allocators (EXTENSION)
+
+All three hives accept allocators whose `pointer` is a class type, such as
+`boost::interprocess` allocators with `offset_ptr`. A hive can then live in shared memory or a
+memory-mapped file and be used by processes that map it at different addresses, or be written to
+a file as one block of bytes and loaded somewhere else.
+
+- **Links.** Everything the hive keeps in memory that points somewhere is position-independent:
+  list links (container heads, block `prev`/`next`, the free and reserved lists) use the
+  allocator's pointer type; links inside a block (its slots, bitmaps, skipfield) are self-relative
+  offsets with no null check; the header pointers written into block memory (bitmap markers, the
+  skipfield's root and phantom slot) are self-relative too. The skipfield's markers already were.
+  `include/hive/hive_link.hpp` holds the types (`stored_ptr`, `self_relative`, `hive_storage`).
+- **Raw allocators are untouched.** With `std::allocator` or `std::pmr` every one of these types is
+  the plain pointer it was, and the generated code is identical, function by function, for every
+  test program and the benchmark (`tools/hive/codegen_tree_diff.sh`, or `make codegen OLD=...`).
+- **Relocation granularity.** The scalable hives find a block by rounding an address down to the
+  marker spacing M, which survives a move only if the distance is a multiple of M. So with a fancy
+  allocator M is capped at `hive_relocation_granularity<Allocator>`, 4096 by default (page-aligned
+  mappings always move by whole pages). Elements over half of it are rejected at compile time;
+  specialise the trait for a larger power of two (for example 65536 for Windows views) to allow
+  them, or 0 if the memory never moves.
+- **Iterators stay raw** and belong to one process. Keep element pointers and call
+  `get_iterator()`, which is constant time.
+- **Not supported:** pointers carrying more than an address (CHERI capabilities, segment-plus-offset
+  pointers), because markers treat addresses as integers. Elements must themselves be valid after
+  a move: trivially copyable data, or types that use offset pointers too.
+- **Cost** (`benchmarks/hive/bench_fancy.cpp`, the same arena with raw and with offset pointers):
+  the bitmap hive is within run-to-run noise on every measure (refill about 3 ns either way). The
+  skipfield hive's erase is slower, 31 against 42 ns (median of 15 interleaved runs): its erase
+  merges runs, updates the block's free list and reads the header, each through a stored link.
+  Part of that gap stays even when every link is a raw pointer and the erase machine code is
+  identical, so it is code and data placement, not pointers; the pointer share is about 10-20%.
+  Iteration, insert and refill are within noise; `hive_simple` iterates about 10% slower. These
+  were measured on a shared 4-vCPU cloud VM, where single runs vary by 10-30%.
+
+## Build and test
+
+The top-level CMake build runs every test (see `../../README.md`). `tests/hive/Makefile` is for
+quick runs with GCC, `-std=c++20`, ASan and UBSan, from that folder:
+
+```
+make test        # hive_simple, skipfield in 3 layout modes (each with order_check), bitmap,
+                 # allocator_check, cached_iterator_check, then make fancy
+make fancy       # fancy-pointer allocators: in place, relocated, saved and loaded, too-large rejection
+make codegen OLD=<tree>   # machine code with std::allocator, function by function, against another tree
+make stress      # white-box stress test of the bitmap hive, about a minute
+make bench       # benchmark -> benchmarks/hive/results.csv (the docs are not updated;
+                 # for that, run tools/bench/run_benchmarks.py: see benchmarks/README.md)
+make bench-plf   # adds plf::hive (downloads the pinned version first if needed)
+make test-plf    # runs test_hive against plf::hive, reporting every failure
+```
+
+plf::hive is third-party (zlib) and not committed: `make bench-plf` and `make test-plf` download
+the pinned version into `third_party/plf_hive/` first (`make fetch-plf`), or set `PLF` to a
+local copy. In CMake, configure with `-DMMJ_PLF_COMPARISON=ON`. See
+`third_party/plf_hive/README.md`.
+
+`tests/hive/test_hive.cpp` tests `hive_simple` by default; `-DHIVE_SKIPFIELD`, `-DHIVE_BITMAP` (optionally
+with `-DHIVE_CAPPED`) or `-DHIVE_PLF` select another. For the skipfield hive,
+`MMJ_HIVE_SKIPFIELD_FORCE=1` or `2` forces the lower or upper block layout, and
+`MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT` makes block numbers wrap early.
+
+`make stress` reads private state: it copies the bitmap headers to `/tmp/hive_open_headers` and
+uses sed to turn `private:` into `public:`. If you rename classes or members, update those sed lines.
+
+To check that a refactor leaves the generated code unchanged, use `tools/codegen_diff.sh` with the
+old header taken from git.
+
+## Ideas, not started
+
+- **O(log B) get_iterator without markers**, for platforms where markers cannot work, such as CHERI
+  capability hardware, which does not allow treating addresses as integers. Keep a vector of the
+  blocks' address ranges sorted by address and binary-search it. The table changes only when
+  blocks are allocated, freed or spliced, so concurrent const calls stay data-race free. An early
+  prototype worked; markers replaced it.
+- Skipfield refill that takes slots from the end of a run (refill is the skipfield hive's weak spot:
+  about [](#m:hive.ops.insert_into_erased_slots.8B.skipfield)10 ns[](#/m), against about [](#m:hive.ops.insert_into_erased_slots.8B.bitmap)4.2 ns[](#/m) for the bitmap hive; a free bitmap did not help).
+- A three-level summary to lift the bitmap hive's 4096-slot block cap.
+- Smaller marker spacing for small types; smaller `char` slots, with markers spanning several dead slots.
+- A speed or compact policy.
+- A shared private base for the forwarding members the two `detail` hives repeat.
+- ~~A compile-fail test for fancy-pointer allocators.~~ Done: `fancy_pointer_too_large.cpp`.

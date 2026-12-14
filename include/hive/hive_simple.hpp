@@ -1,0 +1,1197 @@
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// Copyright (c) 2026 Matthew Jones
+// hive_simple.hpp — hive_simple: C++26 std::hive, the simple reference
+// implementation and the baseline for tests and benchmarks
+// (namespace mmj::containers). Companion to hive.hpp, which is tuned for speed.
+//
+// hive_simple is a short, readable implementation of C++26 std::hive: the same
+// stable addresses and constant-time insert, erase and iteration as hive, with
+// get_iterator() searching the blocks, as the standard allows. Use it to learn
+// how a hive works, for many small hives, where it uses the least memory, or as
+// the baseline that hive is tested and measured against.
+//
+// What a hive is
+//
+//   An unordered container for objects that must stay where they are, such as
+//   entities in a game or nodes owned by a pool:
+//
+//   * Stable addresses: inserting or erasing never moves other elements, so
+//     pointers, references and iterators to them stay valid.
+//   * O(1) insert and erase; erased slots are reused by later inserts.
+//   * Iteration visits only live elements, skipping erased ones in O(1) per
+//     step.
+//
+// Which one to use
+//
+//   hive_simple.hpp   hive_simple<T>, the reference. Short and straightforward:
+//                     each iterator is a block pointer and an index, block
+//                     headers sit in their own allocations, and
+//                     get_iterator(p) searches the blocks one by one. Read this
+//                     one to learn how a hive works, or use it when simplicity
+//                     matters most.
+//
+//   hive.hpp          hive<T, Layout>, same interface: get_iterator(p) is
+//                     constant time at any size, stronger than C++26, which
+//                     allows linear time. hive_layout::bitmap indexes slots
+//                     with bitmaps; hive_layout::skipfield with a skipfield,
+//                     for the fastest dense iteration. See that header for how
+//                     they compare.
+//
+// All three implement the full C++26 std::hive interface and pass the same tests.
+//
+// Synopsis (namespace mmj::containers)
+//
+//   struct hive_limits { std::size_t min, max; };  // block capacity limits
+//
+//   template <class T, class Allocator = std::allocator<T>>
+//   class hive_simple {
+//   public:
+//       // types: value_type, allocator_type, size_type, difference_type,
+//       //        reference, const_reference, pointer, const_pointer,
+//       //        iterator, const_iterator (bidirectional),
+//       //        reverse_iterator, const_reverse_iterator
+//
+//       // construct, copy, move, destroy
+//       hive_simple();  explicit hive_simple(const Allocator&);
+//       explicit hive_simple(hive_limits, const Allocator& = Allocator());
+//       explicit hive_simple(size_type n, [hive_limits,] const Allocator& = Allocator());
+//       hive_simple(size_type n, const T& value, [hive_limits,] const Allocator& = Allocator());
+//       hive_simple(InputIt first, InputIt last, [hive_limits,] const Allocator& = Allocator());
+//       hive_simple(from_range_t, R&& range, [hive_limits,] const Allocator& = Allocator());
+//       hive_simple(initializer_list<T>, [hive_limits,] const Allocator& = Allocator());
+//       hive_simple(const hive_simple&);  hive_simple(hive_simple&&) noexcept;  (and allocator-extended forms)
+//       ~hive_simple();
+//       hive_simple& operator=(const hive_simple&);  hive_simple& operator=(hive_simple&&);
+//       hive_simple& operator=(initializer_list<T>);
+//       void assign(InputIt first, InputIt last);  void assign_range(R&& range);
+//       void assign(size_type n, const T& value);  void assign(initializer_list<T>);
+//       allocator_type get_allocator() const noexcept;
+//
+//       // iterators
+//       begin, end, cbegin, cend, rbegin, rend, crbegin, crend
+//       block_range blocks() noexcept;  block_range blocks() const noexcept;  // EXTENSION
+//
+//       // size and capacity
+//       bool empty() const noexcept;  size_type size() const noexcept;
+//       size_type max_size() const noexcept;  size_type capacity() const noexcept;
+//       void reserve(size_type n);
+//       void shrink_to_fit();
+//       void trim_capacity() noexcept;  void trim_capacity(size_type n) noexcept;
+//       hive_limits block_capacity_limits() const noexcept;
+//       static constexpr hive_limits block_capacity_default_limits() noexcept;
+//       static constexpr bool is_within_hard_limits(hive_limits) noexcept;
+//       static constexpr hive_limits block_capacity_hard_limits() noexcept;
+//       void reshape(hive_limits);
+//
+//       // modifiers
+//       iterator emplace(Args&&...);  iterator emplace_hint(const_iterator, Args&&...);
+//       iterator insert(const T&);  iterator insert(T&&);  (and hinted forms)
+//       void insert(initializer_list<T>);  void insert_range(R&& range);
+//       void insert(InputIt first, InputIt last);  void insert(size_type n, const T&);
+//       iterator erase(const_iterator);  iterator erase(const_iterator, const_iterator);
+//       void swap(hive&);  void clear() noexcept;
+//
+//       // operations
+//       void splice(hive&);  void splice(hive&&);
+//       size_type unique(BinaryPredicate = equal_to<T>());
+//       void sort(Compare = less<T>());
+//       iterator get_iterator(const_pointer) noexcept;  // linear in blocks
+//       const_iterator get_iterator(const_pointer) const noexcept;
+//   };
+//
+//   // free functions
+//   void swap(hive&, hive&);
+//   size_type erase(hive&, const U& value);  size_type erase_if(hive&, Pred);
+//   F for_each(hive&, F f);                                  // EXTENSION
+//   void parallel_for_each(hive&, F&& f);  // EXTENSION, in "hive_parallel.hpp" (oneTBB)
+//
+//   // iterator functions, found by ADL when called unqualified;
+//   // they skip whole blocks at once
+//   void advance(iterator&, n);  next(iterator, n);  prev(iterator, n);
+//   difference_type distance(iterator first, iterator last);
+//
+// How it works
+//
+//   A hive is a doubly linked list of *groups* (blocks). Each group owns
+//     slots[capacity]    element storage
+//     skip[capacity + 1] jump-counting skipfield (0 = live element)
+//   Elements are appended at index `last` of the tail group, so a group's
+//   used region is [0, last). Erased slots inside that region form runs;
+//   the first and last skip entry of a run hold the run length, which lets
+//   ++ and -- jump over the whole run in O(1).
+//
+//   Every run is also a node of its group's free list. The node (prev/next
+//   run-start indices) lives inside the run's first slot, so it costs no
+//   extra memory. Groups with a non-empty free list are linked into the
+//   hive's `erased_` list, which is where insertion looks first.
+//
+//   Groups that become empty move to a `reserved_` list and are reused before
+//   any new allocation (this is what reserve() fills, and trim_capacity() frees).
+//
+// Invariants
+//   * every active group has size > 0 and skip[last] == 0
+//   * every active group except the tail has last == capacity
+//   * group numbers increase along the active list (iterator ordering)
+//
+#ifndef MMJ_HIVE_SIMPLE_HPP
+#define MMJ_HIVE_SIMPLE_HPP
+
+#include <cassert>
+#include <algorithm>
+#include <compare>
+#include <concepts>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <initializer_list>
+#include <iterator>
+#include <limits>
+#include <memory>
+#include <new>
+#include <numeric>
+#include <ranges>
+#include <stdexcept>
+#include <type_traits>
+#include <utility>
+#include <vector>
+#include <version>
+
+#include "hive_common.hpp"
+
+namespace mmj::containers {
+
+template <class T, class Allocator = std::allocator<T>>
+class hive_simple {
+    // ==========================================================================
+    // Part 1: one block
+    //
+    // What a block looks like: its slots and their skip counters, its header
+    // (struct group), and the helpers that work on one block alone. The
+    // scalable hives keep the same material in their block.hpp.
+    // ==========================================================================
+
+    // ------------------------------------------------------------------ storage
+    using skip_t = std::uint16_t;
+    static constexpr skip_t none = std::numeric_limits<skip_t>::max();
+
+    struct free_node {
+        skip_t prev, next;  // neighbouring run starts in this group's free list
+    };
+
+    struct alignas(std::max(alignof(T), alignof(free_node))) slot {
+        std::byte bytes[std::max(sizeof(T), sizeof(free_node))];
+    };
+
+    // Links stored in memory: raw pointers for ordinary allocators, the
+    // allocator's own pointer type for fancy ones (hive_link.hpp).
+    using storage = detail::storage_for<Allocator>;
+    struct group;
+    template <class U>
+    using stored = typename storage::template link<U>;
+    template <class U>
+    using block_link = typename storage::template block_link<U>;
+    using group_link = stored<group>;
+
+    struct group {
+        stored<slot> slots = nullptr;
+        block_link<skip_t> skip = nullptr;
+        group_link prev = nullptr;  // active list (reserved list uses next only)
+        group_link next = nullptr;
+        group_link prev_erased = nullptr;  // list of groups with reusable slots
+        group_link next_erased = nullptr;
+        std::size_t number = 0;  // increasing along the active list
+        skip_t capacity = 0;
+        skip_t last = 0;  // one past the highest slot ever used
+        skip_t size = 0;
+        skip_t free_head = none;
+
+        bool dense() const noexcept { return size == last; }
+    };
+
+    // Slots needed for cap elements plus the skipfield (cap + 1 counters).
+    static std::size_t slot_count(std::size_t cap) noexcept {
+        return cap + ((cap + 1) * sizeof(skip_t) + sizeof(slot) - 1) / sizeof(slot);
+    }
+
+    // The element in slot i (which must be live).
+    static T* element(group* g, std::size_t i) noexcept {
+        return std::launder(reinterpret_cast<T*>(g->slots + i));
+    }
+
+    // ------------------------------------------ the block's free list of runs
+    // Each block's erased runs form a doubly linked list, keyed by each run's
+    // first slot, with the links (free_node) stored in that slot.
+    static free_node& node(group* g, std::size_t i) noexcept {
+        return *std::launder(reinterpret_cast<free_node*>(g->slots + i));
+    }
+    static void put_node(group* g, std::size_t i, free_node n) noexcept {
+        ::new (static_cast<void*>(g->slots + i)) free_node(n);
+    }
+    // Rewire n's neighbours: its predecessor's `next` := a, its successor's `prev` := b.
+    static void relink(group* g, free_node n, skip_t a, skip_t b) noexcept {
+        // The link that points at this node is the list head (if the node is
+        // first) or its predecessor's `next`.
+        skip_t& into = n.prev == none ? g->free_head : node(g, n.prev).next;
+        into = a;
+        if (n.next != none) {
+            node(g, n.next).prev = b;
+        }
+    }
+    // Run n now starts at index `start` instead.
+    static void move_run(group* g, free_node n, std::size_t start) noexcept {
+        put_node(g, start, n);
+        relink(g, n, skip_t(start), skip_t(start));
+    }
+
+    // The allocator, rebound for block headers and block storage. (Declared
+    // here because the iterator takes its difference_type from it.)
+    using alloc_traits = std::allocator_traits<Allocator>;
+    using group_alloc = typename alloc_traits::template rebind_alloc<group>;
+    using slot_alloc = typename alloc_traits::template rebind_alloc<slot>;
+    using group_traits = std::allocator_traits<group_alloc>;
+    using slot_traits = std::allocator_traits<slot_alloc>;
+
+    // ==========================================================================
+    // Part 2: the iterator
+    //
+    // A block pointer and an index. ++ and -- hop over erased runs using the
+    // skip counters; the scalable hives' iterator.hpp holds the counterpart.
+    // ==========================================================================
+
+    // ----------------------------------------------------------------- iterator
+    template <bool Const>
+    class basic_iterator {
+        friend hive_simple;
+        friend class basic_iterator<!Const>;
+
+        group* g_ = nullptr;
+        std::size_t i_ = 0;
+
+        basic_iterator(group* g, std::size_t i) noexcept : g_(g), i_(i) {}
+
+        void enter(group* g) noexcept {
+            g_ = g;
+            i_ = g->skip[0];
+        }
+
+        // Number of elements in [from, to) within one group.
+        static std::size_t count(const group* g, std::size_t from, std::size_t to) noexcept {
+            if (g->dense()) {
+                return to - from;
+            }
+            std::size_t n = 0;
+            for (; from != to; ++n) {
+                from += 1 + g->skip[from + 1];
+            }
+            return n;
+        }
+
+        // Linear in the number of groups crossed, plus at most one group's capacity.
+        void step_forward(std::size_t n) noexcept {
+            while (n != 0) {
+                if (g_->dense()) {
+                    std::size_t room = g_->last - i_;
+                    if (n < room || !g_->next) {
+                        i_ += n;
+                        return;
+                    }
+                    n -= room;
+                    enter(g_->next);
+                } else if (i_ == g_->skip[0] && g_->next && n >= g_->size) {
+                    n -= g_->size;
+                    enter(g_->next);
+                } else {
+                    ++*this;
+                    --n;
+                }
+            }
+        }
+
+        void step_back(std::size_t n) noexcept {
+            while (n != 0) {
+                if (g_->dense() && i_ != 0) {
+                    std::size_t k = std::min(n, i_);
+                    i_ -= k;
+                    n -= k;
+                } else if (i_ == g_->skip[0] && g_->prev && n >= g_->prev->size) {
+                    n -= g_->prev->size;
+                    enter(g_->prev);
+                } else {
+                    --*this;
+                    --n;
+                }
+            }
+        }
+
+    public:
+        using iterator_category = std::bidirectional_iterator_tag;
+        using iterator_concept = std::bidirectional_iterator_tag;
+        using value_type = T;
+        using difference_type = typename alloc_traits::difference_type;
+        using pointer = std::conditional_t<Const, const T*, T*>;
+        using reference = std::conditional_t<Const, const T&, T&>;
+
+        basic_iterator() noexcept = default;
+
+        template <bool C>
+            requires(Const && !C)
+        basic_iterator(const basic_iterator<C>& o) noexcept : g_(o.g_), i_(o.i_) {}
+
+        reference operator*() const noexcept { return *operator->(); }
+        pointer operator->() const noexcept {
+            return std::launder(reinterpret_cast<T*>(g_->slots + i_));
+        }
+
+        basic_iterator& operator++() noexcept {
+            i_ += 1 + g_->skip[i_ + 1];
+            if (i_ == g_->last && g_->next) {
+                enter(g_->next);
+            }
+            return *this;
+        }
+
+        basic_iterator& operator--() noexcept {
+            if (i_ != 0) {
+                std::size_t run = g_->skip[i_ - 1];  // erased run ending just before us
+                if (i_ > run) {
+                    i_ -= run + 1;
+                    return *this;
+                }
+            }
+            g_ = g_->prev;
+            i_ = g_->last - 1;
+            i_ -= g_->skip[i_];
+            return *this;
+        }
+
+        basic_iterator operator++(int) noexcept {
+            auto t = *this;
+            ++*this;
+            return t;
+        }
+        basic_iterator operator--(int) noexcept {
+            auto t = *this;
+            --*this;
+            return t;
+        }
+
+        friend bool operator==(const basic_iterator& a, const basic_iterator& b) noexcept {
+            return a.g_ == b.g_ && a.i_ == b.i_;
+        }
+        friend std::strong_ordering operator<=>(const basic_iterator& a,
+                                                const basic_iterator& b) noexcept {
+            if (a.g_ == b.g_) {
+                return a.i_ <=> b.i_;
+            }
+            return a.g_->number <=> b.g_->number;
+        }
+
+        // Fast advance/next/prev/distance, found by ADL (`using std::next; next(it, n);`).
+        template <std::integral D>
+        friend void advance(basic_iterator& it, D n) noexcept {
+            if (n > 0) {
+                it.step_forward(static_cast<std::size_t>(n));
+            } else if (n < 0) {
+                it.step_back(static_cast<std::size_t>(-static_cast<difference_type>(n)));
+            }
+        }
+        friend basic_iterator next(basic_iterator it, difference_type n = 1) noexcept {
+            advance(it, n);
+            return it;
+        }
+        friend basic_iterator prev(basic_iterator it, difference_type n = 1) noexcept {
+            advance(it, -n);
+            return it;
+        }
+        friend difference_type distance(const basic_iterator& first,
+                                        const basic_iterator& last) noexcept {
+            if (first == last) {
+                return 0;
+            }
+            if (last < first) {
+                return -distance(last, first);
+            }
+            if (first.g_ == last.g_) {
+                return difference_type(count(first.g_, first.i_, last.i_));
+            }
+            std::size_t n = count(first.g_, first.i_, first.g_->last);
+            for (group* g = first.g_->next; g != last.g_; g = g->next) {
+                n += g->size;
+            }
+            return difference_type(n + count(last.g_, last.g_->skip[0], last.i_));
+        }
+    };
+
+    // ==========================================================================
+    // Part 3: the container
+    //
+    // The public interface, then the private machinery that involves the whole
+    // hive: the lists of blocks, insert and erase, and allocation. The scalable
+    // hives keep this in their container.hpp.
+    // ==========================================================================
+
+public:
+    using value_type = T;
+    using allocator_type = Allocator;
+    using pointer = typename alloc_traits::pointer;
+    using const_pointer = typename alloc_traits::const_pointer;
+    using reference = T&;
+    using const_reference = const T&;
+    using size_type = typename alloc_traits::size_type;
+    using difference_type = typename alloc_traits::difference_type;
+    using iterator = basic_iterator<false>;
+    using const_iterator = basic_iterator<true>;
+    using reverse_iterator = std::reverse_iterator<iterator>;
+    using const_reverse_iterator = std::reverse_iterator<const_iterator>;
+
+    static constexpr hive_limits block_capacity_hard_limits() noexcept {
+        return {1, std::numeric_limits<skip_t>::max()};
+    }
+    // True if lim is valid here: within the hard limits, with min <= max (as in std::hive).
+    static constexpr bool is_within_hard_limits(hive_limits lim) noexcept {
+        constexpr hive_limits hl = block_capacity_hard_limits();
+        return hl.min <= lim.min && lim.min <= lim.max && lim.max <= hl.max;
+    }
+
+    // The limits used when none are given: blocks grow from 8 slots to about 1 MiB, at most 8,192 slots.
+    static constexpr hive_limits block_capacity_default_limits() noexcept {
+        constexpr std::size_t fit = (std::size_t(1) << 20) / sizeof(slot);  // ~1 MiB blocks
+        return {8, std::clamp<std::size_t>(fit, 8, 8192)};
+    }
+
+private:
+    group_link head_ = nullptr;
+    group_link tail_ = nullptr;
+    group_link erased_ = nullptr;    // groups with a non-empty free list
+    group_link reserved_ = nullptr;  // empty groups kept for reuse
+    size_type size_ = 0;
+    size_type blocks_ = 0;  // active blocks, for blocks().size()
+    size_type capacity_ = 0;
+    hive_limits limits_ = block_capacity_default_limits();
+    MMJ_NO_UNIQUE_ADDRESS Allocator alloc_;
+
+public:
+    // ------------------------------------------------------ construct / destroy
+    constexpr hive_simple() noexcept(noexcept(Allocator())) : hive_simple(Allocator()) {}
+    constexpr explicit hive_simple(const Allocator& a) noexcept : alloc_(a) {}
+    constexpr explicit hive_simple(hive_limits l) : hive_simple(l, Allocator()) {}
+    constexpr hive_simple(hive_limits l, const Allocator& a) : limits_(checked(l)), alloc_(a) {}
+
+    explicit hive_simple(size_type n, const Allocator& a = Allocator()) : hive_simple(n, block_capacity_default_limits(), a) {}
+    hive_simple(size_type n, hive_limits l, const Allocator& a = Allocator()) : hive_simple(l, a) {
+        reserve(n);
+        while (n--) {
+            emplace();
+        }
+    }
+    hive_simple(size_type n, const T& v, const Allocator& a = Allocator())
+        : hive_simple(n, v, block_capacity_default_limits(), a) {}
+    hive_simple(size_type n, const T& v, hive_limits l, const Allocator& a = Allocator()) : hive_simple(l, a) {
+        insert(n, v);
+    }
+
+    template <std::input_iterator It>
+    hive_simple(It first, It last, const Allocator& a = Allocator())
+        : hive_simple(first, last, block_capacity_default_limits(), a) {}
+    template <std::input_iterator It>
+    hive_simple(It first, It last, hive_limits l, const Allocator& a = Allocator()) : hive_simple(l, a) {
+        insert(first, last);
+    }
+
+    template <detail::compatible_range<T> R>
+    hive_simple(from_range_t, R&& rg, const Allocator& a = Allocator())
+        : hive_simple(from_range, std::forward<R>(rg), block_capacity_default_limits(), a) {}
+    template <detail::compatible_range<T> R>
+    hive_simple(from_range_t, R&& rg, hive_limits l, const Allocator& a = Allocator()) : hive_simple(l, a) {
+        insert_range(std::forward<R>(rg));
+    }
+
+    hive_simple(std::initializer_list<T> il, const Allocator& a = Allocator())
+        : hive_simple(il, block_capacity_default_limits(), a) {}
+    hive_simple(std::initializer_list<T> il, hive_limits l, const Allocator& a = Allocator())
+        : hive_simple(l, a) {
+        insert_range(il);
+    }
+
+    hive_simple(const hive_simple& o) : hive_simple(o, alloc_traits::select_on_container_copy_construction(o.alloc_)) {}
+    hive_simple(const hive_simple& o, const std::type_identity_t<Allocator>& a) : hive_simple(o.limits_, a) {
+        insert_range(o);
+    }
+    hive_simple(hive_simple&& o) noexcept : limits_(o.limits_), alloc_(std::move(o.alloc_)) { steal(o); }
+    hive_simple(hive_simple&& o, const std::type_identity_t<Allocator>& a) : hive_simple(o.limits_, a) {
+        if (alloc_ == o.alloc_) {
+            steal(o);
+        } else {
+            insert(std::make_move_iterator(o.begin()), std::make_move_iterator(o.end()));
+        }
+    }
+
+    ~hive_simple() { release(); }
+
+    hive_simple& operator=(const hive_simple& o) {
+        if (this == &o) {
+            return *this;
+        }
+        if constexpr (alloc_traits::propagate_on_container_copy_assignment::value) {
+            if (alloc_ != o.alloc_) {
+                release();
+            }
+            alloc_ = o.alloc_;
+        }
+        clear();   // the limits stay this hive's own, as in std::hive
+        insert_range(o);
+        return *this;
+    }
+
+    hive_simple& operator=(hive_simple&& o) noexcept(
+        alloc_traits::propagate_on_container_move_assignment::value ||
+        alloc_traits::is_always_equal::value) {
+        if (this == &o) {
+            return *this;
+        }
+        constexpr bool pocma = alloc_traits::propagate_on_container_move_assignment::value;
+        if (pocma || alloc_ == o.alloc_) {
+            release();
+            if constexpr (pocma) {
+                alloc_ = std::move(o.alloc_);
+            }
+            steal(o);
+        } else {
+            clear();   // the limits stay this hive's own, as in std::hive
+            insert(std::make_move_iterator(o.begin()), std::make_move_iterator(o.end()));
+            o.clear();   // std::hive: the source is empty afterwards
+        }
+        return *this;
+    }
+
+    hive_simple& operator=(std::initializer_list<T> il) {
+        assign(il);
+        return *this;
+    }
+
+    template <std::input_iterator It>
+    void assign(It first, It last) {
+        clear();
+        insert(first, last);
+    }
+    template <detail::compatible_range<T> R>
+    void assign_range(R&& rg) {
+        clear();
+        insert_range(std::forward<R>(rg));
+    }
+    void assign(size_type n, const T& v) {
+        clear();
+        insert(n, v);
+    }
+    void assign(std::initializer_list<T> il) {
+        clear();
+        insert_range(il);
+    }
+
+    allocator_type get_allocator() const noexcept { return alloc_; }
+
+    // --------------------------------------------------------------- iterators
+    iterator begin() noexcept { return first<false>(); }
+    const_iterator begin() const noexcept { return first<true>(); }
+    iterator end() noexcept { return past_end<false>(); }
+    const_iterator end() const noexcept { return past_end<true>(); }
+
+    // Extension, not in std::hive: the active blocks, in iteration order, as hive_block views (a
+    // pair of iterators and a size). for (auto b : h.blocks()) for (auto& x : b) ... visits what
+    // begin()..end() visits. b.size() is O(1). See hive_common.hpp.
+    detail::hive_block_range<hive_simple, false> blocks() noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_simple, false>(this);
+    }
+    detail::hive_block_range<hive_simple, true> blocks() const noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_simple, true>(this);
+    }
+    reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }
+    const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator(end()); }
+    reverse_iterator rend() noexcept { return reverse_iterator(begin()); }
+    const_reverse_iterator rend() const noexcept { return const_reverse_iterator(begin()); }
+    const_iterator cbegin() const noexcept { return begin(); }
+    const_iterator cend() const noexcept { return end(); }
+    const_reverse_iterator crbegin() const noexcept { return rbegin(); }
+    const_reverse_iterator crend() const noexcept { return rend(); }
+
+    // ---------------------------------------------------------------- capacity
+    bool empty() const noexcept { return size_ == 0; }
+    size_type size() const noexcept { return size_; }
+    size_type max_size() const noexcept {
+        return std::min<size_type>(slot_traits::max_size(slot_alloc(alloc_)),
+                                   std::numeric_limits<difference_type>::max());
+    }
+    size_type capacity() const noexcept { return capacity_; }
+
+    void reserve(size_type n) {
+        if (n <= capacity_) {
+            return;
+        }
+        if (n > max_size()) {
+            throw std::length_error("hive_simple::reserve: n > max_size()");
+        }
+        while (capacity_ < n) {
+            group* g =
+                allocate_group(std::clamp<size_type>(n - capacity_, limits_.min, limits_.max));
+            push_reserved(g);
+        }
+    }
+
+    void shrink_to_fit() {
+        trim_capacity();
+        // Capacity a compacted copy would have: full blocks plus one remainder block.
+        size_type rem = size_ % limits_.max;
+        size_type target = size_ - rem + (rem ? std::max<size_type>(rem, limits_.min) : 0);
+        if (target < capacity_) {
+            rebuild(limits_);
+        }
+    }
+
+    void trim_capacity() noexcept {
+        drop_reserved_if([](const group*) { return true; });
+    }
+    void trim_capacity(size_type n) noexcept {
+        drop_reserved_if([&](const group* g) { return capacity_ - g->capacity >= n; });
+    }
+
+    constexpr hive_limits block_capacity_limits() const noexcept { return limits_; }
+
+    void reshape(hive_limits l) {
+        checked(l);
+        bool fits = true;
+        for (group* g = head_; g; g = g->next) {
+            fits = fits && within(g->capacity, l);
+        }
+        if (fits) {
+            adopt_limits(l);
+        } else {
+            rebuild(l);
+        }
+    }
+
+    // --------------------------------------------------------------- modifiers
+    template <class... Args>
+    iterator emplace(Args&&... args) {
+        if (erased_) {
+            return emplace_into_run(erased_, std::forward<Args>(args)...);
+        }
+
+        group* g = tail_;
+        const bool new_group = !g || g->last == g->capacity;
+        const bool fresh = new_group && !reserved_;
+        if (new_group) {
+            g = fresh ? allocate_group(next_capacity()) : static_cast<group*>(reserved_);
+        }
+        try {
+            construct(g, g->last, std::forward<Args>(args)...);
+        } catch (...) {
+            if (fresh) {
+                deallocate_group(g);
+            }
+            throw;
+        }
+        if (new_group) {
+            if (!fresh) {
+                reserved_ = g->next;
+            }
+            link_back(g);
+        }
+        std::size_t i = g->last++;
+        g->skip[g->last] = 0;
+        ++g->size;
+        ++size_;
+        return {g, i};
+    }
+
+    template <class... Args>
+    iterator emplace_hint(const_iterator, Args&&... args) {
+        return emplace(std::forward<Args>(args)...);
+    }
+
+    iterator insert(const T& v) { return emplace(v); }
+    iterator insert(T&& v) { return emplace(std::move(v)); }
+    iterator insert(const_iterator, const T& v) { return emplace(v); }
+    iterator insert(const_iterator, T&& v) { return emplace(std::move(v)); }
+    void insert(std::initializer_list<T> il) { insert_range(il); }
+
+    template <detail::compatible_range<T> R>
+    void insert_range(R&& rg) {
+        if constexpr (std::ranges::forward_range<R> || std::ranges::sized_range<R>) {
+            reserve(size_ + static_cast<size_type>(std::ranges::distance(rg)));
+        }
+        for (auto&& x : rg) {
+            emplace(std::forward<decltype(x)>(x));
+        }
+    }
+
+    template <std::input_iterator It>
+    void insert(It first, It last) {
+        insert_range(std::ranges::subrange(std::move(first), std::move(last)));
+    }
+
+    void insert(size_type n, const T& v) {
+        reserve(size_ + n);
+        while (n--) {
+            emplace(v);
+        }
+    }
+
+    iterator erase(const_iterator pos) {
+        group* g = pos.g_;
+        const std::size_t i = pos.i_;
+        alloc_traits::destroy(alloc_, element(g, i));
+        --size_;
+        if (--g->size == 0) {  // retire the now-empty group
+            group* next = g->next;
+            if (g->free_head != none) {
+                unlist_erased(g);
+            }
+            unlink(g);
+            push_reserved(g);
+            return next ? iterator(next, next->skip[0]) : end();
+        }
+        iterator next(g, i);
+        ++next;  // skip[i] is still 0 here, so this is the ordinary successor
+        skip_slot(g, i);
+        return next;
+    }
+
+    iterator erase(const_iterator first, const_iterator last) {
+        // `last` stays valid unless it is end(), which may move when the tail group retires.
+        const bool to_end = last == cend();
+        iterator it = mutable_iter(first);
+        while (to_end ? it != end() : it != last) {
+            it = erase(it);
+        }
+        return to_end ? end() : mutable_iter(last);
+    }
+
+    void swap(hive_simple& o) noexcept(alloc_traits::propagate_on_container_swap::value ||
+                                alloc_traits::is_always_equal::value) {
+        using std::swap;
+        if constexpr (alloc_traits::propagate_on_container_swap::value) {
+            swap(alloc_, o.alloc_);
+        }
+        swap(head_, o.head_);
+        swap(blocks_, o.blocks_);
+        swap(tail_, o.tail_);
+        swap(erased_, o.erased_);
+        swap(reserved_, o.reserved_);
+        swap(size_, o.size_);
+        swap(capacity_, o.capacity_);
+        swap(limits_, o.limits_);
+    }
+
+    void clear() noexcept {
+        for (group* g = head_; g;) {
+            group* next = g->next;
+            if constexpr (!std::is_trivially_destructible_v<T>) {
+                for (std::size_t i = g->skip[0]; i < g->last; i += 1 + g->skip[i + 1]) {
+                    alloc_traits::destroy(alloc_, element(g, i));
+                }
+            }
+            push_reserved(g);
+            g = next;
+        }
+        head_ = nullptr;
+        tail_ = nullptr;
+        erased_ = nullptr;
+        size_ = 0;
+        blocks_ = 0;
+    }
+
+    // -------------------------------------------------------------- operations
+    void splice(hive_simple& x) {
+        if (this == &x || !x.head_) {
+            return;
+        }
+        for (group* g = x.head_; g; g = g->next) {
+            if (!within(g->capacity, limits_)) {
+                throw std::length_error("hive_simple::splice: source block capacity outside limits");
+            }
+        }
+
+        if (tail_ && tail_->last < tail_->capacity) {
+            seal_tail();
+        }
+
+        std::size_t number = tail_ ? tail_->number + 1 : 0;
+        size_type moved = 0;
+        for (group* g = x.head_; g; g = g->next) {
+            g->number = number++;
+            moved += g->capacity;
+        }
+        for (group* g = x.erased_; g;) {
+            group* next = g->next_erased;
+            list_erased(g);
+            g = next;
+        }
+
+        group_link& link = tail_ ? tail_->next : head_;
+
+        link = x.head_;
+        x.head_->prev = tail_;
+        tail_ = x.tail_;
+        size_ += x.size_;
+        blocks_ += x.blocks_;
+        capacity_ += moved;
+        x.capacity_ -= moved;
+        x.head_ = nullptr;
+        x.tail_ = nullptr;
+        x.erased_ = nullptr;
+        x.size_ = 0;
+        x.blocks_ = 0;
+    }
+    void splice(hive_simple&& x) { splice(x); }
+
+    template <class BinaryPredicate = std::equal_to<T>>
+    size_type unique(BinaryPredicate pred = BinaryPredicate()) {
+        const size_type before = size_;
+        if (size_ < 2) {
+            return 0;
+        }
+        for (iterator kept = begin(), it = std::next(kept); it != end();) {
+            if (pred(*kept, *it)) {
+                it = erase(it);
+            } else {
+                kept = it++;
+            }
+        }
+        return before - size_;
+    }
+
+    template <class Compare = std::less<T>>
+    void sort(Compare comp = Compare()) {
+        if (size_ < 2) {
+            return;
+        }
+        using ptr_alloc = typename alloc_traits::template rebind_alloc<T*>;
+        using idx_alloc = typename alloc_traits::template rebind_alloc<size_type>;
+
+        // Sort indices rather than elements: a throwing comparison leaves the hive untouched.
+        std::vector<T*, ptr_alloc> at{ptr_alloc(alloc_)};
+        at.reserve(size_);
+        for (T& x : *this) {
+            at.push_back(std::addressof(x));
+        }
+        std::vector<size_type, idx_alloc> from(size_, idx_alloc(alloc_));
+        std::iota(from.begin(), from.end(), size_type(0));
+        std::sort(from.begin(), from.end(),
+                  [&](size_type a, size_type b) { return comp(*at[a], *at[b]); });
+
+        // Apply the permutation in place, cycle by cycle: slot j receives the value at from[j].
+        for (size_type i = 0; i < size_; ++i) {
+            if (from[i] == i) {
+                continue;
+            }
+            T tmp(std::move(*at[i]));
+            size_type j = i;
+            for (size_type k; (k = from[j]) != i; j = k) {
+                *at[j] = std::move(*at[k]);
+                from[j] = j;
+            }
+            *at[j] = std::move(tmp);
+            from[j] = j;
+        }
+    }
+
+    iterator get_iterator(const_pointer p) noexcept { return find<false>(p); }
+    const_iterator get_iterator(const_pointer p) const noexcept { return find<true>(p); }
+
+private:
+    // ------------------------------------------------------------- iterators
+    template <bool C>
+    basic_iterator<C> first() const noexcept {
+        return head_ ? basic_iterator<C>(head_, head_->skip[0]) : basic_iterator<C>();
+    }
+    template <class, bool> friend class detail::hive_block_range;
+    // The first live element of active block g (an active block is never empty).
+    template <bool C>
+    basic_iterator<C> block_begin(group* g) const noexcept {
+        return basic_iterator<C>(g, g->skip[0]);
+    }
+    template <bool C>
+    basic_iterator<C> past_end() const noexcept {
+        return tail_ ? basic_iterator<C>(tail_, tail_->last) : basic_iterator<C>();
+    }
+    static iterator mutable_iter(const_iterator it) noexcept { return {it.g_, it.i_}; }
+
+    template <bool C>
+    basic_iterator<C> find(const_pointer p) const noexcept {
+        const auto* s = reinterpret_cast<const slot*>(std::to_address(p));
+        std::less<const slot*> lt;
+        for (group* g = head_; g; g = g->next) {
+            if (!lt(s, g->slots) && lt(s, g->slots + g->last)) {
+                const std::size_t i = static_cast<std::size_t>(s - g->slots);
+                return g->skip[i] == 0 ? basic_iterator<C>(g, i) : past_end<C>();
+            }
+        }
+        return past_end<C>();
+    }
+
+    // ------------------------------------------------------- limits / sizing
+    static bool within(std::size_t cap, hive_limits l) noexcept {
+        return l.min <= cap && cap <= l.max;
+    }
+    static constexpr hive_limits checked(hive_limits l) {
+        constexpr hive_limits hard = block_capacity_hard_limits();
+        if (l.min > l.max || l.min < hard.min || l.max > hard.max) {
+            throw std::length_error("hive_simple: block capacity limits outside hard limits");
+        }
+        return l;
+    }
+    // Precondition: no active group lies outside `l`.
+    void adopt_limits(hive_limits l) noexcept {
+        limits_ = l;
+        drop_reserved_if([&](const group* g) { return !within(g->capacity, l); });
+    }
+    size_type next_capacity() const noexcept {
+        return std::clamp<size_type>(size_, limits_.min, limits_.max);
+    }
+
+    // Move every element into fresh, compact storage with limits `l`.
+    void rebuild(hive_limits l) {
+        hive_simple tmp(l, alloc_);
+        tmp.reserve(size_);
+        for (T& x : *this) {
+            tmp.emplace(std::move_if_noexcept(x));
+        }
+        swap(tmp);  // same allocator, so only the contents move
+    }
+
+    // ------------------------------------------------------------ elements
+    template <class... Args>
+    void construct(group* g, std::size_t i, Args&&... args) {
+        alloc_traits::construct(alloc_, reinterpret_cast<T*>(g->slots + i),
+                                std::forward<Args>(args)...);
+    }
+
+    // --------------------------------------------- per-group free list of runs
+    // (The node helpers that touch only one block are in part 1, with the block.)
+    void push_run(group* g, std::size_t start) noexcept {
+        put_node(g, start, {none, g->free_head});
+        if (g->free_head == none) {
+            list_erased(g);
+        } else {
+            node(g, g->free_head).prev = skip_t(start);
+        }
+        g->free_head = skip_t(start);
+    }
+    void drop_run(group* g, free_node n) noexcept {
+        relink(g, n, n.next, n.prev);
+        if (g->free_head == none) {
+            unlist_erased(g);
+        }
+    }
+
+    // Mark live slot i as erased, merging with neighbouring runs.
+    void skip_slot(group* g, std::size_t i) noexcept {
+        skip_t* s = g->skip;
+        const std::size_t left = i ? s[i - 1] : 0;  // run ending at i-1
+        const std::size_t right = s[i + 1];         // run starting at i+1
+        const skip_t len = skip_t(left + 1 + right);
+        s[i - left] = s[i + right] = len;
+        if (right) {
+            free_node rn = node(g, i + 1);
+            if (left) {
+                drop_run(g, rn);  // right run absorbed into the left one
+            } else {
+                move_run(g, rn, i);  // right run now starts at i
+            }
+        } else if (!left) {
+            push_run(g, i);
+        }
+    }
+
+    // Construct into the first slot of g's first free run.
+    template <class... Args>
+    iterator emplace_into_run(group* g, Args&&... args) {
+        const std::size_t k = g->free_head;
+        const free_node n = node(g, k);
+        const std::size_t len = g->skip[k];
+        try {
+            construct(g, k, std::forward<Args>(args)...);
+        } catch (...) {
+            put_node(g, k, n);  // a failed constructor may have scribbled over the node
+            throw;
+        }
+        if (len == 1) {
+            drop_run(g, n);
+        } else {
+            move_run(g, n, k + 1);
+            g->skip[k + 1] = g->skip[k + len - 1] = skip_t(len - 1);
+        }
+        g->skip[k] = 0;
+        ++g->size;
+        ++size_;
+        return {g, k};
+    }
+
+    // Turn the tail's unused space into an erased run so it stays reusable after
+    // another group is linked behind it.
+    void seal_tail() noexcept {
+        group* g = tail_;
+        const std::size_t from = g->last;     // first unused slot
+        const std::size_t end = g->capacity;  // one past the last slot
+        const std::size_t left = g->skip[from - 1];
+        g->skip[from - left] = g->skip[end - 1] = skip_t(left + end - from);
+        if (!left) {
+            push_run(g, from);
+        }
+        g->last = g->capacity;
+        g->skip[end] = 0;
+    }
+
+    // ------------------------------------------------------------- group lists
+    void link_back(group* g) noexcept {
+        g->prev = tail_;
+        g->next = nullptr;
+        g->number = tail_ ? tail_->number + 1 : 0;
+        group_link& link = tail_ ? tail_->next : head_;
+        link = g;
+        tail_ = g;
+        ++blocks_;
+    }
+    void unlink(group* g) noexcept {
+        // At either end of the list, the hive's own head_ or tail_ is the link.
+        group_link& from_before = g->prev ? g->prev->next : head_;
+        group_link& from_after = g->next ? g->next->prev : tail_;
+        from_before = g->next;
+        from_after = g->prev;
+        --blocks_;
+    }
+    void list_erased(group* g) noexcept {
+        g->prev_erased = nullptr;
+        g->next_erased = erased_;
+        if (erased_) {
+            erased_->prev_erased = g;
+        }
+        erased_ = g;
+    }
+    void unlist_erased(group* g) noexcept {
+        group_link& link = g->prev_erased ? g->prev_erased->next_erased : erased_;
+        link = g->next_erased;
+        if (g->next_erased) {
+            g->next_erased->prev_erased = g->prev_erased;
+        }
+    }
+    void push_reserved(group* g) noexcept {
+        g->last = 0;
+        g->size = 0;
+        g->skip[0] = 0;
+        g->free_head = none;
+        g->prev = nullptr;
+        g->prev_erased = nullptr;
+        g->next_erased = nullptr;
+        g->next = reserved_;
+        reserved_ = g;
+    }
+    template <class Pred>
+    void drop_reserved_if(Pred pred) noexcept {
+        for (group_link* p = &reserved_; *p;) {
+            group* g = *p;
+            if (pred(g)) {
+                *p = g->next;
+                deallocate_group(g);
+            } else {
+                p = &g->next;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ allocation
+    // The allocator's own pointers are kept: the slot storage's in g->slots
+    // (a fancy link with a fancy-pointer allocator), handed back unchanged.
+    group* allocate_group(size_type cap) {
+        group_alloc ga(alloc_);
+        slot_alloc sa(alloc_);
+        const auto gp = group_traits::allocate(ga, 1);
+        typename slot_traits::pointer sp;
+        try {
+            sp = slot_traits::allocate(sa, slot_count(cap));
+        } catch (...) {
+            group_traits::deallocate(ga, gp, 1);
+            throw;
+        }
+        group* g = ::new (static_cast<void*>(std::to_address(gp))) group{};
+        slot* s = std::to_address(sp);
+        g->slots = sp;
+        g->skip = reinterpret_cast<skip_t*>(s + cap);
+        g->skip[0] = 0;  // entries past `last` are never read; appends write the next sentinel
+        g->capacity = skip_t(cap);
+        capacity_ += cap;
+        return g;
+    }
+    void deallocate_group(group* g) noexcept {
+        group_alloc ga(alloc_);
+        slot_alloc sa(alloc_);
+        capacity_ -= g->capacity;
+        slot_traits::deallocate(sa,
+                                detail::allocator_pointer<typename slot_traits::pointer>(g->slots),
+                                slot_count(g->capacity));
+        group_traits::deallocate(
+            ga, std::pointer_traits<typename group_traits::pointer>::pointer_to(*g), 1);
+    }
+
+    void steal(hive_simple& o) noexcept {
+        head_ = std::exchange(o.head_, nullptr);
+        tail_ = std::exchange(o.tail_, nullptr);
+        blocks_ = std::exchange(o.blocks_, 0);
+        erased_ = std::exchange(o.erased_, nullptr);
+        reserved_ = std::exchange(o.reserved_, nullptr);
+        size_ = std::exchange(o.size_, 0);
+        capacity_ = std::exchange(o.capacity_, 0);
+        limits_ = o.limits_;
+    }
+
+    void release() noexcept {
+        clear();
+        trim_capacity();
+    }
+};
+
+// ---------------------------------------------------------------- free functions
+template <class T, class A>
+void swap(hive_simple<T, A>& a, hive_simple<T, A>& b) noexcept(noexcept(a.swap(b))) {
+    a.swap(b);
+}
+
+template <class T, class A, class Pred>
+typename hive_simple<T, A>::size_type erase_if(hive_simple<T, A>& c, Pred pred) {
+    const auto before = c.size();
+    [[maybe_unused]] decltype(c.size()) erased = 0;
+    for (auto it = c.begin(); it != c.end();) {
+        const bool erase_it = pred(*it);
+        assert(c.size() == before - erased &&
+               "erase_if(h, pred): pred must not insert into or erase from h");
+        if (erase_it) {
+            it = c.erase(it);
+            ++erased;
+        } else {
+            ++it;
+        }
+    }
+    return before - c.size();
+}
+
+template <class T, class A, class U = T>
+typename hive_simple<T, A>::size_type erase(hive_simple<T, A>& c, const U& value) {
+    return erase_if(c, [&](const T& e) { return e == value; });
+}
+
+// ----------------------------------------------------------- deduction guides
+template <std::input_iterator It, class A = std::allocator<std::iter_value_t<It>>>
+hive_simple(It, It, A = A()) -> hive_simple<std::iter_value_t<It>, A>;
+
+template <std::input_iterator It, class A = std::allocator<std::iter_value_t<It>>>
+hive_simple(It, It, hive_limits, A = A()) -> hive_simple<std::iter_value_t<It>, A>;
+
+template <std::ranges::input_range R, class A = std::allocator<std::ranges::range_value_t<R>>>
+hive_simple(from_range_t, R&&, A = A()) -> hive_simple<std::ranges::range_value_t<R>, A>;
+
+template <std::ranges::input_range R, class A = std::allocator<std::ranges::range_value_t<R>>>
+hive_simple(from_range_t, R&&, hive_limits, A = A()) -> hive_simple<std::ranges::range_value_t<R>, A>;
+
+}  // namespace mmj::containers
+
+#endif  // MMJ_HIVE_SIMPLE_HPP

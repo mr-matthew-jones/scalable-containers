@@ -1,0 +1,142 @@
+# Scalable Containers
+
+[//]: # (gen:intro)
+
+C++ containers for large, dense datasets of up to billions of elements, with fast, predictable
+insertion, erasure, lookup and iteration. Every common operation takes constant time, actual or
+amortised, and that constant is small: compact bit-level storage and cache-friendly layouts keep
+operations to a few nanoseconds typically and rarely more than about 100, tens of millions per
+second on one thread, whether a container holds a thousand elements or a billion.
+
+The library has two families. The **index containers** hold sets and maps of unsigned indices of up
+to 32 bits, such as vertex, element or particle numbers, in compact bit-level storage with ordered
+traversal and parallel loops. The **hives** are implementations of C++26 `std::hive` for objects
+that must never move, and they strengthen the C++26 requirements: turning a pointer back into an
+iterator (`get_iterator()`) takes constant time, where C++26 allows time linear in the number of
+active blocks. So plain element pointers can serve as handles.
+
+Everything is header-only C++20 in namespace `mmj::containers` (C++23 library features are used
+where available), and depends only on the standard library, with optional oneTBB for parallel loops.
+It is tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. libc++ has
+`std::atomic_ref` only from version 19 (Xcode 16.3 or later on macOS), so `index_set` needs libc++
+19 or later there; the hives work with older libc++.
+
+[//]: # (/gen:intro)
+
+Class names are short: `mmj::containers::index_set`,
+`mmj::containers::index_map<std::uint32_t, double, index_map_layout::dense>` and
+`mmj::containers::hive<T, hive_layout::bitmap>`. "Scalable Containers" is the project name only.
+The full documentation starts at [docs/index.html](docs/index.html), or all in one file:
+[docs/scalable_containers.html](docs/scalable_containers.html).
+
+## Highlights
+
+- **Constant time at any size.** Insert, erase, lookup and stepping stay constant time, actual or
+  amortised, from thousands of elements to billions.
+- **Two tuned layouts each.** `index_map` comes dense or packed, and `hive` comes bitmap or
+  skipfield. Each suits a different workload, and switching is one template argument.
+- **Pointers make good handles.** A hive turns an element pointer back into an iterator in
+  constant time, a stronger guarantee than C++26 asks for.
+- **Fast whole-container loops.** Loop block by block, use a `for_each()` that can beat an ordinary
+  loop, or spread the work over threads with oneTBB, for both the index containers and the hives.
+- **Compact.** An `index_set` takes about one bit per possible index, so 100 million indices fit in
+  12.7 MB.
+- **Standard where it can be.** The hives follow C++26 `std::hive`, and every extension is clearly
+  marked, in the code and in the docs.
+
+## Layout
+
+```
+include/hive/          hive.hpp, hive_simple.hpp, hive_parallel.hpp, ...   #include "hive/hive.hpp"
+include/index_set/     index_set.hpp, index_set_parallel.hpp               #include "index_set/index_set.hpp"
+include/index_map/     index_map.hpp, index_map_parallel.hpp               #include "index_map/index_map.hpp"
+tests/hive/            hive tests, and a Makefile for quick GCC runs (make test, stress, bench)
+tests/index_set/       index_set tests, run_tests.sh (runs the index_map tests too), support/stub (a TBB stand-in)
+tests/index_map/       index_map tests
+tests/all_headers.cpp  every header in one translation unit
+examples/              the examples shown in the reference pages, and short tutorials, per library
+benchmarks/            the benchmarks, and their latest results (results/metrics.json); see benchmarks/README.md
+docs/                  index.html (overview), scalable_containers.html (everything in one file),
+                       hive/ and index_set/ (reference pages, READMEs, design notes), tools/
+tools/                 bench/ (runs the benchmarks and fills the docs), hive/ (codegen_diff.sh, dashboard)
+third_party/plf_hive/  README only: plf::hive is downloaded for the comparison benchmark
+```
+
+Add the include folder to your include path (CMake: link `mmj::containers`, or one of
+`mmj::index_set`, `mmj::index_set_tbb`, `mmj::hive`, `mmj::hive_tbb`) and include headers by their
+folder, as above. A new container goes in its own `include/<name>/` folder, with matching
+`tests/`, `examples/` and `benchmarks/` folders, in `mmj::containers`.
+
+## Tutorials
+
+Short, complete programs that solve a classic problem with one of the containers, each about a
+page long and commented as a walkthrough. Each checks its own answer, so they also run as tests.
+
+| Tutorial | Container | What it shows |
+| --- | --- | --- |
+| [Sieve of Eratosthenes](examples/index_set/sieve.cpp) | `index_set` | cross out composites while iterating over the same set; one bit per number |
+| [Independent set and graph colouring](examples/index_set/independent_set.cpp) | `index_set` | Luby's parallel algorithm: threads mark with `insert<concurrent>`, then set difference |
+| [Delaunay triangulation](examples/hive/delaunay.cpp) | `hive` | Bowyer–Watson: triangles erased and inserted while neighbours point at each other |
+| [Game entities](examples/hive/entities.cpp) | `hive` | entities spawn and die every frame; pointers to the living stay valid |
+
+`benchmarks/examples/bench_examples.cpp` times the two `index_set` tutorials at a larger size,
+calling the same functions, so the tutorials themselves carry no timing code.
+
+## Documentation
+
+Start at `docs/index.html`, the Scalable Containers overview, which links to the reference pages
+(cppreference style, open in a browser): `docs/index_set/index_containers_reference.html` and
+`docs/hive/hive_reference.html` (with a "which hive do I want" guide and a colour-coded comparison
+of the three hives). `docs/scalable_containers.html` holds all of it in one self-contained file, so
+its links work in any viewer, such as a phone or a file preview; regenerate it with
+`python3 docs/tools/combine_docs.py .` after editing the pages. Per-library notes are in
+`docs/hive/README.md` and `docs/index_set/README.md`.
+
+## Build and test
+
+C++20 or later (C++23 library features are used where available). Tested with GCC 11+ and
+Clang 16+, and with MSVC from Visual Studio 2022 (in CI). With libc++, `index_set` needs version
+19 or later (Xcode 16.3 or later on macOS), the first with `std::atomic_ref`; the hives work with
+older libc++. CMake 3.21+, Ninja. oneTBB is optional (needed only for `parallel_for_each`).
+
+```
+cmake --preset asan     && cmake --build --preset asan     && ctest --preset asan
+cmake --preset tsan     && cmake --build --preset tsan     && ctest --preset tsan
+cmake --preset release  && cmake --build --preset release  && ctest --preset release
+```
+
+`ctest -L index_set`, `-L hive` or `-L parallel` runs one group. In another project, link
+`mmj::containers` (or `mmj::index_set`, `mmj::index_map`, `mmj::hive`, or their `_tbb` versions).
+
+Quick runs without CMake: `tests/index_set/run_tests.sh`, and in `tests/hive/` the Makefile
+(`make test`, `make stress`, `make bench`, `make bench-plf`, `make test-plf`).
+
+To rerun the benchmarks and update every number in the docs, run
+`python3 tools/bench/run_benchmarks.py` (add `--plf` to include plf::hive), or build the CMake
+target `benchmarks`. See [benchmarks/README.md](benchmarks/README.md).
+
+CTAD does not work through the alias templates in every compiler, so write the element type:
+`hive<int, hive_layout::bitmap> h{1, 2, 3}`.
+
+plf::hive (third-party, zlib licence) is used only to compare against in the hive benchmark and a
+test run. It is not committed: configure with `-DMMJ_PLF_COMPARISON=ON`, or run `make bench-plf` in
+`tests/hive/`, and the pinned version is downloaded and hash-checked. For offline builds, put
+`plf_hive.h` in `third_party/plf_hive/` or set `MMJ_PLF_DIR` (CMake) or `PLF` (Makefile). See
+`third_party/plf_hive/README.md`. The library and its tests never need it.
+
+## License
+
+Scalable Containers is licensed under the Apache License v2.0 with LLVM Exceptions, the same
+licence as LLVM and libc++. The full text is in `LICENSE.txt`, and every source file starts with
+
+```
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+```
+
+plf::hive, used only by benchmarks and an optional test run, is downloaded rather than committed,
+and keeps its own zlib licence (see `third_party/plf_hive/README.md`).
+
+## Credits
+
+Ideas: Matthew Jones\
+Execution: Claude (Anthropic)
