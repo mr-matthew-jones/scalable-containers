@@ -7,8 +7,8 @@
 //     process's resident set (VmRSS) and high-water mark (VmHWM) from /proc on Linux.
 //   * Command line: --key=value options.
 //   * Output: one JSON object per run on stdout, and, when MMJ_METRICS_FILE is set, one
-//     {"id", "value", "unit"} line per metric in that file, as benchmarks/metrics.hpp writes for
-//     the project's benchmark runner. Names are dotted like the other benchmarks' (group,
+//     {"id", "value", "unit"} line per metric in that file, which the project's benchmark runner
+//     (tools/bench/run_benchmarks.py --workloads) collects. Names are dotted like the other benchmarks' (group,
 //     measurement, size, variant): "workloads.mesh_refine.refine_s.100M.hive_bitmap".
 //
 // Each run measures one container in its own process, so peak memory is that container's.
@@ -158,7 +158,7 @@ public:
         const std::string full = "workloads." + workload_ + "." + name + "." + scale_ + "." + container_;
         metrics_.emplace_back(full, value);
         // The project's benchmark runner collects {"id", "value", "unit"} lines from the file
-        // named by MMJ_METRICS_FILE (see benchmarks/metrics.hpp).
+        // named by MMJ_METRICS_FILE (see tools/bench/run_benchmarks.py).
         static std::FILE* out = [] {
             const char* path = std::getenv("MMJ_METRICS_FILE");
             return path && *path ? std::fopen(path, "a") : nullptr;

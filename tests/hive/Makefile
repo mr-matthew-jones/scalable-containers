@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # Copyright (c) 2026 Matthew Jones
 # Quick runs of the hive tests, stress test and benchmarks, from tests/hive/. The tests are
-# GoogleTest programs, so they build through the top-level CMake (which fetches GoogleTest), with
-# the asan preset (GCC or Clang, ASan + UBSan) in build/asan. Headers are in ../../include/hive:
+# GoogleTest programs and the benchmarks Google Benchmark programs, so both build through the
+# top-level CMake (which fetches them); the tests with the asan preset (GCC or Clang, ASan +
+# UBSan) in build/asan. Headers are in ../../include/hive:
 #   hive_simple.hpp      hive_simple<T>, the reference: simple and easy to read
 #   hive.hpp             hive<T, hive_layout>, O(1) get_iterator(); includes:
 #     hive_bitmap.hpp      detail::hive_bitmap, live and free bitmaps per block
@@ -12,7 +13,6 @@ CXX ?= g++
 STD = -std=c++20
 ROOT = ../..
 INC = -I$(ROOT)/include
-BENCH = $(ROOT)/benchmarks/hive
 # CMake from the workspace root, with a preset; ctest runs the tests labelled hive.
 CMAKE = cd $(abspath $(ROOT)) && CXX=$(CXX) cmake
 CTEST = cd $(abspath $(ROOT)) && ctest
@@ -46,8 +46,11 @@ stress:
 	$(CMAKE) --preset asan && $(CMAKE) --build --preset asan --target hive.stress_bitmap
 	cd $(ROOT) && ASAN_OPTIONS=max_malloc_fill_size=0 build/asan/hive.stress_bitmap
 
+# The benchmarks use Google Benchmark, so they build with CMake: these run the hive benchmark
+# through tools/bench/run_benchmarks.py, which writes results.csv and metrics.json and updates
+# the docs (see benchmarks/README.md).
 bench:
-	$(CXX) $(STD) -O2 $(INC) $(BENCH)/bench.cpp -o /tmp/hive_bench && /tmp/hive_bench > $(BENCH)/results.csv
+	python3 $(ROOT)/tools/bench/run_benchmarks.py --only hive
 
 # Comparison with plf::hive (third-party, zlib). PLF is the folder holding plf_hive.h; by default
 # third_party/plf_hive at the top level, where fetch-plf downloads the pinned version (gitignored).
@@ -65,7 +68,7 @@ $(PLF)/plf_hive.h:
 	curl -fsSL $(PLF_URL)/LICENSE.md -o $(PLF)/LICENSE.md
 
 bench-plf: $(PLF)/plf_hive.h
-	$(CXX) $(STD) -O2 -DWITH_PLF -I$(PLF) $(INC) $(BENCH)/bench.cpp -o /tmp/hive_bench_plf && /tmp/hive_bench_plf > $(BENCH)/results.csv
+	python3 $(ROOT)/tools/bench/run_benchmarks.py --only hive --plf
 
 # Run our test suite against plf::hive, reporting every failure rather than stopping.
 PLF_TEST ?= $(PLF)

@@ -214,6 +214,14 @@ struct arena {
     static header* create(std::size_t bytes) {
         return ::new (map(bytes)) header{bytes, sizeof(header), 0, 0, 0};
     }
+    // Unmap an arena made by create() (the benchmarks make many; the tests never need this).
+    static void destroy(header* h) {
+#ifdef _WIN32
+        ::VirtualFree(h, 0, MEM_RELEASE);
+#else
+        ::munmap(h, h->size);
+#endif
+    }
 
     // A fresh region for a copy of `old`, placed so that it lies `skew` bytes
     // past a page boundary and the move from `old` is MOVE_SPAN-awkward.

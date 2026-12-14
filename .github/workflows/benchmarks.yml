@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Builds the benchmarks (Google Benchmark, -DMMJ_BUILD_BENCHMARKS=ON) and runs each once, at one
+# iteration (--benchmark_dry_run), where that is quick: this checks they compile and run, not
+# their timings. Separate from ci.yml, whose builds never download Google Benchmark.
+name: Benchmarks
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    name: ${{ matrix.cxx }} benchmarks
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cxx: g++-11,     pkg: g++-11 }
+          - { cxx: g++-14,     pkg: g++-14 }
+          - { cxx: clang++-18, pkg: clang-18 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compiler and oneTBB
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.pkg }} libtbb-dev ninja-build
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DMMJ_BUILD_BENCHMARKS=ON
+      - name: Build
+        run: cmake --build build
+      - name: Run once
+        run: |
+          b=build/benchmarks
+          $b/index_map_bench --benchmark_dry_run
+          $b/hive_bench_fancy --benchmark_dry_run
+          $b/hive_bench --benchmark_dry_run --benchmark_filter='^hive\.(ops|build_small|ordering|workload)\.'
+          $b/index_set_bench --benchmark_dry_run --benchmark_filter='^index_set\.(algebra|small|insert\.concurrent)'
+      - name: Results pipeline (dry run into metrics.json and the docs)
+        run: |
+          python3 tools/bench/run_benchmarks.py --binaries build/benchmarks --only hive_fancy --benchmark_dry_run
+          python3 tools/bench/run_benchmarks.py --binaries build/benchmarks --only hive \
+            --benchmark_dry_run --benchmark_filter='^hive\.ops\.'
+          python3 tools/bench/fill_docs.py --check
+
+  windows:
+    name: ${{ matrix.name }} benchmarks
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: MSVC,     toolset: "" }
+          - { name: clang-cl, toolset: "-T ClangCL" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 ${{ matrix.toolset }} -DBUILD_TESTING=OFF -DMMJ_BUILD_BENCHMARKS=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Run once
+        run: |
+          $b = "build/benchmarks/Release"
+          & "$b/index_map_bench.exe" --benchmark_dry_run
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$b/hive_bench_fancy.exe" --benchmark_dry_run
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$b/hive_bench.exe" --benchmark_dry_run "--benchmark_filter=^hive\.(ops|build_small|ordering|workload)\."
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
