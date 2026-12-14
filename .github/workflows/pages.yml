@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Publishes the HTML documentation in docs/ to GitHub Pages on every push to main.
+# The site root is docs/, so docs/index.html is the home page. Links that leave docs/ (such as
+# ../benchmarks/workloads/RESULTS.md) are rewritten to point at the file on GitHub, so the pages
+# keep their relative links when opened straight from a checkout.
+name: Pages
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "benchmarks/workloads/RESULTS.md", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site
+        env:
+          BLOB: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}
+        run: |
+          mkdir _site
+          cp -r docs/. _site/
+          rm -rf _site/tools
+          # Links out of docs/ go to the repository instead.
+          find _site -name '*.html' -print0 | xargs -0 sed -i -E \
+            -e "s#href=\"(\.\./)+benchmarks/#href=\"${BLOB}/benchmarks/#g"
+          touch _site/.nojekyll
+          if grep -rnE 'href="(\.\./)+(benchmarks|examples|include|tests|tools)/' _site --include='*.html'; then
+            echo "::error::a link still leaves the site"; exit 1
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
