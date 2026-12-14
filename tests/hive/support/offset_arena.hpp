@@ -252,8 +252,8 @@ struct arena {
         return ok;
     }
     // Read a saved arena into a fresh region at a different address.
-    // `near` is the old address, only to choose an awkward distance from it.
-    static header* load(const char* path, const void* near) {
+    // `hint` is the old address, only to choose an awkward distance from it.
+    static header* load(const char* path, const void* hint) {
         std::FILE* f = std::fopen(path, "rb");
         if (f == nullptr) {
             return nullptr;
@@ -263,7 +263,7 @@ struct arena {
             std::fclose(f);
             return nullptr;
         }
-        char* dst = place(near, first.size, 0);
+        char* dst = place(hint, first.size, 0);
         std::memcpy(dst, &first, sizeof first);
         const std::size_t rest = first.used - sizeof first;
         const bool ok = std::fread(dst + sizeof first, 1, rest, f) == rest;

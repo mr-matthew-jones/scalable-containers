@@ -316,8 +316,9 @@ void test_interface() {
     hive<int> a{1, 2, 3};
     std::vector<int> v{4, 5, 6};
 // plf_hive.h has no deduction guides, and no from_range with GCC 13's library. The test reaches each
-// hive through an alias template, so CTAD needs C++20 alias deduction (GCC 10+, Clang 19+).
-#if !defined(HIVE_PLF) && __cpp_deduction_guides >= 201907L
+// hive through an alias template, so CTAD needs C++20 alias deduction (GCC 10+, Clang 19+). MSVC
+// (VS 2022) advertises it but cannot deduce through these aliases (C2641), so it is skipped there.
+#if !defined(HIVE_PLF) && __cpp_deduction_guides >= 201907L && !(defined(_MSC_VER) && !defined(__clang__))
     hive b(a.begin(), a.end());  // CTAD
     static_assert(std::is_same_v<decltype(b), hive<int>>);
     hive c(impl::from_range, v);
