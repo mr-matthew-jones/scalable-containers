@@ -34,8 +34,9 @@ Tutorials, each a complete, commented program that checks its own answer (and ru
 
 ## Build and test
 
-The top-level CMake build runs every test (see `../../README.md`). `tests/index_set/run_tests.sh` builds and runs
-everything with ASan/UBSan, TSan and clang -O2; `./run_tests.sh quick` runs ASan/UBSan only. The full run also builds the tests
+The top-level CMake build runs every test (see `../../README.md`); the tests are GoogleTest programs.
+`tests/index_set/run_tests.sh` builds through CMake and runs the index_set and index_map tests and examples with
+ASan/UBSan, TSan and clang -O2; `./run_tests.sh quick` runs ASan/UBSan only. The full run also builds the tests
 with `-m32` when `g++-multilib` is installed.
 `benchmarks/index_set/bench_index_set.cpp` times typical and worst-case operations at capacity 2^32.
 

@@ -2,13 +2,11 @@
 // Copyright (c) 2026 Matthew Jones
 // Cached-word iterator check for hive_bitmap: iterators held while
 // nearby elements are inserted and erased must step exactly like fresh ones.
-// Run by make test.
 #include "hive/hive_bitmap.hpp"
-#include <cstdio>
+#include <gtest/gtest.h>
 #include <random>
 #include <vector>
-#define CHECK(c) do { if (!(c)) { std::printf("FAIL line %d: %s\n", __LINE__, #c); return 1; } } while (0)
-int main() {
+TEST(CachedIterator, StepsLikeAFreshOne) {
     std::mt19937 rng(7);
     long checks = 0;
     for (int round = 0; round < 3000; ++round) {
@@ -30,10 +28,10 @@ int main() {
         for (auto it : held) {
             auto fresh = h.get_iterator(&*it);
             for (int steps = 0; steps < 70 && fresh != h.end(); ++steps) {
-                CHECK(it == fresh);
+                ASSERT_TRUE(it == fresh) << "round " << round << ", step " << steps;
                 ++it; ++fresh; ++checks;
             }
-            CHECK(it == fresh);
+            ASSERT_TRUE(it == fresh) << "round " << round;
         }
         // And a full walk from a held copy of begin() taken before more changes.
         auto b = h.begin();
@@ -42,7 +40,7 @@ int main() {
         for (auto it = b; it != h.end(); ++it) ++count;
         std::size_t want = 0;
         for (auto it = h.get_iterator(&*b); it != h.end(); ++it) ++want;
-        CHECK(count == want);
+        ASSERT_EQ(count, want) << "round " << round;
     }
-    std::printf("stale-cache test ok: %ld steps compared\n", checks);
+    RecordProperty("steps_compared", std::to_string(checks));
 }

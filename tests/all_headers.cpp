@@ -8,10 +8,11 @@
 #include "hive/hive.hpp"
 #include "hive/hive_parallel.hpp"
 
-#include <atomic>
-#include <cstdio>
+#include <gtest/gtest.h>
 
-int main() {
+#include <atomic>
+
+TEST(AllHeaders, EachTypeOnce) {
     namespace mc = mmj::containers;
 
     mc::index_set set(100);
@@ -35,8 +36,15 @@ int main() {
     mc::parallel_for_each(bitmap, [&](int& x) { c += x; });
     setSum = a; mapSum = b; hiveSum = c;
 
-    const bool ok = setSum == 3 && mapSum == 1 && hiveSum == 6 && set.levels() == mc::index_set::levels(set.capacity()) && set.contains(3) && map.at(4) == 1 && packed.at(5) == 2 && reference.size() == 3 &&
-                    bitmap.size() == 3 && skipfield.size() == 1 && pmrHive.empty();
-    std::puts(ok ? "all headers: ok" : "all headers: FAILED");
-    return ok ? 0 : 1;
+    EXPECT_EQ(setSum, 3);
+    EXPECT_EQ(mapSum, 1);
+    EXPECT_EQ(hiveSum, 6);
+    EXPECT_EQ(set.levels(), mc::index_set::levels(set.capacity()));
+    EXPECT_TRUE(set.contains(3));
+    EXPECT_EQ(map.at(4), 1);
+    EXPECT_EQ(packed.at(5), 2);
+    EXPECT_EQ(reference.size(), 3u);
+    EXPECT_EQ(bitmap.size(), 3u);
+    EXPECT_EQ(skipfield.size(), 1u);
+    EXPECT_TRUE(pmrHive.empty());
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 #include "index_set/index_set.hpp"
+#include <gtest/gtest.h>
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -10,8 +11,6 @@
 using namespace mmj::containers;
 using V = std::vector<uint32_t>;
 struct split {};
-int fails = 0;
-#define CHECK(c) do { if (!(c)) { ++fails; if (fails < 20) std::printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
 
 template <class R, class Body> void run_serial(R r, Body& body) {
     if (!r.is_divisible()) { body(r); return; }
@@ -46,30 +45,30 @@ template <class X> V via_for_each(const X& x) { V v; x.for_each([&](uint32_t i) 
 
 template <class X>
 void check_expr(const X& x, const V& ref, size_t cap) {
-    CHECK(via_for_each(x) == ref);
-    CHECK(x.capacity() == cap);
-    CHECK(x.empty() == ref.empty());
-    V w; x.for_each_block([&](index_set::block_t ws) { CHECK(ws.size() > 0); for (auto i : ws) w.push_back(i); });
-    CHECK(w == ref);
-    V l; for (index_set::block_t ws : x.blocks()) { CHECK(ws.size() > 0); for (auto i : ws) l.push_back(i); }
-    CHECK(l == ref);   // the loop skips candidate words whose computed word is empty (a & b)
+    EXPECT_EQ(via_for_each(x), ref);
+    EXPECT_EQ(x.capacity(), cap);
+    EXPECT_EQ(x.empty(), ref.empty());
+    V w; x.for_each_block([&](index_set::block_t ws) { EXPECT_TRUE(ws.size() > 0); for (auto i : ws) w.push_back(i); });
+    EXPECT_EQ(w, ref);
+    V l; for (index_set::block_t ws : x.blocks()) { EXPECT_TRUE(ws.size() > 0); for (auto i : ws) l.push_back(i); }
+    EXPECT_EQ(l, ref);   // the loop skips candidate words whose computed word is empty (a & b)
     index_set t = x.to_set();
-    CHECK(t.capacity() == cap && t.validate() && members(t) == ref);
+    EXPECT_TRUE(t.capacity() == cap && t.validate() && members(t) == ref);
     for (size_t g : {1, 3, 16}) {
         V p; std::vector<V> pieces;
         auto body = [&](const auto& r) { V q; r.for_each([&](uint32_t i) { q.push_back(i); }); pieces.push_back(q); };
         run_serial(x.blocks(g), body);
         for (size_t k = 0; k < pieces.size(); ++k) {
-            if (k && !pieces[k - 1].empty() && !pieces[k].empty()) CHECK(pieces[k - 1].back() / 64 < pieces[k].front() / 64);
+            if (k && !pieces[k - 1].empty() && !pieces[k].empty()) { EXPECT_TRUE(pieces[k - 1].back() / 64 < pieces[k].front() / 64); }
             p.insert(p.end(), pieces[k].begin(), pieces[k].end());
         }
-        CHECK(p == ref);
+        EXPECT_EQ(p, ref);
     }
     std::vector<std::atomic<int>> hits(cap + 1);
     auto tb = [&](const auto& r) { r.for_each([&](uint32_t i) { hits[i].fetch_add(1, std::memory_order_relaxed); }); };
     run_threads(x.blocks(1), tb, 0);
     size_t k = 0;
-    for (size_t i = 0; i < cap; ++i) { int want = (k < ref.size() && ref[k] == i) ? 1 : 0; k += want; CHECK(hits[i].load() == want); }
+    for (size_t i = 0; i < cap; ++i) { int want = (k < ref.size() && ref[k] == i) ? 1 : 0; k += want; EXPECT_EQ(hits[i].load(), want) << "index " << i; }
 }
 
 V set_op(const V& a, const V& b, char op) {
@@ -81,44 +80,51 @@ V set_op(const V& a, const V& b, char op) {
     return r;
 }
 
-std::mt19937_64 rng(7);
-index_set random_set(size_t cap, double d) {
+index_set random_set(std::mt19937_64& rng, size_t cap, double d) {
     index_set s(cap); std::bernoulli_distribution keep(d);
     if (d < 0.01) { std::uniform_int_distribution<size_t> u(0, cap ? cap - 1 : 0); for (size_t n = size_t(cap * d) + 1; cap && n--; ) s.insert(u(rng)); }
     else for (size_t i = 0; i < cap; ++i) if (keep(rng)) s.insert(i);
     return s;
 }
 
-int main() {
-    size_t caps[] = {0, 1, 64, 65, 4096, 4097, 100000, 300000};
-    double dens[] = {0, 0.0005, 0.05, 0.5, 1.0};
-    int cases = 0;
+// Every operator, and some nested expressions, against std::set_* on the member lists. One test
+// per capacity of the left operand; the right operand's capacity is the same, 4097 or 100000.
+class ExprTest : public ::testing::TestWithParam<size_t> {};
+
+TEST_P(ExprTest, OperatorsMatchSetAlgorithms) {
+    const size_t ca = GetParam();
+    std::mt19937_64 rng(7 + ca);
     for (int rep = 0; rep < 3; ++rep)
-    for (size_t ca : caps) for (size_t cb : {ca, size_t(4097), size_t(100000)}) for (double da : dens) for (double db : {0.0005, 0.5}) {
-        index_set a = random_set(ca, da), b = random_set(cb, db), c = random_set(std::max(ca, cb), 0.3);
+    for (size_t cb : {ca, size_t(4097), size_t(100000)}) for (double da : {0.0, 0.0005, 0.05, 0.5, 1.0}) for (double db : {0.0005, 0.5}) {
+        SCOPED_TRACE(::testing::Message() << "rep " << rep << ", capacity b " << cb << ", density a " << da << ", density b " << db);
+        index_set a = random_set(rng, ca, da), b = random_set(rng, cb, db), c = random_set(rng, std::max(ca, cb), 0.3);
         V A = members(a), B = members(b), C = members(c);
         size_t mn = std::min(ca, cb), mx = std::max(ca, cb);
-        check_expr(a & b, set_op(A, B, '&'), mn);
-        check_expr(a | b, set_op(A, B, '|'), mx);
-        check_expr(a ^ b, set_op(A, B, '^'), mx);
-        check_expr(a - b, set_op(A, B, '-'), ca);
-        check_expr(b - a, set_op(B, A, '-'), cb);
-        check_expr((a | b) - c, set_op(set_op(A, B, '|'), C, '-'), mx);
-        check_expr(a & (b | c), set_op(A, set_op(B, C, '|'), '&'), std::min(ca, mx));
-        check_expr((a & b) ^ (b - c), set_op(set_op(A, B, '&'), set_op(B, C, '-'), '^'), std::max(mn, cb));
-        check_expr(a & a, A, ca);
-        check_expr(a - a, V{}, ca);
-        cases += 10;
+        { SCOPED_TRACE("a & b"); check_expr(a & b, set_op(A, B, '&'), mn); }
+        { SCOPED_TRACE("a | b"); check_expr(a | b, set_op(A, B, '|'), mx); }
+        { SCOPED_TRACE("a ^ b"); check_expr(a ^ b, set_op(A, B, '^'), mx); }
+        { SCOPED_TRACE("a - b"); check_expr(a - b, set_op(A, B, '-'), ca); }
+        { SCOPED_TRACE("b - a"); check_expr(b - a, set_op(B, A, '-'), cb); }
+        { SCOPED_TRACE("(a | b) - c"); check_expr((a | b) - c, set_op(set_op(A, B, '|'), C, '-'), mx); }
+        { SCOPED_TRACE("a & (b | c)"); check_expr(a & (b | c), set_op(A, set_op(B, C, '|'), '&'), std::min(ca, mx)); }
+        { SCOPED_TRACE("(a & b) ^ (b - c)"); check_expr((a & b) ^ (b - c), set_op(set_op(A, B, '&'), set_op(B, C, '-'), '^'), std::max(mn, cb)); }
+        { SCOPED_TRACE("a & a"); check_expr(a & a, A, ca); }
+        { SCOPED_TRACE("a - a"); check_expr(a - a, V{}, ca); }
     }
-    // Leapfrog and summaries on huge, sparse sets: should take microseconds.
+}
+INSTANTIATE_TEST_SUITE_P(Capacities, ExprTest,
+    ::testing::Values(size_t{0}, size_t{1}, size_t{64}, size_t{65}, size_t{4096}, size_t{4097}, size_t{100000}, size_t{300000}));
+
+// Leapfrog and summaries on huge, sparse sets: should take microseconds.
+TEST(Expr, HugeSparse) {
     index_set x(1u << 31), y(1u << 31);
     for (uint32_t i = 0; i < 1000; ++i) { x.insert(i * 2); y.insert((1u << 31) - 1 - i * 2); }
     x.insert(1u << 30); y.insert(1u << 30);
     auto t0 = std::chrono::steady_clock::now();
     V r = via_for_each(x & y); bool e = (x - x).empty(); V u = via_for_each(x | y);
     double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count();
-    CHECK(r == V{1u << 30} && e && u.size() == 2001);
-    std::printf("huge sparse &, -, |: %.0f us\n", us);
-    std::printf("%d expression checks: %s (%d failures)\n", cases, fails ? "FAILED" : "all passed", fails);
-    return fails != 0;
+    EXPECT_EQ(r, V{1u << 30});
+    EXPECT_TRUE(e);
+    EXPECT_EQ(u.size(), 2001u);
+    RecordProperty("microseconds", std::to_string(us));
 }

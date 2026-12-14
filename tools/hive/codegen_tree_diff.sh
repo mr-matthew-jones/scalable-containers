@@ -11,13 +11,17 @@
 # The programs are built from NEW_TREE's sources against each tree's headers,
 # with -O2 -DNDEBUG (so assert line numbers do not count). Prints one line per
 # program and mode; any "differ" or "unmatched" count above 0 is a difference.
+# The tests include <gtest/gtest.h>: GTEST_INCLUDE is its folder, by default the copy that a
+# CMake build of NEW_TREE with the release preset downloaded.
 set -e
 old=$(realpath "$1"); new=$(realpath "$2")
 here=$(dirname "$(realpath "$0")")
+gtest=${GTEST_INCLUDE:-$new/build/release/_deps/googletest-src/googletest/include}
+[ -f "$gtest/gtest/gtest.h" ] || { echo "no gtest/gtest.h in $gtest: set GTEST_INCLUDE" >&2; exit 1; }
 dir=$(mktemp -d)
 check() {  # name, source, flags
-  g++ -std=c++20 -O2 -DNDEBUG $3 -I"$old/include" -c "$2" -o "$dir/old.o"
-  g++ -std=c++20 -O2 -DNDEBUG $3 -I"$new/include" -c "$2" -o "$dir/new.o"
+  g++ -std=c++20 -O2 -DNDEBUG $3 -I"$old/include" -isystem "$gtest" -c "$2" -o "$dir/old.o"
+  g++ -std=c++20 -O2 -DNDEBUG $3 -I"$new/include" -isystem "$gtest" -c "$2" -o "$dir/new.o"
   printf '%-40s ' "$1 $3"
   python3 "$here/codegen_compare_objects.py" "$dir/old.o" "$dir/new.o" | head -1
 }

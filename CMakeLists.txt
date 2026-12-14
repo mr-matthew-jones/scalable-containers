@@ -109,8 +109,32 @@ else()
     endif()
 endif()
 
+# GoogleTest, pinned to a release and checked against its SHA-256. For offline builds, point
+# FETCHCONTENT_SOURCE_DIR_GOOGLETEST at a local copy of the same release.
+include(FetchContent)
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)  # extracted files get the extraction time
+endif()
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)  # MSVC: the same runtime library as the tests
+set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(googletest
+    URL https://github.com/google/googletest/releases/download/v1.17.0/googletest-1.17.0.tar.gz
+    URL_HASH SHA256=65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c)
+FetchContent_MakeAvailable(googletest)
+include(GoogleTest)
+if(MMJ_SAN_FLAGS)
+    # Same sanitizers in GoogleTest as in the tests (ThreadSanitizer needs every part instrumented).
+    foreach(t gtest gtest_main)
+        target_compile_options(${t} PRIVATE ${MMJ_SAN_FLAGS})
+    endforeach()
+endif()
+
 # mmj_test(<name> <source> [LIBS ...] [DEFS ...] [LABELS ...] [NO_SAN])
-function(mmj_test name source)
+#   A plain program (the examples): one CTest test that passes when it exits with 0.
+# mmj_gtest(<name> <source> [LIBS ...] [DEFS ...] [LABELS ...] [NO_SAN])
+#   A GoogleTest program: each of its tests becomes a CTest test named <name>.<Suite>.<Test>.
+function(mmj_target name source)
     cmake_parse_arguments(T "NO_SAN" "" "LIBS;DEFS;LABELS" ${ARGN})
     add_executable(${name} ${source})
     target_link_libraries(${name} PRIVATE ${T_LIBS})
@@ -122,9 +146,33 @@ function(mmj_test name source)
             target_link_options(${name} PRIVATE ${MMJ_SAN_FLAGS})
         endif()
     endif()
+endfunction()
+function(mmj_test name source)
+    cmake_parse_arguments(T "NO_SAN" "" "LIBS;DEFS;LABELS" ${ARGN})
+    mmj_target(${name} ${source} ${ARGN})
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES LABELS "${T_LABELS}"
         ENVIRONMENT "ASAN_OPTIONS=max_malloc_fill_size=0")
+endfunction()
+function(mmj_gtest name source)
+    cmake_parse_arguments(T "NO_SAN" "" "LIBS;DEFS;LABELS" ${ARGN})
+    mmj_target(${name} ${source} ${ARGN})
+    target_link_libraries(${name} PRIVATE GTest::gtest_main)
+    # PRE_TEST: the tests are listed when CTest runs, so a build never runs a test program.
+    gtest_discover_tests(${name}
+        TEST_PREFIX "${name}."
+        TEST_LIST ${name}_TESTS
+        DISCOVERY_MODE PRE_TEST
+        DISCOVERY_TIMEOUT 60)
+    # Labels and environment for every discovered test. (Not through PROPERTIES above, which
+    # splits a list of labels apart in some CMake versions.) CTest reads this file after the
+    # one that lists the tests.
+    set(props ${CMAKE_CURRENT_BINARY_DIR}/${name}_properties.cmake)
+    file(WRITE ${props} "foreach(t IN LISTS ${name}_TESTS)\n"
+        "  set_tests_properties(\"\${t}\" PROPERTIES LABELS \"${T_LABELS}\"\n"
+        "    ENVIRONMENT \"ASAN_OPTIONS=max_malloc_fill_size=0\")\n"
+        "endforeach()\n")
+    set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES ${props})
 endfunction()
 
 # Sources of the tests, examples and benchmarks, per library.
@@ -136,27 +184,29 @@ set(STUB ${TS}/index_set/support/stub)
 # index_set
 # (moved_from_test, limits_test and the parallel tests cover index_map too, so they link it.)
 foreach(t blocks_test expr_test moved_from_test limits_test)
-    mmj_test(index_set.${t} ${TS}/index_set/${t}.cpp LIBS mmj::index_map LABELS index_set)
+    mmj_gtest(index_set.${t} ${TS}/index_set/${t}.cpp LIBS mmj::index_map LABELS index_set)
 endforeach()
 foreach(e ex_set ex_expr ex_conc sieve)
     mmj_test(index_set.${e} ${EX}/index_set/${e}.cpp LIBS mmj::index_set LABELS "index_set;example")
 endforeach()
 
 # index_map
-mmj_test(index_map.map_test ${TS}/index_map/map_test.cpp LIBS mmj::index_map LABELS "index_set;index_map")
+mmj_gtest(index_map.map_test ${TS}/index_map/map_test.cpp LIBS mmj::index_map LABELS "index_set;index_map")
 foreach(e ex_map ex_packed)
     mmj_test(index_map.${e} ${EX}/index_map/${e}.cpp LIBS mmj::index_map LABELS "index_set;index_map;example")
 endforeach()
 # parallel_for_each against the sequential TBB stand-in (checks the API and results)
-foreach(t ${TS}/index_set/parallel_stub_test ${EX}/index_set/ex_par ${EX}/index_set/independent_set)
-    get_filename_component(n ${t} NAME)
-    mmj_test(index_set.${n}.stub ${t}.cpp LIBS mmj::index_map LABELS "index_set;parallel")
+mmj_gtest(index_set.parallel_stub_test.stub ${TS}/index_set/parallel_stub_test.cpp
+          LIBS mmj::index_map LABELS "index_set;parallel")
+target_include_directories(index_set.parallel_stub_test.stub PRIVATE ${STUB})
+foreach(n ex_par independent_set)
+    mmj_test(index_set.${n}.stub ${EX}/index_set/${n}.cpp LIBS mmj::index_map LABELS "index_set;parallel")
     target_include_directories(index_set.${n}.stub PRIVATE ${STUB})
 endforeach()
 if(TBB_FOUND)
-    mmj_test(index_set.parallel_stub_test.tbb ${TS}/index_set/parallel_stub_test.cpp
+    mmj_gtest(index_set.parallel_stub_test.tbb ${TS}/index_set/parallel_stub_test.cpp
              LIBS mmj::index_map_tbb LABELS "index_set;parallel;tbb")
-    mmj_test(index_set.parallel_tbb_test ${TS}/index_set/parallel_tbb_test.cpp
+    mmj_gtest(index_set.parallel_tbb_test ${TS}/index_set/parallel_tbb_test.cpp
              LIBS mmj::index_map_tbb LABELS "index_set;parallel;tbb")
     mmj_test(index_set.ex_par.tbb ${EX}/index_set/ex_par.cpp
              LIBS mmj::index_map_tbb LABELS "index_set;parallel;tbb;example")
@@ -165,8 +215,8 @@ if(TBB_FOUND)
 endif()
 
 # hive: the main suite against each implementation
-mmj_test(hive.test_reference ${TS}/hive/test_hive.cpp LIBS mmj::hive LABELS hive)
-mmj_test(hive.test_bitmap ${TS}/hive/test_hive.cpp LIBS mmj::hive DEFS HIVE_BITMAP LABELS hive)
+mmj_gtest(hive.test_reference ${TS}/hive/test_hive.cpp LIBS mmj::hive LABELS hive)
+mmj_gtest(hive.test_bitmap ${TS}/hive/test_hive.cpp LIBS mmj::hive DEFS HIVE_BITMAP LABELS hive)
 foreach(force 0 1 2)
     if(force EQUAL 0)
         set(defs "")
@@ -175,19 +225,19 @@ foreach(force 0 1 2)
         set(defs MMJ_HIVE_SKIPFIELD_FORCE=${force})
         set(sfx _force${force})
     endif()
-    mmj_test(hive.test_skipfield${sfx} ${TS}/hive/test_hive.cpp LIBS mmj::hive
+    mmj_gtest(hive.test_skipfield${sfx} ${TS}/hive/test_hive.cpp LIBS mmj::hive
              DEFS HIVE_SKIPFIELD ${defs} LABELS hive)
-    mmj_test(hive.order_check${sfx} ${TS}/hive/order_check.cpp LIBS mmj::hive
+    mmj_gtest(hive.order_check${sfx} ${TS}/hive/order_check.cpp LIBS mmj::hive
              DEFS MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT=100 ${defs} LABELS hive)
 endforeach()
 foreach(e ex_hive ex_get_iterator ex_choose ex_limits ex_ops ex_blocks delaunay entities)
     mmj_test(hive.${e} ${EX}/hive/${e}.cpp LIBS mmj::hive LABELS "hive;example")
 endforeach()
-mmj_test(hive.allocator_check ${TS}/hive/allocator_check.cpp LIBS mmj::hive LABELS hive)
-mmj_test(hive.cached_iterator_check ${TS}/hive/cached_iterator_check.cpp LIBS mmj::hive LABELS hive)
+mmj_gtest(hive.allocator_check ${TS}/hive/allocator_check.cpp LIBS mmj::hive LABELS hive)
+mmj_gtest(hive.cached_iterator_check ${TS}/hive/cached_iterator_check.cpp LIBS mmj::hive LABELS hive)
 # Fancy-pointer allocators (offset pointers): in place, relocated, saved and loaded.
 # Its test allocator maps memory with mmap or VirtualAlloc.
-mmj_test(hive.fancy_pointer_check ${TS}/hive/fancy_pointer_check.cpp LIBS mmj::hive LABELS hive)
+mmj_gtest(hive.fancy_pointer_check ${TS}/hive/fancy_pointer_check.cpp LIBS mmj::hive LABELS hive)
 # An element too large for the relocation granularity must not compile.
 foreach(layout 0 1)
     add_executable(hive.fancy_pointer_too_large${layout} EXCLUDE_FROM_ALL
@@ -200,18 +250,34 @@ foreach(layout 0 1)
                      --target hive.fancy_pointer_too_large${layout} --config $<CONFIG>)
     set_tests_properties(hive.fancy_pointer_too_large${layout} PROPERTIES WILL_FAIL TRUE LABELS hive)
 endforeach()
-# for_each and erase_if must abort, in every build type, when f or pred inserts or erases.
-add_executable(hive.contract_check ${TS}/hive/contract_check.cpp)
-target_link_libraries(hive.contract_check PRIVATE mmj::hive)
-target_compile_options(hive.contract_check PRIVATE ${MMJ_WARNINGS})
-foreach(layout b s r)
-    foreach(which 0 1)
-        add_test(NAME hive.contract_check.${layout}${which} COMMAND hive.contract_check ${layout} ${which})
-        set_tests_properties(hive.contract_check.${layout}${which} PROPERTIES WILL_FAIL TRUE LABELS hive)
-    endforeach()
+# for_each and erase_if must abort, in every build type, when f or pred inserts or erases
+# (death tests).
+mmj_gtest(hive.contract_check ${TS}/hive/contract_check.cpp LIBS mmj::hive LABELS hive)
+# White-box stress test of hive_bitmap (not a CTest test: a minute or two with sanitizers).
+# It reads private state, so it is built against a copy of the bitmap headers, made at configure
+# time, in which private members are public:
+#   cmake --build <dir> --target hive.stress_bitmap, then run it.
+set(open_headers ${CMAKE_CURRENT_BINARY_DIR}/hive_open_headers)
+set(bitmap_headers hive_common.hpp hive_link.hpp hive_bitmap.hpp
+    hive_bitmap/block.hpp hive_bitmap/container.hpp hive_bitmap/iterator.hpp)
+file(MAKE_DIRECTORY ${open_headers}/hive/hive_bitmap)
+foreach(h ${bitmap_headers})
+    set(src ${CMAKE_CURRENT_SOURCE_DIR}/include/hive/${h})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${src})
+    file(READ ${src} text)
+    if(h MATCHES "^hive_bitmap/")
+        string(REGEX REPLACE "\n([ \t]*)private:" "\n\\1public:" text "${text}")
+        string(REPLACE "\nclass hive_bitmap : private" "\nstruct hive_bitmap : public" text "${text}")
+        string(REPLACE "\nclass hive_iterator : private" "\nclass hive_iterator : public" text "${text}")
+    endif()
+    file(WRITE ${open_headers}/tmp "${text}")
+    file(COPY_FILE ${open_headers}/tmp ${open_headers}/hive/${h} ONLY_IF_DIFFERENT)
 endforeach()
+mmj_target(hive.stress_bitmap ${TS}/hive/stress_bitmap.cpp LIBS GTest::gtest_main)
+set_target_properties(hive.stress_bitmap PROPERTIES EXCLUDE_FROM_ALL TRUE)
+target_include_directories(hive.stress_bitmap PRIVATE ${open_headers})
 if(TBB_FOUND)
-    mmj_test(hive.parallel_tbb_test ${TS}/hive/parallel_tbb_test.cpp
+    mmj_gtest(hive.parallel_tbb_test ${TS}/hive/parallel_tbb_test.cpp
              LIBS mmj::hive_tbb LABELS "hive;parallel;tbb")
     # Plain iteration against blocks() and parallel_for_each (not a test):
     # cmake --build <dir> --target hive_bench_blocks, then run it.
@@ -220,7 +286,7 @@ if(TBB_FOUND)
 endif()
 
 # Every header together in one translation unit: catches name clashes in mmj::containers.
-mmj_test(all_headers ${TS}/all_headers.cpp
+mmj_gtest(all_headers ${TS}/all_headers.cpp
          LIBS mmj::containers LABELS workspace)
 target_include_directories(all_headers PRIVATE
     $<$<NOT:$<BOOL:${TBB_FOUND}>>:${STUB}>)
@@ -264,10 +330,10 @@ if(MMJ_PLF_COMPARISON)
     target_compile_definitions(hive_bench PRIVATE WITH_PLF)
     target_link_libraries(hive_bench PRIVATE mmj_plf_hive)
     # Our hive test suite run against plf::hive (not a CTest test: plf fails a few checks).
-    add_executable(hive_test_plf EXCLUDE_FROM_ALL ${TS}/hive/test_hive.cpp)
+    mmj_target(hive_test_plf ${TS}/hive/test_hive.cpp
+               LIBS mmj_plf_hive GTest::gtest_main DEFS HIVE_PLF)
+    set_target_properties(hive_test_plf PROPERTIES EXCLUDE_FROM_ALL TRUE)
     target_include_directories(hive_test_plf PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-    target_compile_definitions(hive_test_plf PRIVATE HIVE_PLF)
-    target_link_libraries(hive_test_plf PRIVATE mmj_plf_hive)
 endif()
 
 # ---- benchmark results in the docs -------------------------------------------------------

@@ -50,6 +50,7 @@ namespace impl = reference_impl;
 #include <array>
 #include <cassert>
 #include <cstdio>
+#include <gtest/gtest.h>
 #include <list>
 #include <map>
 #include <random>
@@ -61,33 +62,12 @@ namespace impl = reference_impl;
 using impl::hive;
 using impl::hive_limits;
 
-#ifdef HIVE_PLF  // report every failure and carry on, to survey a foreign implementation
-static int failures = 0;
-#define CHECK(c)                                                                      \
-    do {                                                                              \
-        if (!(c)) {                                                                   \
-            ++failures;                                                               \
-            std::fprintf(stderr, "%s:%d CHECK failed: %s\n", __FILE__, __LINE__, #c); \
-        }                                                                             \
-    } while (0)
-#define RUN(x)                                                               \
-    try {                                                                    \
-        x;                                                                   \
-    } catch (const std::exception& e) {                                      \
-        ++failures;                                                          \
-        std::fprintf(stderr, "%s threw %s\n", #x, e.what());                 \
-    }
+// Every check reports its failure and the test carries on (also when surveying a foreign
+// implementation, which may throw where ours would not: GoogleTest reports that too).
+#ifdef HIVE_PLF
 #define LIMIT_ERROR std::exception
 #else
-#define RUN(x) x
 #define LIMIT_ERROR std::length_error
-#define CHECK(c)                                                                  \
-    do {                                                                          \
-        if (!(c)) {                                                               \
-            std::fprintf(stderr, "%s:%d CHECK failed: %s\n", __FILE__, __LINE__, #c); \
-            std::abort();                                                         \
-        }                                                                         \
-    } while (0)
 #endif
 
 // ------------------------------------------------------------------ helpers
@@ -143,29 +123,29 @@ std::vector<int> ids(const H& h) {
 // Validate everything observable about a hive against a multiset of ids.
 template <class H>
 void validate(const H& h, const std::multiset<int>& ref) {
-    CHECK(h.size() == ref.size());
-    CHECK(h.empty() == ref.empty());
-    CHECK(h.capacity() >= h.size());
+    EXPECT_TRUE(h.size() == ref.size());
+    EXPECT_TRUE(h.empty() == ref.empty());
+    EXPECT_TRUE(h.capacity() >= h.size());
 
     std::vector<int> fwd = ids(h);
-    CHECK(fwd.size() == ref.size());
+    EXPECT_TRUE(fwd.size() == ref.size());
     std::multiset<int> got(fwd.begin(), fwd.end());
-    CHECK(got == ref);
+    EXPECT_TRUE(got == ref);
 
     std::vector<int> bwd;
     for (auto it = h.rbegin(); it != h.rend(); ++it) bwd.push_back(it->id);
     std::reverse(bwd.begin(), bwd.end());
-    CHECK(bwd == fwd);
+    EXPECT_TRUE(bwd == fwd);
 
     using std::distance;
-    CHECK(distance(h.begin(), h.end()) == (long)h.size());
-    CHECK(distance(h.end(), h.begin()) == -(long)h.size());
+    EXPECT_TRUE(distance(h.begin(), h.end()) == (long)h.size());
+    EXPECT_TRUE(distance(h.end(), h.begin()) == -(long)h.size());
 
     // strict ordering, get_iterator round trip
     auto prev = h.end();
     for (auto it = h.begin(); it != h.end(); ++it) {
-        if (prev != h.end()) CHECK(prev < it && it > prev && (prev <=> it) < 0);
-        CHECK(h.get_iterator(&*it) == it);
+        if (prev != h.end()) { EXPECT_TRUE(prev < it && it > prev && (prev <=> it) < 0); }
+        EXPECT_TRUE(h.get_iterator(&*it) == it);
         prev = it;
     }
 }
@@ -192,7 +172,7 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
         if (op < 45 || h.empty()) {
             int id = next_id++;
             auto it = h.emplace(id);
-            CHECK(it->id == id);
+            EXPECT_TRUE(it->id == id);
             ref.insert(id);
             where[id] = &*it;
         } else if (op < 80) {
@@ -201,7 +181,7 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
             auto nx = std::next(it);
             int nx_id = nx == h.end() ? -1 : nx->id;
             auto r = h.erase(it);
-            CHECK(r == h.end() ? nx_id == -1 : r->id == nx_id);
+            EXPECT_TRUE(r == h.end() ? nx_id == -1 : r->id == nx_id);
             ref.erase(ref.find(id));
             where.erase(id);
         } else if (op < 84) {
@@ -209,7 +189,7 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
             if (b < a) std::swap(a, b);
             for (auto i = a; i != b; ++i) { ref.erase(ref.find(i->id)); where.erase(i->id); }
             auto r = h.erase(a, b);
-            CHECK(r == b || (b == h.end() && r == h.end()));
+            EXPECT_TRUE(r == b || (b == h.end() && r == h.end()));
         } else if (op < 87) {
             int n = rnd(40);
             std::vector<Obj> src;
@@ -227,8 +207,8 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
             for (auto& x : other) { ref.insert(x.id); where[x.id] = &x; }
             auto cap = h.capacity() + other.capacity();
             h.splice(other);
-            CHECK(other.empty());
-            CHECK(h.capacity() + other.capacity() == cap);
+            EXPECT_TRUE(other.empty());
+            EXPECT_TRUE(h.capacity() + other.capacity() == cap);
         } else if (op < 90) {
             h.reserve(h.size() + rnd(200));
         } else if (op < 91) {
@@ -244,16 +224,16 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
 #else
             std::size_t mn = 1 + rnd(20), mx = mn + rnd(50);
 #endif
-            CHECK(mx <= hard.max);
+            EXPECT_TRUE(mx <= hard.max);
             h.reshape({mn, mx});
-            CHECK(h.block_capacity_limits().min == mn && h.block_capacity_limits().max == mx);
+            EXPECT_TRUE(h.block_capacity_limits().min == mn && h.block_capacity_limits().max == mx);
             h.reshape(lim);
             where.clear();
             for (auto& x : h) where[x.id] = &x;
         } else if (op < 94) {
             h.sort();
             auto v = ids(h);
-            CHECK(std::is_sorted(v.begin(), v.end()));
+            EXPECT_TRUE(std::is_sorted(v.begin(), v.end()));
             where.clear();
             for (auto& x : h) where[x.id] = &x;
         } else if (op < 95) {
@@ -261,7 +241,7 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
             validate(copy, ref);
             hive<Obj> moved(std::move(copy));
             validate(moved, ref);
-            CHECK(copy.empty());
+            EXPECT_TRUE(copy.empty());
         } else if (op < 96) {
             // advance/next/prev/distance agree with single steps
             if (h.size() > 1) {
@@ -269,11 +249,11 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
                 auto ia = h.begin(); for (int i = 0; i < a; ++i) ++ia;
                 auto ib = h.begin(); for (int i = 0; i < b; ++i) ++ib;
                 using std::next; using std::prev; using std::distance;
-                CHECK(next(h.begin(), a) == ia);
-                CHECK(next(h.begin(), b) == ib);
-                CHECK(prev(h.end(), long(h.size()) - a) == ia);
-                CHECK(distance(ia, ib) == b - a);
-                auto t = ib; using std::advance; advance(t, a - b); CHECK(t == ia);
+                EXPECT_TRUE(next(h.begin(), a) == ia);
+                EXPECT_TRUE(next(h.begin(), b) == ib);
+                EXPECT_TRUE(prev(h.end(), long(h.size()) - a) == ia);
+                EXPECT_TRUE(distance(ia, ib) == b - a);
+                auto t = ib; using std::advance; advance(t, a - b); EXPECT_TRUE(t == ia);
             }
         } else if (op < 97) {
             int k = rnd(5);
@@ -281,7 +261,7 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
             std::size_t want = 0;
             for (auto it = ref.begin(); it != ref.end();)
                 if (*it % 5 == k) { where.erase(*it); it = ref.erase(it); ++want; } else ++it;
-            CHECK(removed == want);
+            EXPECT_TRUE(removed == want);
         } else if (op < 98) {
             if (rnd(4) == 0) { h.clear(); ref.clear(); where.clear(); }
         } else {
@@ -292,11 +272,11 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
             bool threw = false;
             try { h.emplace(next_id); } catch (int) { threw = true; }
             throw_countdown = -1;
-            CHECK(threw);
-            CHECK(h.size() == sz && ids(h) == before);
+            EXPECT_TRUE(threw);
+            EXPECT_TRUE(h.size() == sz && ids(h) == before);
         }
 
-        for (auto& [id, p] : where) CHECK(p->id == id);
+        for (auto& [id, p] : where) EXPECT_TRUE(p->id == id);
         if (step % 16 == 0) validate(h, ref);
     }
     validate(h, ref);
@@ -323,28 +303,28 @@ void test_interface() {
     static_assert(std::is_same_v<decltype(b), hive<int>>);
     hive c(impl::from_range, v);
     static_assert(std::is_same_v<decltype(c), hive<int>>);
-    CHECK(c.size() == 3);
+    EXPECT_TRUE(c.size() == 3);
 #endif
     hive<int> d(5, 7);
-    CHECK(d.size() == 5 && std::ranges::all_of(d, [](int x) { return x == 7; }));
+    EXPECT_TRUE(d.size() == 5 && std::ranges::all_of(d, [](int x) { return x == 7; }));
     hive<int> e(4);
-    CHECK(e.size() == 4);
+    EXPECT_TRUE(e.size() == 4);
     hive<int> f({10, 3}, hive_limits(2, 4));
-    CHECK(f.block_capacity_limits().max == 4);
+    EXPECT_TRUE(f.block_capacity_limits().max == 4);
 
     hive<int>::iterator it = a.begin();
     hive<int>::const_iterator cit = it;
-    CHECK(it == cit && cit == it && !(it < cit));
+    EXPECT_TRUE(it == cit && cit == it && !(it < cit));
 
     a.assign({9, 9, 8, 8, 8, 7});
-    CHECK(a.unique() == 3 && a.size() == 3);
+    EXPECT_TRUE(a.unique() == 3 && a.size() == 3);
     a.assign(3, 1);
-    CHECK(a.size() == 3);
+    EXPECT_TRUE(a.size() == 3);
     a.assign_range(v);
-    CHECK(a.size() == 3);
+    EXPECT_TRUE(a.size() == 3);
     a = {1, 2};
-    CHECK(a.size() == 2);
-    CHECK(erase(a, 1) == 1 && a.size() == 1);
+    EXPECT_TRUE(a.size() == 2);
+    EXPECT_TRUE(erase(a, 1) == 1 && a.size() == 1);
 
 #ifndef HIVE_PLF
     {   // is_within_hard_limits matches what the constructors accept
@@ -360,47 +340,47 @@ void test_interface() {
         constexpr hive_limits hl = hive<int>::block_capacity_hard_limits();
         static_assert(hl.min <= d.min && d.min <= d.max && d.max <= hl.max);
         hive<int> dflt;
-        CHECK(dflt.block_capacity_limits().min == d.min && dflt.block_capacity_limits().max == d.max);
+        EXPECT_TRUE(dflt.block_capacity_limits().min == d.min && dflt.block_capacity_limits().max == d.max);
         hive<int> sized(100);
-        CHECK(sized.block_capacity_limits().min == d.min && sized.block_capacity_limits().max == d.max);
+        EXPECT_TRUE(sized.block_capacity_limits().min == d.min && sized.block_capacity_limits().max == d.max);
         constexpr hive_limits dbig = hive<std::array<char, 4096>>::block_capacity_default_limits();
         static_assert(dbig.min <= dbig.max && dbig.max <= hive<std::array<char, 4096>>::block_capacity_hard_limits().max);
     }
     bool threw = false;
     try { hive<int> bad(hive_limits(10, 5)); } catch (const LIMIT_ERROR&) { threw = true; }
-    CHECK(threw);
+    EXPECT_TRUE(threw);
     threw = false;
     try { hive<int> bad(hive_limits(1, 1u << 20)); } catch (const LIMIT_ERROR&) { threw = true; }
-    CHECK(threw);
+    EXPECT_TRUE(threw);
 
     // splice limit check
     hive<int> small(hive_limits(2, 2)), big(hive_limits(50, 50));
     big.insert(10, 1);
     threw = false;
     try { small.splice(big); } catch (const LIMIT_ERROR&) { threw = true; }
-    CHECK(threw && big.size() == 10);
+    EXPECT_TRUE(threw && big.size() == 10);
 
     // reverse iteration over an empty hive
     hive<int> empty;
-    CHECK(empty.begin() == empty.end() && empty.rbegin() == empty.rend());
+    EXPECT_TRUE(empty.begin() == empty.end() && empty.rbegin() == empty.rend());
     empty.shrink_to_fit();
     empty.sort();
-    CHECK(empty.unique() == 0);
+    EXPECT_TRUE(empty.unique() == 0);
 }
 
 void test_reserve_and_capacity() {
     hive<int> h(hive_limits(4, 16));
     h.reserve(100);
-    CHECK(h.capacity() >= 100);
+    EXPECT_TRUE(h.capacity() >= 100);
     auto cap = h.capacity();
     for (int i = 0; i < 100; ++i) h.insert(i);
-    CHECK(h.capacity() == cap);  // reserved blocks are used before allocating
+    EXPECT_TRUE(h.capacity() == cap);  // reserved blocks are used before allocating
     h.clear();
-    CHECK(h.capacity() == cap);  // clear keeps blocks as reserved
+    EXPECT_TRUE(h.capacity() == cap);  // clear keeps blocks as reserved
     h.trim_capacity(50);
-    CHECK(h.capacity() >= 50 && h.capacity() < cap);
+    EXPECT_TRUE(h.capacity() >= 50 && h.capacity() < cap);
     h.trim_capacity();
-    CHECK(h.capacity() == 0);
+    EXPECT_TRUE(h.capacity() == 0);
 
     // erase-reuse keeps the hive's footprint flat
     for (int i = 0; i < 1000; ++i) h.insert(i);
@@ -409,10 +389,10 @@ void test_reserve_and_capacity() {
         for (auto it = h.begin(); it != h.end();) it = (*it % 3 == 0) ? h.erase(it) : std::next(it);
         while (h.size() < 1000) h.insert(int(h.size()) * 7 + round);
     }
-    CHECK(h.capacity() == cap);
+    EXPECT_TRUE(h.capacity() == cap);
 
     h.shrink_to_fit();
-    CHECK(h.capacity() == h.size() || h.capacity() < cap);
+    EXPECT_TRUE(h.capacity() == h.size() || h.capacity() < cap);
 }
 
 void test_hard_limit_blocks() {
@@ -420,15 +400,15 @@ void test_hard_limit_blocks() {
     auto hard = hive<char>::block_capacity_hard_limits();
     hive<char> h(hive_limits(hard.max, hard.max));
     for (std::size_t i = 0; i < hard.max; ++i) h.insert(char(i));
-    CHECK(h.capacity() == hard.max);
+    EXPECT_TRUE(h.capacity() == hard.max);
     auto it = h.begin();
     ++it;
     while (std::next(it) != h.end()) it = h.erase(it);  // erase all but first and last
-    CHECK(h.size() == 2);
-    CHECK(std::distance(h.begin(), h.end()) == 2);
-    CHECK(*std::prev(h.end()) == char(hard.max - 1));
+    EXPECT_TRUE(h.size() == 2);
+    EXPECT_TRUE(std::distance(h.begin(), h.end()) == 2);
+    EXPECT_TRUE(*std::prev(h.end()) == char(hard.max - 1));
     for (std::size_t i = 0; i < hard.max - 2; ++i) h.insert('x');  // refill the run
-    CHECK(h.capacity() == hard.max && h.size() == hard.max);
+    EXPECT_TRUE(h.capacity() == hard.max && h.size() == hard.max);
 }
 
 void test_allocator() {
@@ -439,16 +419,16 @@ void test_allocator() {
         for (int i = 0; i < 100; ++i) a.emplace(i);
         hive<Obj, A> b(hive_limits(3, 7), A(2));  // the target keeps its own limits
         b = std::move(a);  // unequal, non-propagating: element-wise move
-        CHECK(b.size() == 100 && b.get_allocator().tag == 2);
+        EXPECT_TRUE(b.size() == 100 && b.get_allocator().tag == 2);
         hive<Obj, A> c(std::move(b), A(2));  // equal: steal
-        CHECK(c.size() == 100 && b.empty());
+        EXPECT_TRUE(c.size() == 100 && b.empty());
         hive<Obj, A> d(c, A(3));
-        CHECK(d.size() == 100);
+        EXPECT_TRUE(d.size() == 100);
         d = c;
-        CHECK(d.size() == 100 && d.get_allocator().tag == 3);
+        EXPECT_TRUE(d.size() == 100 && d.get_allocator().tag == 3);
         hive<Obj, A> e(hive_limits(3, 7), A(3));
         e.splice(d);
-        CHECK(e.size() == 100 && d.empty());
+        EXPECT_TRUE(e.size() == 100 && d.empty());
     }
     {   // std::hive: copy assignment and unequal-allocator move assignment keep the target's
         // limits, and the move leaves its source empty
@@ -456,13 +436,13 @@ void test_allocator() {
         hive<Obj, A> src(hive_limits(3, 7), A(1)), dst(hive_limits(5, 9), A(2)), cpy(hive_limits(4, 8), A(2));
         for (int i = 0; i < 50; ++i) src.emplace(i);
         cpy = src;
-        CHECK(cpy.size() == 50 && cpy.block_capacity_limits().min == 4 && cpy.block_capacity_limits().max == 8);
+        EXPECT_TRUE(cpy.size() == 50 && cpy.block_capacity_limits().min == 4 && cpy.block_capacity_limits().max == 8);
         dst = std::move(src);
-        CHECK(dst.size() == 50 && src.empty());
-        CHECK(dst.block_capacity_limits().min == 5 && dst.block_capacity_limits().max == 9);
+        EXPECT_TRUE(dst.size() == 50 && src.empty());
+        EXPECT_TRUE(dst.block_capacity_limits().min == 5 && dst.block_capacity_limits().max == 9);
     }
-    CHECK(live_bytes == 0);
-    CHECK(live_objects == 0);
+    EXPECT_TRUE(live_bytes == 0);
+    EXPECT_TRUE(live_objects == 0);
 }
 
 void test_exceptions_in_bulk() {
@@ -471,16 +451,16 @@ void test_exceptions_in_bulk() {
     std::vector<Obj> src;
     for (int i = 100; i < 140; ++i) src.emplace_back(i);
     throw_countdown = 10;
-    try { h.insert(src.begin(), src.end()); CHECK(false); } catch (int) {}
+    try { h.insert(src.begin(), src.end()); ADD_FAILURE() << "expected an exception"; } catch (int) {}
     throw_countdown = -1;
-    CHECK(h.size() == 29);  // basic guarantee: the first 9 made it, nothing leaked
+    EXPECT_TRUE(h.size() == 29);  // basic guarantee: the first 9 made it, nothing leaked
     std::multiset<int> ref;
     for (auto& x : h) ref.insert(x.id);
     validate(h, ref);
 
     // throwing copy during copy-construction must not leak
     throw_countdown = 15;
-    try { hive<Obj> copy(h); CHECK(false); } catch (int) {}
+    try { hive<Obj> copy(h); ADD_FAILURE() << "expected an exception"; } catch (int) {}
     throw_countdown = -1;
 }
 
@@ -489,14 +469,14 @@ void test_throw_at_every_append_position() {
         hive<Obj> h(hive_limits(64, 64));
         for (int i = 0; i < k; ++i) h.emplace(i);
         throw_countdown = 1;
-        try { h.emplace(-1); CHECK(false); } catch (int) {}
+        try { h.emplace(-1); ADD_FAILURE() << "expected an exception"; } catch (int) {}
         throw_countdown = -1;
-        CHECK(h.size() == std::size_t(k));
+        EXPECT_TRUE(h.size() == std::size_t(k));
         std::size_t n = 0;
-        for (auto it = h.begin(); it != h.end(); ++it, ++n) CHECK(it->id == int(n));
-        CHECK(n == std::size_t(k));
+        for (auto it = h.begin(); it != h.end(); ++it, ++n) EXPECT_TRUE(it->id == int(n));
+        EXPECT_TRUE(n == std::size_t(k));
         h.emplace(k);  // and the hive keeps working
-        CHECK(h.size() == std::size_t(k + 1));
+        EXPECT_TRUE(h.size() == std::size_t(k + 1));
     }
 }
 
@@ -511,13 +491,13 @@ void test_sort_unique() {
     for (auto& x : h) addrs.push_back(&x);
     h.sort(std::greater<>());
     std::sort(ref.begin(), ref.end(), std::greater<>());
-    CHECK(std::ranges::equal(h, ref));
+    EXPECT_TRUE(std::ranges::equal(h, ref));
     std::size_t i = 0;
-    for (auto& x : h) CHECK(&x == addrs[i++]);  // sort moves values, not slots
+    for (auto& x : h) EXPECT_TRUE(&x == addrs[i++]);  // sort moves values, not slots
     auto removed = h.unique();
     ref.erase(std::unique(ref.begin(), ref.end()), ref.end());
-    CHECK(std::ranges::equal(h, ref));
-    CHECK(removed == addrs.size() - ref.size());
+    EXPECT_TRUE(std::ranges::equal(h, ref));
+    EXPECT_TRUE(removed == addrs.size() - ref.size());
 }
 
 void test_splice_reuses_space() {
@@ -526,12 +506,12 @@ void test_splice_reuses_space() {
     a.insert(3, 1);                       // tail block: 3 of 10 used
     b.insert(10, 2);
     a.splice(b);
-    CHECK(a.size() == 13 && a.capacity() == 20);
+    EXPECT_TRUE(a.size() == 13 && a.capacity() == 20);
     for (int i = 0; i < 7; ++i) a.insert(3);  // fills the old tail's free space
-    CHECK(a.capacity() == 20);
+    EXPECT_TRUE(a.capacity() == 20);
     std::multiset<int> ref;
     for (int x : a) ref.insert(x);
-    CHECK(ref.count(1) == 3 && ref.count(2) == 10 && ref.count(3) == 7);
+    EXPECT_TRUE(ref.count(1) == 3 && ref.count(2) == 10 && ref.count(3) == 7);
 }
 
 struct Twelve { int a, b, c; };
@@ -564,8 +544,8 @@ void churn_get_iterator(Make make, unsigned seed) {
             if (step % 97 == 0)
                 for (auto it = h.begin(); it != h.end(); ++it) {
                     auto g = h.get_iterator(&*it);
-                    CHECK(g == it && std::next(g) == std::next(it));
-                    if (it != h.begin()) CHECK(std::prev(g) == std::prev(it) && std::prev(it) < g);
+                    EXPECT_TRUE(g == it && std::next(g) == std::next(it));
+                    if (it != h.begin()) { EXPECT_TRUE(std::prev(g) == std::prev(it) && std::prev(it) < g); }
                 }
             if (step % 7 == 0 && !h.empty()) {  // erase through a looked-up iterator
                 auto it = h.begin();
@@ -573,12 +553,12 @@ void churn_get_iterator(Make make, unsigned seed) {
                 auto nx = std::next(it);
                 bool at_end = nx == h.end();
                 auto r = h.erase(h.get_iterator(&*it));
-                CHECK(at_end ? r == h.end() : r == nx);
+                EXPECT_TRUE(at_end ? r == h.end() : r == nx);
             }
         }
         std::size_t n = 0;
-        for (auto it = h.begin(); it != h.end(); ++it, ++n) CHECK(h.get_iterator(&*it) == it);
-        CHECK(n == h.size());
+        for (auto it = h.begin(); it != h.end(); ++it, ++n) EXPECT_TRUE(h.get_iterator(&*it) == it);
+        EXPECT_TRUE(n == h.size());
     }
 }
 
@@ -601,14 +581,14 @@ void test_for_each_and_erase_if() {
 
         std::vector<int> a(h.begin(), h.end()), b;
         for_each(h, [&](int& x) { b.push_back(x); });
-        CHECK(a == b);
+        EXPECT_TRUE(a == b);
         b.clear();
         const hive<int>& ch = h;
         for_each(ch, [&](const int& x) { b.push_back(x); });
-        CHECK(a == b);
+        EXPECT_TRUE(a == b);
         b.clear();
         for (auto blk : h.blocks()) blk.for_each([&](int& x) { b.push_back(x); });
-        CHECK(a == b);
+        EXPECT_TRUE(a == b);
         auto counter = for_each(h, [k = 0](int&) mutable { ++k; return k; });  // returns f
         (void)counter;
 
@@ -616,15 +596,15 @@ void test_for_each_and_erase_if() {
         std::vector<int> kept, seen;
         for (int x : a) if (x % m != 0) kept.push_back(x);
         const auto erased = erase_if(h, [&](const int& x) { seen.push_back(x); return x % m == 0; });
-        CHECK(seen == a);
-        CHECK(erased == a.size() - kept.size());
-        CHECK(std::vector<int>(h.begin(), h.end()) == kept && h.size() == kept.size());
+        EXPECT_TRUE(seen == a);
+        EXPECT_TRUE(erased == a.size() - kept.size());
+        EXPECT_TRUE(std::vector<int>(h.begin(), h.end()) == kept && h.size() == kept.size());
         for (int i = 0; i < 200; ++i) h.insert(100000 + i);
-        CHECK(h.size() == kept.size() + 200);
-        CHECK(erase_if(h, [](const int&) { return true; }) == kept.size() + 200);
-        CHECK(h.empty() && h.begin() == h.end());
+        EXPECT_TRUE(h.size() == kept.size() + 200);
+        EXPECT_TRUE(erase_if(h, [](const int&) { return true; }) == kept.size() + 200);
+        EXPECT_TRUE(h.empty() && h.begin() == h.end());
         h.insert(5);
-        CHECK(h.size() == 1 && *h.begin() == 5);
+        EXPECT_TRUE(h.size() == 1 && *h.begin() == 5);
     }
 }
 
@@ -640,9 +620,9 @@ void test_block_count() {
     static_assert(std::ranges::sized_range<decltype(std::declval<hive<int>&>().blocks())>);
     static_assert(std::ranges::sized_range<decltype(std::declval<const hive<int>&>().blocks())>);
     std::mt19937_64 r(13);
-#define CHECK_BLOCKS(h) CHECK((h).blocks().size() == walked_blocks(h) && (h).blocks().empty() == ((h).blocks().size() == 0))
+#define CHECK_BLOCKS(h) EXPECT_TRUE((h).blocks().size() == walked_blocks(h) && (h).blocks().empty() == ((h).blocks().size() == 0))
     hive<int> e;
-    CHECK(e.blocks().size() == 0 && e.blocks().empty());
+    EXPECT_TRUE(e.blocks().size() == 0 && e.blocks().empty());
     for (int round = 0; round < 60; ++round) {
         hive<int> h(hive_limits(4, 16 + r() % 48));
         for (int i = 0; i < 2000; ++i) h.insert(int(r() % 500));
@@ -658,7 +638,7 @@ void test_block_count() {
         hive<int> o(h.block_capacity_limits());
         for (int i = 0; i < 400; ++i) o.insert(-i);
         h.splice(o);
-        CHECK_BLOCKS(h); CHECK_BLOCKS(o); CHECK(o.blocks().size() == 0);
+        CHECK_BLOCKS(h); CHECK_BLOCKS(o); EXPECT_TRUE(o.blocks().size() == 0);
         switch (round % 6) {
             case 0: h.reshape(hive_limits(8, 8)); break;
             case 1: h.shrink_to_fit(); break;
@@ -671,9 +651,9 @@ void test_block_count() {
         }
         CHECK_BLOCKS(h);
         h.clear();
-        CHECK_BLOCKS(h); CHECK(h.blocks().empty());
+        CHECK_BLOCKS(h); EXPECT_TRUE(h.blocks().empty());
         h.insert(1);
-        CHECK(h.blocks().size() == 1);
+        EXPECT_TRUE(h.blocks().size() == 1);
     }
 #undef CHECK_BLOCKS
 }
@@ -694,40 +674,51 @@ void test_blocks() {
         for (auto blk : h.blocks()) {
             std::size_t n = 0;
             for (int& x : blk) { b.push_back(x); ++n; }
-            CHECK(n == blk.size() && !blk.empty());
+            EXPECT_TRUE(n == blk.size() && !blk.empty());
             total += blk.size();
         }
-        CHECK(a == b && total == h.size());
+        EXPECT_TRUE(a == b && total == h.size());
         const hive<int>& c = h;
         std::size_t cn = 0;
         for (auto blk : c.blocks()) for (const int& x : blk) { (void)x; ++cn; }
-        CHECK(cn == h.size());
+        EXPECT_TRUE(cn == h.size());
         for (auto blk : h.blocks()) for (int& x : blk) x += 1;   // mutable through a block view
-        CHECK(a.empty() || *h.begin() == a.front() + 1);
+        EXPECT_TRUE(a.empty() || *h.begin() == a.front() + 1);
     }
     hive<int> empty;
-    CHECK(empty.blocks().empty() && empty.blocks().begin() == empty.blocks().end());
+    EXPECT_TRUE(empty.blocks().empty() && empty.blocks().begin() == empty.blocks().end());
     static_assert(std::forward_iterator<decltype(empty.blocks().begin())>);
 }
 #endif
 
-int main() {
+// Each test must leave no element alive and no construction set to throw.
+class Hive : public ::testing::Test {
+  protected:
+    void SetUp() override { live_objects = 0; throw_countdown = -1; }
+    void TearDown() override {
+        EXPECT_EQ(live_objects, 0) << "elements leaked or destroyed twice";
+        throw_countdown = -1;
+    }
+};
+
 #ifdef HIVE_MARKERS
+TEST_F(Hive, MarkerSpacing) {
     std::printf("marker spacing: int %zu, Twelve %zu, Obj %zu (default for long: %zu, 64B: %zu)\n",
                 hive<int>::marker_spacing(), hive<Twelve>::marker_spacing(), hive<Obj>::marker_spacing(),
                 hive<long>::marker_spacing(), hive<std::array<char, 64>>::marker_spacing());
-#endif
-#ifndef HIVE_MARKERS
+}
+#else
+TEST_F(Hive, GetIteratorRejectsForeignPointers) {
     {   // foreign, erased and reserved-block pointers are rejected safely
         hive<int> h{1, 2, 3}, other{4};
         int local = 0;
-        CHECK(h.get_iterator(&local) == h.end());
-        CHECK(h.get_iterator(&*other.begin()) == h.end());
+        EXPECT_TRUE(h.get_iterator(&local) == h.end());
+        EXPECT_TRUE(h.get_iterator(&*other.begin()) == h.end());
         const int* gone = &*h.begin();
         h.erase(h.begin());
-        CHECK(h.get_iterator(gone) == h.end());
+        EXPECT_TRUE(h.get_iterator(gone) == h.end());
         h.clear();
-        CHECK(h.get_iterator(gone) == h.end());
+        EXPECT_TRUE(h.get_iterator(gone) == h.end());
 
         // pointer into a freed block (ASan flags any read of the dead header)
         hive<int> f(hive_limits(4, 4));
@@ -736,50 +727,50 @@ int main() {
         f.clear();
         f.trim_capacity();
         for (int i = 0; i < 40; ++i) f.insert(i);
-        CHECK(f.get_iterator(freed) == f.end() || *f.get_iterator(freed) >= 0);
+        EXPECT_TRUE(f.get_iterator(freed) == f.end() || *f.get_iterator(freed) >= 0);
 
         // after splice, the source must no longer claim the moved elements
         hive<int> a(hive_limits(4, 4)), b(hive_limits(4, 4));
         for (int i = 0; i < 20; ++i) b.insert(i);
         const int* moved = &*std::next(b.begin(), 9);
         a.splice(b);
-        CHECK(b.get_iterator(moved) == b.end());
-        CHECK(a.get_iterator(moved) != a.end() && *a.get_iterator(moved) == *moved);
+        EXPECT_TRUE(b.get_iterator(moved) == b.end());
+        EXPECT_TRUE(a.get_iterator(moved) != a.end() && *a.get_iterator(moved) == *moved);
     }
-#endif
-    RUN(churn_get_iterator<int>([](int i) { return i; }, 1));
-    RUN(churn_get_iterator<Twelve>([](int i) { return Twelve{i, i, i}; }, 2));
-    RUN(churn_get_iterator<Obj>([](int i) { return Obj(i); }, 3));
-    RUN(test_splice_reuses_space());
-#ifndef HIVE_PLF
-    RUN(test_blocks());
-    RUN(test_for_each_and_erase_if());
-    RUN(test_block_count());
-#endif
-    RUN(test_interface());
-    RUN(test_reserve_and_capacity());
-    RUN(test_hard_limit_blocks());
-    RUN(test_sort_unique());
-    RUN(test_throw_at_every_append_position());
-    RUN(test_exceptions_in_bulk());
-    CHECK(live_objects == 0);
-    RUN(test_allocator());
-
-    const hive_limits limits[] = {{1, 1}, {1, 2}, {2, 3}, {3, 8}, {8, 64}, {8, 8192}};
-    unsigned seed = 1;
-    for (auto lim : limits) {
-#ifdef HIVE_CAPPED
-        const std::size_t hard = hive<Obj>::block_capacity_hard_limits().max;
-        lim = hive_limits(std::min(lim.min, hard), std::min(lim.max, hard));
-#endif
-        for (int rep = 0; rep < 6; ++rep) RUN(random_test(lim, seed++, 4000));
-    }
-    CHECK(live_objects == 0);
-#ifdef HIVE_PLF
-    if (failures) {
-        std::printf("%d check(s) failed\n", failures);
-        return 1;
-    }
-#endif
-    std::puts("all tests passed");
 }
+#endif
+
+TEST_F(Hive, ChurnGetIteratorInt) { churn_get_iterator<int>([](int i) { return i; }, 1); }
+TEST_F(Hive, ChurnGetIteratorTwelve) { churn_get_iterator<Twelve>([](int i) { return Twelve{i, i, i}; }, 2); }
+TEST_F(Hive, ChurnGetIteratorObj) { churn_get_iterator<Obj>([](int i) { return Obj(i); }, 3); }
+TEST_F(Hive, SpliceReusesSpace) { test_splice_reuses_space(); }
+#ifndef HIVE_PLF
+TEST_F(Hive, Blocks) { test_blocks(); }
+TEST_F(Hive, ForEachAndEraseIf) { test_for_each_and_erase_if(); }
+TEST_F(Hive, BlockCount) { test_block_count(); }
+#endif
+TEST_F(Hive, Interface) { test_interface(); }
+TEST_F(Hive, ReserveAndCapacity) { test_reserve_and_capacity(); }
+TEST_F(Hive, HardLimitBlocks) { test_hard_limit_blocks(); }
+TEST_F(Hive, SortUnique) { test_sort_unique(); }
+TEST_F(Hive, ThrowAtEveryAppendPosition) { test_throw_at_every_append_position(); }
+TEST_F(Hive, ExceptionsInBulk) { test_exceptions_in_bulk(); }
+TEST_F(Hive, Allocator) { test_allocator(); }
+
+// Random operations against a multiset, six seeds each, at the block capacity limits that the
+// parameter (0 to 5) picks from this list.
+class HiveRandom : public Hive, public ::testing::WithParamInterface<int> {};
+TEST_P(HiveRandom, AgainstMultiset) {
+    static const hive_limits limits[] = {{1, 1}, {1, 2}, {2, 3}, {3, 8}, {8, 64}, {8, 8192}};
+    hive_limits lim = limits[GetParam()];
+#ifdef HIVE_CAPPED
+    const std::size_t hard = hive<Obj>::block_capacity_hard_limits().max;
+    lim = hive_limits(std::min(lim.min, hard), std::min(lim.max, hard));
+#endif
+    for (int rep = 0; rep < 6; ++rep) {
+        const unsigned seed = unsigned(GetParam() * 6 + rep + 1);
+        SCOPED_TRACE(::testing::Message() << "seed " << seed);
+        random_test(lim, seed, 4000);
+    }
+}
+INSTANTIATE_TEST_SUITE_P(Limits, HiveRandom, ::testing::Range(0, 6));
