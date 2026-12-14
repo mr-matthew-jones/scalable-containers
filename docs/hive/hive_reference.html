@@ -698,6 +698,17 @@ class hive_simple;</pre><span class="n"></span></div></div>
 <li>Empty blocks move to a reserved list and are reused before any new allocation.</li>
 <li>An iterator is a block pointer and an index, 16 bytes.</li>
 </ul>
+<h2 id="skipfield-gaps">The skipfield as run-length gaps</h2>
+<p>Read a block's slots in order and call any slot without an element part of a gap. The skipfield is a run-length encoding of the gaps: each slot with an element gets 0, and each slot in a gap gets the length of its gap.</p>
+<pre>slot     0         1         2
+         01234567890123456789012345
+counter  00055555000220000001003330</pre>
+<p>Each gap stores its own length, so the iterator crosses it in one step. <code>++</code> from slot <var>k</var> reads counter <var>k</var>&nbsp;+&nbsp;1: 0 means the next slot holds an element, and <var>N</var> means the next element is <var>N</var>&nbsp;+&nbsp;1 slots on. From slot 2, counter 3 is 5, so <code>++</code> lands on slot 8. <code>--</code> from slot 8 reads counter 7, also 5, and lands on slot 2.</p>
+<p>So <code>++</code> only reads the first counter of a gap and <code>--</code> only the last. The counters in between are never read and need not be kept up to date (<code>?</code> is any value):</p>
+<pre>slot     0         1         2
+         01234567890123456789012345
+counter  0005???5000220000001003?30</pre>
+<p>Gaps of 1 or 2 slots have no interior, so <code>1</code> and <code>22</code> stay as they are. Erasing an element, or putting one back into a gap, changes only counters at the ends of gaps. This is a jump-counting skipfield, and it is what <code>hive_simple</code> and the <a href="#skipfield-hive">skipfield layout</a> store. The skipfield layout then mirrors the counters through a point in each block, as that page and <code>docs/hive/storage_layout_skipfield_hive.md</code> describe.</p>
 <h2>Particular to hive_simple</h2>
 <table><thead><tr><th>Aspect</th><th>hive_simple</th></tr></thead><tbody>
 <tr><td><code>get_iterator()</code></td><td class="bad">O(<var>B</var>): searches the blocks, about <!--m:hive.get_iterator.10M_elements.8B.simple-->1.7 &micro;s<!--/m--> at 10M elements</td></tr>
@@ -744,7 +755,7 @@ class hive_simple;</pre><span class="n"></span></div></div>
 
 <h2>How it works</h2>
 <ul>
-<li>hive_simple's 16-bit jump-counting skipfield and free list of runs, reorganised for speed.</li>
+<li>hive_simple's 16-bit <a href="#skipfield-gaps">jump-counting skipfield</a> and free list of runs, reorganised for speed.</li>
 <li>Slots run up and counters run down from a per-block point, BASE, so the iterator's two pointers (element and counter) determine BASE with a subtraction and an exact division, and BASE leads to the block. Each block picks the layout, counters below or above the slots, that wastes less of the memory the allocator returned.</li>
 <li>Markers: an int32 offset every <var>M</var> bytes, written lazily as appending reaches them.</li>
 <li>A fixed end guard after each block's last slot lets <code>++</code> find the end of a block without reading its header. Bit 0 of the element pointer marks sparse blocks, so <code>++</code> switches to a branch-free hop where holes are frequent.</li>

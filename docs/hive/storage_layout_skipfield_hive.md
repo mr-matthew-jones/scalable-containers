@@ -13,6 +13,37 @@ Every hive\_skipfield block keeps its elements in slots, with one 2-byte skip co
 
 The introductory diagrams use 10-byte elements and a marker every 100 bytes, so each marker fills exactly one cell. In practice the spacing is a power of two bytes (1024 for 8-byte elements). That lets a pointer find its nearest marker with a single bit mask. A marker then sits in whichever slot covers that boundary. The worked examples at the end show real memory, with markers every 32 bytes.
 
+## The skipfield as run-length gaps
+
+Before the memory layout, here is the idea behind the counters. Read the slots of a block in order and call any slot without an element part of a gap. The skipfield is a run-length encoding of the gaps: every slot with an element gets 0, and every slot in a gap gets the length of its gap.
+
+```text
+slot     0         1         2
+         01234567890123456789012345
+counter  00055555000220000001003330
+```
+
+This block has gaps of 5 (slots 3 to 7), 2 (slots 11 and 12), 1 (slot 19) and 3 (slots 22 to 24).
+
+Each gap stores its own length, so the iterator crosses it in one step. To find the element after slot k, ++ reads counter k + 1: 0 means slot k + 1 holds an element; N means a gap starts there, so the next element is N + 1 slots on. From slot 2, counter 3 is 5, so ++ lands on slot 8. -- does the same leftwards: from slot 8 it reads counter 7, which is also 5, and lands on slot 2.
+
+That example also shows that ++ only ever reads the first counter of a gap, and -- only the last. The counters in between are never read, so they need not be kept up to date:
+
+```text
+slot     0         1         2
+         01234567890123456789012345
+counter  0005???5000220000001003?30
+```
+
+Here ? means any value. Gaps of 1 or 2 slots have no interior, so 1 and 22 stay as they are. Erasing an element, or putting one back into a gap, then changes only counters at the ends of gaps, never every counter inside one. This form is called a jump-counting skipfield, and it is what hive\_skipfield and hive\_simple store.
+
+The rest of this document fills in the details of the real blocks:
+
+- A gap is any run of slots without an element: erased slots, slots not used yet, and slots that hold a marker.
+- The gap at the end of the block, made of slots not used yet, is only ever entered by ++, so it stores just its first counter.
+- Extra counters before slot 0 and after the last slot (START and END in the Key) tell -- and ++ where the block stops.
+- In memory, the counters are stored in reverse order, as explained in [Why the counters run backwards](#why-the-counters-run-backwards).
+
 ## Key
 
 Counter k always describes slot k, including the special slots, which take the numbers just outside the elements. These are the same numbers as the code's slots\[i\] and skip\[i\].
