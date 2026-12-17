@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// worklist: a parallel worklist of pending work, filled by many threads at once. Home turf for
-// index_set: concurrent inserts with many duplicates, a pending set that is emptied and refilled
+// worklist: a parallel worklist of pending work, filled by many threads at once. Suits
+// index_set well: concurrent inserts with many duplicates, a pending set that is emptied and refilled
 // every round, and iteration over only its members.
 //
 // The algorithm is label-correcting shortest paths (parallel Bellman-Ford, as in distance fields,

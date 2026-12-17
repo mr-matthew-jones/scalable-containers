@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // selection: a sparse selection on a 100M+ vertex mesh, marked by many threads at once, combined
-// with other sets, and iterated. Home turf for index_set: concurrent inserts with duplicates,
+// with other sets, and iterated. Suits index_set well: concurrent inserts with duplicates,
 // lazy set algebra, and iteration that touches only the members.
 //
 // On the mesh graph of graph_gen.hpp (vertices numbered patch by patch, so a selected region is a

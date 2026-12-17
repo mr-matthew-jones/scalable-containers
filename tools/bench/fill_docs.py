@@ -210,15 +210,17 @@ def workload_verdicts(container):
             t = html.escape(t.strip())
             return re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
 
-        out = ['<table class="stack"><thead><tr><th>Workload</th><th>Suits it?</th>'
+        out = ['<table class="stack"><thead><tr><th>Workload</th><th>Suitability</th><th>Why</th>'
                '<th>Result at 100M</th><th>Best pick</th></tr></thead><tbody>']
         for r in body:
             c = dict(zip(head, (x.strip() for x in r)))
             if c.get('For') != container:
                 continue
-            label = c['Label']
-            cls = ' class="good"' if label.startswith('Home') else ' class="bad"' if label.startswith('Worst') else ''
-            out.append(f'<tr><td>{md(c["Workload"])}</td><td{cls}>{md(label)}</td>'
+            label = c['Suitability']
+            if label not in ('Good', 'Neutral', 'Bad'):
+                raise Unknown(f'suitability must be Good, Neutral or Bad, not {label!r}, in {path}')
+            cls = {'Good': ' class="good"', 'Bad': ' class="bad"'}.get(label, '')
+            out.append(f'<tr><td>{md(c["Workload"])}</td><td{cls}>{md(label)}</td><td>{md(c["Why"])}</td>'
                        f'<td>{md(c["Result at 100M"])}</td><td>{md(c["Pick"])}</td></tr>')
         out.append('</tbody></table>')
         if len(out) == 2:
