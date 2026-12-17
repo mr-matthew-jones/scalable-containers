@@ -130,7 +130,7 @@ struct block {
     };
     static constexpr std::size_t S = sizeof(slot);
     static constexpr std::size_t M = Storage::cap_spacing(
-        bitmap_detail::pick_spacing(S, alignof(slot), hive_marker_spacing<T>::value));
+        bitmap_detail::pick_spacing(S, alignof(slot), detail::marker_spacing_v<T>));
     static_assert(M >= std::max({S + 8, 2 * S, alignof(slot), std::size_t(16)}),
                   "hive_bitmap: this element type is too large for the allocator's "
                   "relocation granularity (it needs 2 * sizeof(T) <= granularity); "

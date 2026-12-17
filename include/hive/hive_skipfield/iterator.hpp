@@ -511,6 +511,8 @@ public:
         return number_of(a_base, a.upper_layout()) <=> number_of(b_base, b.upper_layout());
     }
 
+#if MMJ_HIVE_EXTENSIONS  // ADL advance/next/prev/distance are extensions
+    // Fast advance/next/prev/distance, found by ADL (`using std::next; next(it, n);`).
     template <std::integral D>
     friend void advance(hive_iterator& it, D n) noexcept {
         if (n > 0) {
@@ -549,6 +551,7 @@ public:
         }
         return difference_type(n + count(lg, lg->skip[0], last.idx(lg)));
     }
+#endif
 };
 
 }  // namespace skipfield_detail

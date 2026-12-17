@@ -18,7 +18,20 @@ mix C++20 and C++23 translation units in one program. oneTBB only for `hive_para
 Everything is C++26 `std::hive` except what the headers mark `// EXTENSION` (the `hive_layout`
 parameter, `blocks()`, `for_each(h, f)`, `parallel_for_each(h, f)` in `hive_parallel.hpp`, and the
 marker-spacing tuning, fancy-pointer support and `hive_relocation_granularity`) or `// STRONGER` (O(1) `get_iterator()`). The reference page lists them in
-one table. `for_each`, `parallel_for_each` and `erase_if` require that `f` or `pred` does not
+one table.
+
+The extensions compile only when `MMJ_HIVE_EXTENSIONS` is 1, the default. Define it as 0 (in
+CMake, `-DMMJ_HIVE_EXTENSIONS=OFF`, which sets it for everything that links `mmj::hive`) to get the
+standard interface alone, so that code written against these hives also builds against
+`std::hive`. That removes `blocks()`, `hive_block`, `for_each(h, f)`, `parallel_for_each(h, f)`,
+the ADL `advance`/`next`/`prev`/`distance` (`std::advance` and the rest still work),
+`marker_spacing()`, `hive_marker_spacing` and `hive_relocation_granularity`. The `hive_layout`
+parameter stays, since `hive<T, Layout>` cannot be named without it, and behaviour does not change:
+`get_iterator()` stays O(1) and fancy-pointer allocators still work, with the default granularity.
+Use one setting for the whole program. `tests/hive/no_extensions_check.cpp` checks that each
+extension is gone, and the `hive.std.*` tests run the main suite that way.
+
+`for_each`, `parallel_for_each` and `erase_if` require that `f` or `pred` does not
 insert into or erase from the hive; debug builds check this (`tests/hive/contract_check.cpp`).
 
 Both scalable hives turn an element pointer back into an iterator in constant time

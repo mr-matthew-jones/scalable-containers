@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // Build with -DHIVE_SKIPFIELD or -DHIVE_BITMAP for hive<T, hive_layout::skipfield> or ::bitmap, or -DHIVE_PLF for plf_hive.h (on the
-// include path); the default is hive_simple.hpp.
+// include path); the default is hive_simple.hpp. With -DMMJ_HIVE_EXTENSIONS=0 it checks the standard
+// interface alone: the tests of extensions (blocks(), for_each, marker spacing) are left out.
 #if defined(HIVE_PLF)
 #include "plf_hive.h"
 namespace plf_impl {
@@ -23,7 +24,10 @@ using mmj::containers::from_range;
 using mmj::containers::hive_limits;
 }  // namespace bitmap_impl
 namespace impl = bitmap_impl;
+#define HIVE_SCALABLE
+#if MMJ_HIVE_EXTENSIONS
 #define HIVE_MARKERS mmj::containers
+#endif
 #define HIVE_CAPPED  // blocks hold at most 4096 slots
 #elif defined(HIVE_SKIPFIELD)
 #include "hive/hive.hpp"
@@ -34,7 +38,10 @@ using mmj::containers::from_range;
 using mmj::containers::hive_limits;
 }  // namespace skipfield_impl
 namespace impl = skipfield_impl;
+#define HIVE_SCALABLE
+#if MMJ_HIVE_EXTENSIONS
 #define HIVE_MARKERS mmj::containers
+#endif
 #else
 #include "hive/hive_simple.hpp"
 namespace reference_impl {
@@ -44,6 +51,18 @@ using mmj::containers::from_range;
 using mmj::containers::hive_limits;
 }  // namespace reference_impl
 namespace impl = reference_impl;
+#endif
+
+// The extensions beyond std::hive: blocks(), hive_block and for_each(h, f).
+#ifndef HIVE_PLF
+#if MMJ_HIVE_EXTENSIONS
+#define HIVE_EXTENSIONS
+#endif
+#endif
+// distance(first, last) with last before first, found by ADL: negative, where std::distance on
+// bidirectional iterators would be undefined.
+#if defined(HIVE_PLF) || defined(HIVE_EXTENSIONS)
+#define HIVE_NEGATIVE_DISTANCE
 #endif
 
 #include <algorithm>
@@ -139,7 +158,9 @@ void validate(const H& h, const std::multiset<int>& ref) {
 
     using std::distance;
     EXPECT_TRUE(distance(h.begin(), h.end()) == (long)h.size());
+#ifdef HIVE_NEGATIVE_DISTANCE
     EXPECT_TRUE(distance(h.end(), h.begin()) == -(long)h.size());
+#endif
 
     // strict ordering, get_iterator round trip
     auto prev = h.end();
@@ -252,7 +273,11 @@ void random_test(hive_limits lim, unsigned seed, int steps) {
                 EXPECT_TRUE(next(h.begin(), a) == ia);
                 EXPECT_TRUE(next(h.begin(), b) == ib);
                 EXPECT_TRUE(prev(h.end(), long(h.size()) - a) == ia);
+#ifdef HIVE_NEGATIVE_DISTANCE
                 EXPECT_TRUE(distance(ia, ib) == b - a);
+#else
+                EXPECT_TRUE(a <= b ? distance(ia, ib) == b - a : distance(ib, ia) == a - b);
+#endif
                 auto t = ib; using std::advance; advance(t, a - b); EXPECT_TRUE(t == ia);
             }
         } else if (op < 97) {
@@ -392,7 +417,14 @@ void test_reserve_and_capacity() {
     EXPECT_TRUE(h.capacity() == cap);
 
     h.shrink_to_fit();
+#if defined(HIVE_SCALABLE) && !defined(HIVE_MARKERS)
+    // At the default marker spacing hive_bitmap can already be as compact as shrink_to_fit can
+    // make it (1,008 slots for 1,000 elements); the standard makes shrinking non-binding, but it
+    // must never grow the hive.
+    EXPECT_TRUE(h.capacity() <= cap);
+#else
     EXPECT_TRUE(h.capacity() == h.size() || h.capacity() < cap);
+#endif
 }
 
 void test_hard_limit_blocks() {
@@ -562,7 +594,7 @@ void churn_get_iterator(Make make, unsigned seed) {
     }
 }
 
-#ifndef HIVE_PLF
+#ifdef HIVE_EXTENSIONS
 // for_each(h, f), hive_block::for_each() and erase_if(): the same elements in the same order as
 // plain iteration, through erasure, splice and reshape; erase_if() calls pred once per element,
 // in order, and leaves a hive that still works for insert and erase.
@@ -701,12 +733,14 @@ class Hive : public ::testing::Test {
     }
 };
 
+#ifdef HIVE_SCALABLE
 #ifdef HIVE_MARKERS
 TEST_F(Hive, MarkerSpacing) {
     std::printf("marker spacing: int %zu, Twelve %zu, Obj %zu (default for long: %zu, 64B: %zu)\n",
                 hive<int>::marker_spacing(), hive<Twelve>::marker_spacing(), hive<Obj>::marker_spacing(),
                 hive<long>::marker_spacing(), hive<std::array<char, 64>>::marker_spacing());
 }
+#endif
 #else
 TEST_F(Hive, GetIteratorRejectsForeignPointers) {
     {   // foreign, erased and reserved-block pointers are rejected safely
@@ -744,7 +778,7 @@ TEST_F(Hive, ChurnGetIteratorInt) { churn_get_iterator<int>([](int i) { return i
 TEST_F(Hive, ChurnGetIteratorTwelve) { churn_get_iterator<Twelve>([](int i) { return Twelve{i, i, i}; }, 2); }
 TEST_F(Hive, ChurnGetIteratorObj) { churn_get_iterator<Obj>([](int i) { return Obj(i); }, 3); }
 TEST_F(Hive, SpliceReusesSpace) { test_splice_reuses_space(); }
-#ifndef HIVE_PLF
+#ifdef HIVE_EXTENSIONS
 TEST_F(Hive, Blocks) { test_blocks(); }
 TEST_F(Hive, ForEachAndEraseIf) { test_for_each_and_erase_if(); }
 TEST_F(Hive, BlockCount) { test_block_count(); }

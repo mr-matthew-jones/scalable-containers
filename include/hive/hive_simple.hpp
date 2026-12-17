@@ -386,6 +386,7 @@ class hive_simple {
             return a.g_->number <=> b.g_->number;
         }
 
+#if MMJ_HIVE_EXTENSIONS  // ADL advance/next/prev/distance are extensions
         // Fast advance/next/prev/distance, found by ADL (`using std::next; next(it, n);`).
         template <std::integral D>
         friend void advance(basic_iterator& it, D n) noexcept {
@@ -420,6 +421,7 @@ class hive_simple {
             }
             return difference_type(n + count(last.g_, last.g_->skip[0], last.i_));
         }
+#endif
     };
 
     // ==========================================================================
@@ -596,6 +598,7 @@ public:
     iterator end() noexcept { return past_end<false>(); }
     const_iterator end() const noexcept { return past_end<true>(); }
 
+#if MMJ_HIVE_EXTENSIONS
     // Extension, not in std::hive: the active blocks, in iteration order, as hive_block views (a
     // pair of iterators and a size). for (auto b : h.blocks()) for (auto& x : b) ... visits what
     // begin()..end() visits. b.size() is O(1). See hive_common.hpp.
@@ -605,6 +608,7 @@ public:
     detail::hive_block_range<hive_simple, true> blocks() const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_simple, true>(this);
     }
+#endif
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }
     const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator(end()); }
     reverse_iterator rend() noexcept { return reverse_iterator(begin()); }
@@ -904,7 +908,9 @@ private:
     basic_iterator<C> first() const noexcept {
         return head_ ? basic_iterator<C>(head_, head_->skip[0]) : basic_iterator<C>();
     }
+#if MMJ_HIVE_EXTENSIONS
     template <class, bool> friend class detail::hive_block_range;
+#endif
     // The first live element of active block g (an active block is never empty).
     template <bool C>
     basic_iterator<C> block_begin(group* g) const noexcept {

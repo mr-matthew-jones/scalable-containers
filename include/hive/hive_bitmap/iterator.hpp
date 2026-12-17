@@ -258,6 +258,7 @@ public:
         return t;
     }
 
+#if MMJ_HIVE_EXTENSIONS  // for hive_block::for_each()
     // f(element) for every live element of first's block, in iteration order, by walking the
     // block's bitmap words: one bit scan per element, and no per-step check, because nothing may
     // insert or erase meanwhile. hive_block::for_each() finds this by argument-dependent lookup.
@@ -276,6 +277,7 @@ public:
             }
         }
     }
+#endif
     hive_iterator operator--(int) noexcept {
         auto t = *this;
         --*this;
@@ -297,6 +299,7 @@ public:
         return a.g_->number <=> b.g_->number;
     }
 
+#if MMJ_HIVE_EXTENSIONS  // ADL advance/next/prev/distance are extensions
     // Fast advance/next/prev/distance, found by ADL (`using std::next; next(it, n);`).
     template <std::integral D>
     friend void advance(hive_iterator& it, D n) noexcept {
@@ -331,6 +334,7 @@ public:
         }
         return difference_type(n + last.g_->size - live_from(last.g_, last.index()));
     }
+#endif
 };
 
 }  // namespace bitmap_detail

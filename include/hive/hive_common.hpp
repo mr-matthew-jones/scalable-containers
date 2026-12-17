@@ -8,6 +8,37 @@
 // std::hive shares std::hive_limits. Include one of the hive headers rather
 // than this file.
 //
+// MMJ_HIVE_EXTENSIONS
+//
+//   The hives implement the C++26 std::hive interface and add a few things it
+//   does not have. Every such addition is marked EXTENSION in the headers and
+//   is compiled only when MMJ_HIVE_EXTENSIONS is 1, the default. Define it as
+//   0 to get the standard interface alone, so that code which builds against
+//   these hives also builds against std::hive:
+//
+//     hive_block, is_hive_block_v, blocks()   block-by-block access
+//     for_each(h, f), parallel_for_each(h, f) whole-hive visits (the second
+//                                             in hive_parallel.hpp)
+//     advance, next, prev, distance           found by ADL on the iterators,
+//                                             skipping whole blocks at once;
+//                                             std::advance and the others
+//                                             still work, one step at a time
+//     marker_spacing(), hive_marker_spacing   marker spacing, and tuning it
+//     hive_relocation_granularity             tuning for fancy-pointer
+//                                             allocators (they still work,
+//                                             with the default granularity)
+//
+//   Two things stay whatever the setting, because a hive cannot be named
+//   without them: the Layout parameter of hive<T, Layout, Allocator> and the
+//   hive_layout enum. hive_simple<T, Allocator> has no layout parameter.
+//   Behaviour is the same either way: get_iterator() is constant time and
+//   fancy-pointer allocators work.
+//
+//   Use one setting for the whole program: the hives' members differ between
+//   the two, so mixing them across translation units breaks the one-definition
+//   rule. The CMake option MMJ_HIVE_EXTENSIONS sets it for every target that
+//   links mmj::hive.
+//
 #ifndef MMJ_CONTAINERS_HIVE_COMMON_HPP
 #define MMJ_CONTAINERS_HIVE_COMMON_HPP
 
@@ -22,6 +53,13 @@
 #include <version>
 
 #include "hive_link.hpp"
+
+#ifndef MMJ_HIVE_EXTENSIONS
+#define MMJ_HIVE_EXTENSIONS 1
+#endif
+#if MMJ_HIVE_EXTENSIONS != 0 && MMJ_HIVE_EXTENSIONS != 1
+#error "MMJ_HIVE_EXTENSIONS must be 0 or 1"
+#endif
 
 // Portability macros. MSVC ignores [[no_unique_address]] (it keeps the attribute for ABI
 // compatibility) and needs [[msvc::no_unique_address]]; clang-cl follows MSVC here.
@@ -59,6 +97,7 @@ concept compatible_range =
     std::ranges::input_range<R> && std::convertible_to<std::ranges::range_reference_t<R>, T>;
 }  // namespace detail
 
+#if MMJ_HIVE_EXTENSIONS
 // One block of a hive (an extension: std::hive has no block access): the block's live elements,
 // as a pair of the hive's own iterators, and their number. Iterate it like any range:
 //   for (auto b : h.blocks()) for (auto& x : b) ...
@@ -171,19 +210,30 @@ private:
     const Hive* h_;
 };
 }  // namespace detail
+#endif  // MMJ_HIVE_EXTENSIONS
 
 // Marker spacing in bytes for the scalable hives, rounded up to a valid power
 // of two. 0 = automatic. An implementation detail exposed for tuning:
 // specialise to trade memory against block size, or to stress-test with tiny
 // spacing.
+#if MMJ_HIVE_EXTENSIONS
 template <class T>
 struct hive_marker_spacing : std::integral_constant<std::size_t, 0> {};  // EXTENSION
+#endif
 
 // Selects the implementation behind hive<T, Layout>: how each block indexes
 // its slots, which are live and which free.
 //   bitmap     a live bitmap and a free bitmap per block (detail::hive_bitmap)
 //   skipfield  a jump-counting skipfield and a free list (detail::hive_skipfield)
-enum class hive_layout { bitmap, skipfield };  // EXTENSION
+enum class hive_layout { bitmap, skipfield };  // EXTENSION, always on: hive<T, Layout> needs it
+
+namespace detail {
+template <class Allocator>
+struct default_relocation_granularity
+    : std::integral_constant<
+          std::size_t,
+          std::is_pointer_v<typename std::allocator_traits<Allocator>::pointer> ? 0 : 4096> {};
+}  // namespace detail
 
 // Relocation granularity in bytes, for allocators with fancy pointers
 // (EXTENSION). Such an allocator may place the hive's memory somewhere that
@@ -201,17 +251,33 @@ enum class hive_layout { bitmap, skipfield };  // EXTENSION
 //
 // Elements larger than half the granularity cannot be placed, and are
 // rejected at compile time; specialise this for the allocator to allow them.
+#if MMJ_HIVE_EXTENSIONS
 template <class Allocator>
 struct hive_relocation_granularity  // EXTENSION
-    : std::integral_constant<
-          std::size_t,
-          std::is_pointer_v<typename std::allocator_traits<Allocator>::pointer> ? 0 : 4096> {};
+    : detail::default_relocation_granularity<Allocator> {};
+#endif
 
 namespace detail {
+// What the implementations read: the traits above when the extensions are on, and their
+// defaults when they are off.
+#if MMJ_HIVE_EXTENSIONS
+template <class T>
+inline constexpr std::size_t marker_spacing_v = hive_marker_spacing<T>::value;
+template <class Allocator>
+inline constexpr std::size_t relocation_granularity_v =
+    hive_relocation_granularity<Allocator>::value;
+#else
+template <class T>
+inline constexpr std::size_t marker_spacing_v = 0;
+template <class Allocator>
+inline constexpr std::size_t relocation_granularity_v =
+    default_relocation_granularity<Allocator>::value;
+#endif
+
 // The storage policy (hive_link.hpp) for an allocator.
 template <class Allocator>
 using storage_for = hive_storage<typename std::allocator_traits<Allocator>::void_pointer,
-                                 hive_relocation_granularity<Allocator>::value>;
+                                 relocation_granularity_v<Allocator>>;
 }  // namespace detail
 
 }  // namespace mmj::containers

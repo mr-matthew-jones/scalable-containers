@@ -127,7 +127,9 @@ public:
     }
 
     // Not part of std::hive: the marker spacing in use, for diagnostics and tuning.
+#if MMJ_HIVE_EXTENSIONS
     static constexpr std::size_t marker_spacing() noexcept { return M; }  // EXTENSION
+#endif
 
     // The limits used when none are given: blocks grow from 8 slots to about 1 MiB, at most 8,192 slots.
     static constexpr hive_limits block_capacity_default_limits() noexcept {
@@ -273,6 +275,7 @@ public:
     iterator end() noexcept { return past_end<false>(); }
     const_iterator end() const noexcept { return past_end<true>(); }
 
+#if MMJ_HIVE_EXTENSIONS
     // Extension, not in std::hive: the active blocks, in iteration order, as hive_block views (a
     // pair of iterators and a size). for (auto b : h.blocks()) for (auto& x : b) ... visits what
     // begin()..end() visits. b.size() is O(1). See hive_common.hpp.
@@ -282,6 +285,7 @@ public:
     detail::hive_block_range<hive_skipfield, true> blocks() const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_skipfield, true>(this);
     }
+#endif
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }
     const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator(end()); }
     reverse_iterator rend() noexcept { return reverse_iterator(begin()); }
@@ -616,7 +620,9 @@ private:
     basic_iterator<C> first() const noexcept {
         return head_ ? basic_iterator<C>(head_, head_->skip[0]) : basic_iterator<C>();
     }
+#if MMJ_HIVE_EXTENSIONS
     template <class, bool> friend class detail::hive_block_range;
+#endif
     // The first live element of active block g (an active block is never empty).
     template <bool C>
     basic_iterator<C> block_begin(group* g) const noexcept {

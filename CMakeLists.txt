@@ -22,6 +22,8 @@
 #   MMJ_SANITIZE=address,undefined | thread    sanitizers for tests (the presets set this)
 #   MMJ_PLF_DIR             folder holding plf_hive.h for the benchmark (default third_party/plf_hive/)
 #   MMJ_BUILD_BENCHMARKS    build the benchmarks (benchmarks/), on Google Benchmark, which it downloads
+#   MMJ_HIVE_EXTENSIONS     ON (default): the hives' additions to std::hive, such as blocks() and
+#                           for_each; OFF: the standard interface alone (hive_common.hpp)
 cmake_minimum_required(VERSION 3.21)
 # Licence: Apache-2.0 WITH LLVM-exception (LICENSE.txt). CMake's project() has no licence field
 # before 4.x, and the minimum here is 3.21, so it is recorded in DESCRIPTION.
@@ -47,6 +49,10 @@ option(MMJ_PLF_COMPARISON "Use plf::hive (third-party) in the hive benchmark and
 set(MMJ_PLF_DIR "" CACHE PATH "Local folder holding plf_hive.h, used instead of downloading it")
 # Benchmarks, on Google Benchmark: off by default, so that using the library never pulls it in.
 option(MMJ_BUILD_BENCHMARKS "Build the benchmarks (downloads Google Benchmark if not installed)" OFF)
+# The hives' extensions beyond C++26 std::hive (blocks(), for_each, ADL advance, marker spacing).
+# OFF defines MMJ_HIVE_EXTENSIONS=0 for everything that links mmj::hive, so the whole program
+# agrees; the hive tests and examples that use extensions are then left out.
+option(MMJ_HIVE_EXTENSIONS "Compile the hives' extensions beyond C++26 std::hive" ON)
 
 # ---- Libraries ---------------------------------------------------------------
 
@@ -66,6 +72,9 @@ add_library(mmj_hive INTERFACE)
 add_library(mmj::hive ALIAS mmj_hive)
 target_include_directories(mmj_hive INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(mmj_hive INTERFACE cxx_std_20)
+if(NOT MMJ_HIVE_EXTENSIONS)
+    target_compile_definitions(mmj_hive INTERFACE MMJ_HIVE_EXTENSIONS=0)
+endif()
 
 add_library(mmj_containers INTERFACE)
 add_library(mmj::containers ALIAS mmj_containers)
@@ -116,6 +125,9 @@ if(MMJ_PLF_COMPARISON)
 endif()
 
 if(MMJ_BUILD_BENCHMARKS)
+    if(NOT MMJ_HIVE_EXTENSIONS)
+        message(FATAL_ERROR "The benchmarks use the hive extensions: MMJ_BUILD_BENCHMARKS needs MMJ_HIVE_EXTENSIONS=ON")
+    endif()
     add_subdirectory(benchmarks)
 endif()
 
@@ -262,11 +274,33 @@ foreach(force 0 1 2)
     mmj_gtest(hive.order_check${sfx} ${TS}/hive/order_check.cpp LIBS mmj::hive
              DEFS MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT=100 ${defs} LABELS hive)
 endforeach()
-foreach(e ex_hive ex_get_iterator ex_choose ex_limits ex_ops ex_blocks delaunay entities)
+# The standard interface alone (MMJ_HIVE_EXTENSIONS=0): the main suite without its tests of
+# extensions, and a check that every extension is gone. (With the option OFF, everything is built
+# that way already.)
+if(MMJ_HIVE_EXTENSIONS)
+    set(hive_std_defs MMJ_HIVE_EXTENSIONS=0)
+    mmj_gtest(hive.std.test_reference ${TS}/hive/test_hive.cpp LIBS mmj::hive
+             DEFS ${hive_std_defs} LABELS hive)
+    mmj_gtest(hive.std.test_bitmap ${TS}/hive/test_hive.cpp LIBS mmj::hive
+             DEFS HIVE_BITMAP ${hive_std_defs} LABELS hive)
+    mmj_gtest(hive.std.test_skipfield ${TS}/hive/test_hive.cpp LIBS mmj::hive
+             DEFS HIVE_SKIPFIELD ${hive_std_defs} LABELS hive)
+else()
+    set(hive_std_defs "")
+endif()
+mmj_gtest(hive.std.no_extensions_check ${TS}/hive/no_extensions_check.cpp LIBS mmj::hive
+         DEFS ${hive_std_defs} LABELS hive)
+foreach(e ex_hive ex_get_iterator ex_limits delaunay)
     mmj_test(hive.${e} ${EX}/hive/${e}.cpp LIBS mmj::hive LABELS "hive;example")
 endforeach()
 mmj_gtest(hive.allocator_check ${TS}/hive/allocator_check.cpp LIBS mmj::hive LABELS hive)
 mmj_gtest(hive.cached_iterator_check ${TS}/hive/cached_iterator_check.cpp LIBS mmj::hive LABELS hive)
+
+# Everything below uses the hive extensions.
+if(MMJ_HIVE_EXTENSIONS)
+foreach(e ex_choose ex_ops ex_blocks entities)
+    mmj_test(hive.${e} ${EX}/hive/${e}.cpp LIBS mmj::hive LABELS "hive;example")
+endforeach()
 # Fancy-pointer allocators (offset pointers): in place, relocated, saved and loaded.
 # Its test allocator maps memory with mmap or VirtualAlloc.
 mmj_gtest(hive.fancy_pointer_check ${TS}/hive/fancy_pointer_check.cpp LIBS mmj::hive LABELS hive)
@@ -318,6 +352,7 @@ mmj_gtest(all_headers ${TS}/all_headers.cpp
          LIBS mmj::containers LABELS workspace)
 target_include_directories(all_headers PRIVATE
     $<$<NOT:$<BOOL:${TBB_FOUND}>>:${STUB}>)
+endif()  # MMJ_HIVE_EXTENSIONS
 
 if(MMJ_PLF_COMPARISON)
     # Our hive test suite run against plf::hive (not a CTest test: plf fails a few checks).

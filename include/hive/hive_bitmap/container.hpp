@@ -112,8 +112,10 @@ public:
         return hl.min <= lim.min && lim.min <= lim.max && lim.max <= hl.max;
     }
 
+#if MMJ_HIVE_EXTENSIONS
     // Bytes between markers (an extension, for tests and tuning).
     static constexpr std::size_t marker_spacing() noexcept { return M; }  // EXTENSION
+#endif
 
     // The limits used when none are given: blocks grow from 8 slots (fewer for huge T) to about
     // 1 MiB, at most the hard limit.
@@ -273,6 +275,7 @@ public:
     iterator end() noexcept { return past_end<false>(); }
     const_iterator end() const noexcept { return past_end<true>(); }
 
+#if MMJ_HIVE_EXTENSIONS
     // Extension, not in std::hive: the active blocks, in iteration order, as hive_block views (a
     // pair of iterators and a size). for (auto b : h.blocks()) for (auto& x : b) ... visits what
     // begin()..end() visits. b.size() is O(1). See hive_common.hpp.
@@ -282,6 +285,7 @@ public:
     detail::hive_block_range<hive_bitmap, true> blocks() const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_bitmap, true>(this);
     }
+#endif
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }
     const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator(end()); }
     reverse_iterator rend() noexcept { return reverse_iterator(begin()); }
@@ -319,7 +323,7 @@ public:
         size_type rem = size_ % limits_.max;
         size_type target = size_ - rem + (rem ? std::max<size_type>(rem, limits_.min) : 0);
         if (target < capacity_) {
-            rebuild(limits_);
+            rebuild(limits_, true);
         }
     }
 
@@ -565,7 +569,9 @@ private:
         }
         return {head_->slots + first_live(head_), head_};
     }
+#if MMJ_HIVE_EXTENSIONS
     template <class, bool> friend class detail::hive_block_range;
+#endif
     // The first live element of active block g (an active block is never empty).
     template <bool C>
     basic_iterator<C> block_begin(group* g) const noexcept {
@@ -611,9 +617,16 @@ private:
     }
 
     // Move every element into fresh, compact storage with limits `l`.
-    void rebuild(hive_limits l) {
+    // Moves every element into blocks newly allocated under l. With only_if_smaller (from
+    // shrink_to_fit), gives up before moving anything unless the new blocks hold less: block
+    // capacities depend on where the allocator places them and on the markers, so the estimate
+    // in shrink_to_fit can be wrong, and shrinking must never grow the hive.
+    void rebuild(hive_limits l, bool only_if_smaller = false) {
         hive_bitmap tmp(l, alloc_);
         tmp.reserve(size_);
+        if (only_if_smaller && tmp.capacity() >= capacity_) {
+            return;
+        }
         for (T& x : *this) {
             tmp.emplace(std::move_if_noexcept(x));
         }
