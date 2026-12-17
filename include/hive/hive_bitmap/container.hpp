@@ -323,7 +323,7 @@ public:
         size_type rem = size_ % limits_.max;
         size_type target = size_ - rem + (rem ? std::max<size_type>(rem, limits_.min) : 0);
         if (target < capacity_) {
-            rebuild(limits_);
+            rebuild(limits_, true);
         }
     }
 
@@ -617,9 +617,16 @@ private:
     }
 
     // Move every element into fresh, compact storage with limits `l`.
-    void rebuild(hive_limits l) {
+    // Moves every element into blocks newly allocated under l. With only_if_smaller (from
+    // shrink_to_fit), gives up before moving anything unless the new blocks hold less: block
+    // capacities depend on where the allocator places them and on the markers, so the estimate
+    // in shrink_to_fit can be wrong, and shrinking must never grow the hive.
+    void rebuild(hive_limits l, bool only_if_smaller = false) {
         hive_bitmap tmp(l, alloc_);
         tmp.reserve(size_);
+        if (only_if_smaller && tmp.capacity() >= capacity_) {
+            return;
+        }
         for (T& x : *this) {
             tmp.emplace(std::move_if_noexcept(x));
         }

@@ -418,8 +418,9 @@ void test_reserve_and_capacity() {
 
     h.shrink_to_fit();
 #if defined(HIVE_SCALABLE) && !defined(HIVE_MARKERS)
-    // At the default marker spacing hive_bitmap is already as compact as shrink_to_fit can make
-    // it (1,008 slots for 1,000 elements), and the standard makes shrinking non-binding.
+    // At the default marker spacing hive_bitmap can already be as compact as shrink_to_fit can
+    // make it (1,008 slots for 1,000 elements); the standard makes shrinking non-binding, but it
+    // must never grow the hive.
     EXPECT_TRUE(h.capacity() <= cap);
 #else
     EXPECT_TRUE(h.capacity() == h.size() || h.capacity() < cap);
