@@ -182,16 +182,18 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <p>Both use <var>C</var>/8 bytes for the key set, and both expose it read-only through <code>keys()</code>.</p>
 
 <h2 id="set-workloads">At scale: real workloads</h2>
-<p>Whole applications at up to 100M elements, from <code>benchmarks/workloads</code>. Each is labelled by how well it suits <code>index_set</code>: <span class="good">home turf</span> exercises what it is built for, neutral favours nothing, and <span class="bad">worst case</span> uses none of its strengths. The best pick is not always ours. Full tables and the reasoning are in <a href="../../benchmarks/workloads/RESULTS.md">RESULTS.md</a>.</p>
+<p>Whole applications at up to 100M elements, from <code>benchmarks/workloads</code>. Each workload and operation mix is rated for how well it suits <code>index_set</code>, with the reason: <span class="good">good</span> relies on what it is built for, neutral favours nothing, and <span class="bad">bad</span> uses none of its strengths and still pays for them. The best pick is not always ours. Full tables and the reasoning are in <a href="../../benchmarks/workloads/RESULTS.md">RESULTS.md</a>.</p>
 <!--gen:workloads-index-set-->
-<table class="stack"><thead><tr><th>Workload</th><th>Suits it?</th><th>Result at 100M</th><th>Best pick</th></tr></thead><tbody>
-<tr><td>selection, 0.1% and 1%</td><td class="good">Home turf</td><td>index_set 3.4x faster than an atomic bitmap at 0.1%, 1.7x at 1%; 3.5-100x faster than sorted vectors and byte flags</td><td><strong>index_set</strong></td></tr>
-<tr><td>selection, 10%</td><td>Neutral (dense)</td><td>atomic bitmap 12% faster</td><td>atomic bitmap, or index_set at no real cost</td></tr>
-<tr><td>worklist</td><td class="good">Home turf</td><td>index_set 2x faster than the usual bitmap-plus-vectors worklist (3.5x on narrow fronts) with 5.5x less working memory, but 15-20% behind a bitmap scanned in full every round</td><td><strong>index_set</strong>; a hand-written full-scan bitmap if the last 15% matters</td></tr>
-<tr><td>mixed_index_set, scans</td><td class="good">Home turf</td><td>2.3x faster than vector&lt;bool&gt; (4x at low density), 18x faster than std::set with 190x less memory</td><td><strong>index_set</strong></td></tr>
-<tr><td>mixed_index_set, insert/erase/contains</td><td>Neutral to worst case</td><td>vector&lt;bool&gt; 1.7x faster on churn, equal on lookups</td><td>vector&lt;bool&gt;</td></tr>
-<tr><td>graph_bfs, multi-source parallel</td><td>Neutral</td><td>atomic bitmap with per-thread vectors 1.6x faster; index_set_par about 2x faster than a sequential BFS</td><td>atomic bitmap + vectors</td></tr>
-<tr><td>graph_bfs, one seed, sequential</td><td class="bad">Worst case (random visited checks, thin frontiers)</td><td>vector&lt;bool&gt; 1.5x faster</td><td>vector&lt;bool&gt; or bytes</td></tr>
+<table class="stack"><thead><tr><th>Workload</th><th>Suitability</th><th>Why</th><th>Result at 100M</th><th>Best pick</th></tr></thead><tbody>
+<tr><td>selection, 0.1% and 1%</td><td class="good">Good</td><td>Sparse members, concurrent marking with duplicates, set algebra and a clear that touches only the members.</td><td>index_set 3.4x faster than an atomic bitmap at 0.1%, 1.7x at 1%; 3.5-100x faster than sorted vectors and byte flags</td><td><strong>index_set</strong></td></tr>
+<tr><td>selection, 10%</td><td>Neutral</td><td>Dense enough that walking every word of a plain bitmap wastes little.</td><td>atomic bitmap 12% faster</td><td>atomic bitmap, or index_set at no real cost</td></tr>
+<tr><td>worklist</td><td class="good">Good</td><td>Many threads add the same vertices at once, then only the members are walked and cleared, every round.</td><td>index_set 2x faster than the usual bitmap-plus-vectors worklist (3.5x on narrow fronts) with 5.5x less working memory, but 15-20% behind a bitmap scanned in full every round</td><td><strong>index_set</strong>; a hand-written full-scan bitmap if the last 15% matters</td></tr>
+<tr><td>mixed_index_set, scan_heavy</td><td class="good">Good</td><td>Ordered walks from lower_bound skip empty words through the summary levels.</td><td>2.3x faster than vector&lt;bool&gt; (4x at low density), 18x faster than std::set with 190x less memory</td><td><strong>index_set</strong></td></tr>
+<tr><td>mixed_index_set, read_mostly</td><td>Neutral</td><td>A lookup is one word read, as in vector&lt;bool&gt;.</td><td>level with vector&lt;bool&gt;</td><td>either</td></tr>
+<tr><td>mixed_index_set, churn</td><td class="bad">Bad</td><td>Every insert and erase pays for the summary levels, and nothing here reads them.</td><td>vector&lt;bool&gt; 1.7x faster</td><td>vector&lt;bool&gt;</td></tr>
+<tr><td>mixed_index_set, grow</td><td class="bad">Bad</td><td>Mostly inserts, each paying for the summary levels that nothing here reads.</td><td>vector&lt;bool&gt; 2.3x faster</td><td>vector&lt;bool&gt;</td></tr>
+<tr><td>graph_bfs, multi-source parallel</td><td>Neutral</td><td>Wide frontiers suit ordered walks over members, but every visited check is still a random read.</td><td>atomic bitmap with per-thread vectors 1.6x faster; index_set_par about 2x faster than a sequential BFS</td><td>atomic bitmap + vectors</td></tr>
+<tr><td>graph_bfs, one seed, sequential</td><td class="bad">Bad</td><td>Random visited checks and thin frontiers: the summary levels cost on every insert and are never used.</td><td>vector&lt;bool&gt; 1.5x faster</td><td>vector&lt;bool&gt; or bytes</td></tr>
 </tbody></table>
 <!--/gen:workloads-index-set-->
 

@@ -9,23 +9,29 @@ distances (exact), and the selection and BFS counts (equal across implementation
 
 ## Verdicts
 
-Each workload is labelled by how well it suits the container under test. **Home turf**: it
-exercises what the container is built for. **Neutral**: nothing in it favours or penalises the
-container. **Worst case**: it uses none of the container's strengths and pays for them anyway.
-"Pick" is what I would use for that job, on these measurements, including when it is not ours.
+Each workload, and each operation mix, is rated for how well it suits the container under test,
+before looking at the result. **Good**: it relies on what the container is built for. **Neutral**:
+nothing in it favours or penalises the container. **Bad**: it uses none of the container's
+strengths and still pays for them. "Why" gives the reason in one line. "Pick" is what I would use
+for that job, on these measurements, including when it is not ours.
 
-| Workload | For | Label | Result at 100M | Pick |
-|---|---|---|---|---|
-| mesh_refine | hive | Home turf | bitmap hive 20% faster than skipfield and a deque free list, 17% less memory than the deque | **hive bitmap** |
-| particles | hive | Home turf | bitmap hive refills 2.2x faster than any other; update/render 23% behind a vector that cannot keep references | **hive bitmap** (skipfield if the frame is mostly read passes) |
-| mixed_hive | hive | Neutral (random access through a handle table) | plf::hive 1.4x faster on churn and 1.8x on scans; the mmj hives use 28% less memory with pointer handles | plf::hive for speed; **hive bitmap** when memory or 8-byte handles matter; vector if references need not stay valid |
-| selection, 0.1% and 1% | index_set | Home turf | index_set 3.4x faster than an atomic bitmap at 0.1%, 1.7x at 1%; 3.5-100x faster than sorted vectors and byte flags | **index_set** |
-| selection, 10% | index_set | Neutral (dense) | atomic bitmap 12% faster | atomic bitmap, or index_set at no real cost |
-| worklist | index_set | Home turf | index_set 2x faster than the usual bitmap-plus-vectors worklist (3.5x on narrow fronts) with 5.5x less working memory, but 15-20% behind a bitmap scanned in full every round | **index_set**; a hand-written full-scan bitmap if the last 15% matters |
-| mixed_index_set, scans | index_set | Home turf | 2.3x faster than vector<bool> (4x at low density), 18x faster than std::set with 190x less memory | **index_set** |
-| mixed_index_set, insert/erase/contains | index_set | Neutral to worst case | vector<bool> 1.7x faster on churn, equal on lookups | vector<bool> |
-| graph_bfs, multi-source parallel | index_set | Neutral | atomic bitmap with per-thread vectors 1.6x faster; index_set_par about 2x faster than a sequential BFS | atomic bitmap + vectors |
-| graph_bfs, one seed, sequential | index_set | Worst case (random visited checks, thin frontiers) | vector<bool> 1.5x faster | vector<bool> or bytes |
+| Workload | For | Suitability | Why | Result at 100M | Pick |
+|---|---|---|---|---|---|
+| mesh_refine | hive | Good | Triangles are created and destroyed constantly while their neighbours hold pointers to them. | bitmap hive 20% faster than skipfield and a deque free list, 17% less memory than the deque | **hive bitmap** |
+| particles | hive | Good | Steady spawn and death into freed slots, with outside pointers that must stay valid. | bitmap hive refills 2.2x faster than any other; update/render 23% behind a vector that cannot keep references | **hive bitmap** (skipfield if the frame is mostly read passes) |
+| mixed_hive, churn | hive | Good | Erase and refill in place is what a hive is built around (erasing through a pointer adds a get_iterator() lookup). | plf::hive 1.4x faster than the bitmap hive; vector 1.8x, without stable references | plf::hive for speed; **hive bitmap** when memory or 8-byte handles matter |
+| mixed_hive, grow | hive | Good | Mostly inserts, which a hive places in freed slots or new blocks without moving anything. | plf::hive 1.4x faster than the bitmap hive, level with a vector | plf::hive for speed; **hive bitmap** when memory or 8-byte handles matter |
+| mixed_hive, read_mostly | hive | Neutral | A read through a handle is a pointer dereference in any container. | plf::hive 1.5x faster than the bitmap hive; mostly cache misses | any; vector if references need not stay valid |
+| mixed_hive, scan_heavy | hive | Bad | Short walks from random starting points pay for skipping erased slots and gain nothing from block-wise iteration. | plf::hive 1.8x faster than the bitmap hive, vector 2.3x | vector if references need not stay valid, else plf::hive |
+| selection, 0.1% and 1% | index_set | Good | Sparse members, concurrent marking with duplicates, set algebra and a clear that touches only the members. | index_set 3.4x faster than an atomic bitmap at 0.1%, 1.7x at 1%; 3.5-100x faster than sorted vectors and byte flags | **index_set** |
+| selection, 10% | index_set | Neutral | Dense enough that walking every word of a plain bitmap wastes little. | atomic bitmap 12% faster | atomic bitmap, or index_set at no real cost |
+| worklist | index_set | Good | Many threads add the same vertices at once, then only the members are walked and cleared, every round. | index_set 2x faster than the usual bitmap-plus-vectors worklist (3.5x on narrow fronts) with 5.5x less working memory, but 15-20% behind a bitmap scanned in full every round | **index_set**; a hand-written full-scan bitmap if the last 15% matters |
+| mixed_index_set, scan_heavy | index_set | Good | Ordered walks from lower_bound skip empty words through the summary levels. | 2.3x faster than vector<bool> (4x at low density), 18x faster than std::set with 190x less memory | **index_set** |
+| mixed_index_set, read_mostly | index_set | Neutral | A lookup is one word read, as in vector<bool>. | level with vector<bool> | either |
+| mixed_index_set, churn | index_set | Bad | Every insert and erase pays for the summary levels, and nothing here reads them. | vector<bool> 1.7x faster | vector<bool> |
+| mixed_index_set, grow | index_set | Bad | Mostly inserts, each paying for the summary levels that nothing here reads. | vector<bool> 2.3x faster | vector<bool> |
+| graph_bfs, multi-source parallel | index_set | Neutral | Wide frontiers suit ordered walks over members, but every visited check is still a random read. | atomic bitmap with per-thread vectors 1.6x faster; index_set_par about 2x faster than a sequential BFS | atomic bitmap + vectors |
+| graph_bfs, one seed, sequential | index_set | Bad | Random visited checks and thin frontiers: the summary levels cost on every insert and are never used. | vector<bool> 1.5x faster | vector<bool> or bytes |
 
 ## What the numbers say
 
@@ -61,7 +67,7 @@ is the fastest at everything, but has no stable references.
 
 ### index_set
 
-**Selection (home turf).** A selection grown by one ring on all threads, then 10 parallel passes
+**Selection (good suitability).** A selection grown by one ring on all threads, then 10 parallel passes
 over `(selected - locked) & visible`, then cleared, on a 100M-vertex mesh. At 0.1% selected
 a frame takes 3.2 ms with index_set against 11.0 ms with an atomic bitmap, 11.4 ms with sorted
 vectors and 311 ms with byte flags; at 1%, 15 ms against 25, 102 and 303. The difference is in the
@@ -70,7 +76,7 @@ query and the clear: index_set's lazy expression visits only words that have mem
 against 210 us. Marking costs the same as an atomic bitmap. At 10% selected the bitmap's full walk
 is no longer waste, and it is 12% faster.
 
-**Worklist (home turf).** Parallel label-correcting distances from many sources: each round,
+**Worklist (good suitability).** Parallel label-correcting distances from many sources: each round,
 threads add every vertex whose distance dropped to the pending set, with many duplicates, and the
 set is walked and cleared. At 100M, index_set takes 112 ns per vertex against 224 for the usual
 hand-written worklist (an atomic bitmap to deduplicate plus per-thread vectors), and 506 against
@@ -81,7 +87,7 @@ summary upkeep. Sequential Dijkstra is 6x slower than index_set on wide fronts, 
 on narrow ones, where there is little to do in parallel.
 
 **Graph BFS.** Two cases now. From one seed, a mesh BFS has thousands of thin levels and does
-little more than random visited checks, which is the worst case for index_set: sequentially,
+little more than random visited checks, which suits index_set badly: sequentially,
 `vector<bool>` takes 55 ns per vertex against 81. From one seed per 10,000 vertices (wide
 frontiers, as when growing clusters or meshlets), the parallel index_set BFS takes 47 ns per
 vertex, about 2x faster than the sequential BFSs, but an atomic bitmap with per-thread vectors still
