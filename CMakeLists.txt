@@ -215,7 +215,7 @@ set(STUB ${TS}/index_set/support/stub)
 
 # index_set
 # (moved_from_test, limits_test and the parallel tests cover index_map too, so they link it.)
-foreach(t blocks_test expr_test moved_from_test limits_test)
+foreach(t index_set_test blocks_test expr_test moved_from_test limits_test)
     mmj_gtest(index_set.${t} ${TS}/index_set/${t}.cpp LIBS mmj::index_map LABELS index_set)
 endforeach()
 foreach(e ex_set ex_expr ex_conc sieve)

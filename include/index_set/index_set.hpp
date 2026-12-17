@@ -69,14 +69,15 @@
 //   * size() is LINEAR, not constant: use empty() to test for "no members".
 //   * Memory depends on the capacity, not on the number of members: a set with very few members
 //     over a huge range is cheaper as a std::set or a sorted vector.
-//   * Move-only (copy with clone()). A moved-from set is empty with capacity 0, and usable. Iterators return values and stay valid across every
-//     modification, which is stronger than std::set (see ITERATOR GUARANTEES).
+//   * Move-only (copy with clone()). A moved-from set is empty with capacity 0, and usable.
+//     Iterators return values and stay valid across every modification, which is stronger than
+//     std::set (see ITERATOR GUARANTEES).
 //
 // THREAD SAFETY
 //   As for the standard containers: const calls (contains, count, begin, ++, *, min, max, size,
-//   for_each, blocks and the block_range_t calls, ...) may overlap each other, but a call that modifies the set (insert, erase,
-//   erase_if, clear, extract, reserve, shrink_to_fit, |=, &=, -=) must not overlap any other
-//   call from another thread.
+//   for_each, blocks and the block_range_t calls, ...) may overlap each other, but a call that
+//   modifies the set (insert, erase, erase_if, clear, extract, reserve, shrink_to_fit, |=, &=, -=)
+//   must not overlap any other call from another thread.
 //   The one exception is insert<concurrent>(i): any number of threads may call it at once, with
 //   each other (lock-free; several threads may insert the same index). It must not overlap any
 //   other kind of call, including the default insert() (exclusive mode). Doing so is a data race
@@ -261,7 +262,7 @@
 //   calls that can throw happen before anything changes: a strong exception guarantee. Old
 //   padding bits are already zero, so growth needs no clearing. There is no in-place shrink:
 //   clone(n) builds a fresh set of the new size, copies the whole words that still exist and
-//   clears the padding bits of the last word one by one, and shrink_to_fit uses it. An in-place
+//   masks off the padding bits of the last word, and shrink_to_fit uses it. An in-place
 //   version had to resize, create or drop summary levels and needed a rollback, which was not
 //   worth the complexity.
 //
@@ -936,15 +937,18 @@ public:
                 if (c.summary_) c.summary_->insert(w);
             }
         });
-        // Bits of the last word at or above newCapacity (padding) must be zero: clear them one by one.
-        for (std::size_t i = newCapacity; i < c.bits_.size() * kWordBits; ++i) c.erase(i);
+        // Bits of the last word at or above newCapacity (padding) must be zero: mask them off. (Not
+        // through erase(), which is total and ignores indices >= capacity().)
+        const std::size_t last = c.bits_.size() - 1;
+        const std::size_t used = newCapacity - index_of(last, 0);    // bits of the last word in range, 0 to 64
+        if (used < kWordBits) c.store_word(last, c.bits_[last] & ((std::uint64_t{1} << used) - 1));
         return c;
     }
 
     // Set algebra, in place, on the calling thread. Both sets must have the same capacity. The
-    // cost depends on the number of members, not on the capacity. Named as for std::bitset: |= is union and &= is intersection; -= is set
-    // difference (as in boost::dynamic_bitset). Each returns *this, so they chain, and
-    // `s |= s`, `s &= s` and `s -= s` are well defined (the last one empties s).
+    // cost depends on the number of members, not on the capacity. Named as for std::bitset: |= is
+    // union and &= is intersection; -= is set difference (as in boost::dynamic_bitset). Each returns
+    // *this, so they chain, and `s |= s`, `s &= s` and `s -= s` are well defined (the last one empties s).
     //   pending |= touched;   pending -= done;   active &= candidates;
     // Complexity: |=   O(W')   the occupied words of the OTHER set.
     //             &=   O(W)    the occupied words of THIS set.
