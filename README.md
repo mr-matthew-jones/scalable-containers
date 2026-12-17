@@ -47,7 +47,8 @@ one file: [docs/scalable_containers.html](docs/scalable_containers.html).
 - **Compact.** An `index_set` takes about one bit per possible index, so 100 million indices fit in
   12.7 MB.
 - **Standard where it can be.** The hives follow C++26 `std::hive`, and every extension is clearly
-  marked, in the code and in the docs.
+  marked, in the code and in the docs. Define `MMJ_HIVE_EXTENSIONS=0` (CMake:
+  `-DMMJ_HIVE_EXTENSIONS=OFF`) to compile the extensions out and keep to the standard interface.
 
 ## Layout
 

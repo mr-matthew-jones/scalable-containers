@@ -19,6 +19,9 @@
 // Complexity: O(size() + number of blocks) work in total.
 #pragma once
 #include "hive_common.hpp"
+#if !MMJ_HIVE_EXTENSIONS
+#error "hive_parallel.hpp holds only an extension, parallel_for_each; it needs MMJ_HIVE_EXTENSIONS=1"
+#endif
 #include <oneapi/tbb/parallel_for_each.h>
 #include <type_traits>
 #include <cassert>

@@ -7,7 +7,7 @@ on:
 
 jobs:
   linux:
-    name: ${{ matrix.cxx }} C++${{ matrix.std }} ${{ matrix.build }}
+    name: ${{ matrix.cxx }} C++${{ matrix.std }} ${{ matrix.build }}${{ matrix.hive_extensions == 'OFF' && ' (no hive extensions)' || '' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -19,6 +19,8 @@ jobs:
           - { cxx: g++-14,     pkg: g++-14,   std: 23, build: Release }
           - { cxx: clang++-16, pkg: clang-16, std: 20, build: Release }
           - { cxx: clang++-18, pkg: clang-18, std: 23, build: Release }
+          # the hives' standard interface alone (MMJ_HIVE_EXTENSIONS=OFF)
+          - { cxx: g++-14,     pkg: g++-14,   std: 20, build: Release, hive_extensions: "OFF" }
           # sanitizers (the asan preset's settings), GCC and Clang
           - { cxx: g++-14,     pkg: g++-14,   std: 20, build: Debug, sanitize: "address,undefined" }
           - { cxx: clang++-18, pkg: clang-18, std: 23, build: Debug, sanitize: "address,undefined" }
@@ -33,6 +35,7 @@ jobs:
           -DCMAKE_CXX_STANDARD=${{ matrix.std }}
           -DCMAKE_BUILD_TYPE=${{ matrix.build }}
           -DMMJ_SANITIZE=${{ matrix.sanitize }}
+          -DMMJ_HIVE_EXTENSIONS=${{ matrix.hive_extensions || 'ON' }}
       - name: Build
         run: cmake --build build
       - name: Test
