@@ -26,6 +26,11 @@
    "scales": "1M 10M 100M",
    "ops_per_mix": "4M",
    "runs": "single run each, shared machine"
+  },
+  "hive_occupancy": {
+   "date": "18 Dec 2026",
+   "compiler": "GCC 13.3",
+   "machine": "4 logical CPUs, Intel Xeon Processor @ 2.10GHz"
   }
  },
  "metrics": {
@@ -776,6 +781,182 @@
   "hive.memory.1k_elements.8B.skipfield": {
    "value": 101.14,
    "unit": "pct"
+  },
+  "hive.occupancy.100pct.8B.bitmap.for_each": {
+   "value": 0.731,
+   "unit": "ns"
+  },
+  "hive.occupancy.100pct.8B.bitmap.plain": {
+   "value": 1.981,
+   "unit": "ns"
+  },
+  "hive.occupancy.100pct.8B.skipfield.for_each": {
+   "value": 0.5487,
+   "unit": "ns"
+  },
+  "hive.occupancy.100pct.8B.skipfield.plain": {
+   "value": 0.8311,
+   "unit": "ns"
+  },
+  "hive.occupancy.10pct.8B.bitmap.for_each": {
+   "value": 2.692,
+   "unit": "ns"
+  },
+  "hive.occupancy.10pct.8B.bitmap.plain": {
+   "value": 5.191,
+   "unit": "ns"
+  },
+  "hive.occupancy.10pct.8B.skipfield.for_each": {
+   "value": 3.719,
+   "unit": "ns"
+  },
+  "hive.occupancy.10pct.8B.skipfield.plain": {
+   "value": 3.877,
+   "unit": "ns"
+  },
+  "hive.occupancy.20pct.8B.bitmap.for_each": {
+   "value": 1.823,
+   "unit": "ns"
+  },
+  "hive.occupancy.20pct.8B.bitmap.plain": {
+   "value": 3.324,
+   "unit": "ns"
+  },
+  "hive.occupancy.20pct.8B.skipfield.for_each": {
+   "value": 2.676,
+   "unit": "ns"
+  },
+  "hive.occupancy.20pct.8B.skipfield.plain": {
+   "value": 2.798,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.bitmap.for_each": {
+   "value": 1.508,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.bitmap.plain": {
+   "value": 2.338,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.skipfield.for_each": {
+   "value": 1.729,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.skipfield.plain": {
+   "value": 2.667,
+   "unit": "ns"
+  },
+  "hive.occupancy.40pct.8B.bitmap.for_each": {
+   "value": 1.179,
+   "unit": "ns"
+  },
+  "hive.occupancy.40pct.8B.bitmap.plain": {
+   "value": 2.052,
+   "unit": "ns"
+  },
+  "hive.occupancy.40pct.8B.skipfield.for_each": {
+   "value": 1.455,
+   "unit": "ns"
+  },
+  "hive.occupancy.40pct.8B.skipfield.plain": {
+   "value": 2.327,
+   "unit": "ns"
+  },
+  "hive.occupancy.50pct.8B.bitmap.for_each": {
+   "value": 1.157,
+   "unit": "ns"
+  },
+  "hive.occupancy.50pct.8B.bitmap.plain": {
+   "value": 1.9,
+   "unit": "ns"
+  },
+  "hive.occupancy.50pct.8B.skipfield.for_each": {
+   "value": 1.212,
+   "unit": "ns"
+  },
+  "hive.occupancy.50pct.8B.skipfield.plain": {
+   "value": 2.161,
+   "unit": "ns"
+  },
+  "hive.occupancy.5pct.8B.bitmap.for_each": {
+   "value": 4.249,
+   "unit": "ns"
+  },
+  "hive.occupancy.5pct.8B.bitmap.plain": {
+   "value": 8.685,
+   "unit": "ns"
+  },
+  "hive.occupancy.5pct.8B.skipfield.for_each": {
+   "value": 6.26,
+   "unit": "ns"
+  },
+  "hive.occupancy.5pct.8B.skipfield.plain": {
+   "value": 6.552,
+   "unit": "ns"
+  },
+  "hive.occupancy.60pct.8B.bitmap.for_each": {
+   "value": 0.9643,
+   "unit": "ns"
+  },
+  "hive.occupancy.60pct.8B.bitmap.plain": {
+   "value": 2.091,
+   "unit": "ns"
+  },
+  "hive.occupancy.60pct.8B.skipfield.for_each": {
+   "value": 1.098,
+   "unit": "ns"
+  },
+  "hive.occupancy.60pct.8B.skipfield.plain": {
+   "value": 2.515,
+   "unit": "ns"
+  },
+  "hive.occupancy.70pct.8B.bitmap.for_each": {
+   "value": 0.894,
+   "unit": "ns"
+  },
+  "hive.occupancy.70pct.8B.bitmap.plain": {
+   "value": 2.14,
+   "unit": "ns"
+  },
+  "hive.occupancy.70pct.8B.skipfield.for_each": {
+   "value": 0.9965,
+   "unit": "ns"
+  },
+  "hive.occupancy.70pct.8B.skipfield.plain": {
+   "value": 2.394,
+   "unit": "ns"
+  },
+  "hive.occupancy.80pct.8B.bitmap.for_each": {
+   "value": 0.7887,
+   "unit": "ns"
+  },
+  "hive.occupancy.80pct.8B.bitmap.plain": {
+   "value": 1.991,
+   "unit": "ns"
+  },
+  "hive.occupancy.80pct.8B.skipfield.for_each": {
+   "value": 0.8813,
+   "unit": "ns"
+  },
+  "hive.occupancy.80pct.8B.skipfield.plain": {
+   "value": 2.346,
+   "unit": "ns"
+  },
+  "hive.occupancy.90pct.8B.bitmap.for_each": {
+   "value": 0.7487,
+   "unit": "ns"
+  },
+  "hive.occupancy.90pct.8B.bitmap.plain": {
+   "value": 2.099,
+   "unit": "ns"
+  },
+  "hive.occupancy.90pct.8B.skipfield.for_each": {
+   "value": 0.7749,
+   "unit": "ns"
+  },
+  "hive.occupancy.90pct.8B.skipfield.plain": {
+   "value": 1.99,
+   "unit": "ns"
   },
   "hive.ops.copy_construct.64B.bitmap": {
    "value": 17.684,

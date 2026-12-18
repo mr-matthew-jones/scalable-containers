@@ -92,7 +92,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <h2 id="choose">Which hive do I want?</h2>
 <ul>
 <li><strong>Start with</strong> <code>hive&lt;T, hive_layout::bitmap&gt;</code>. It is the best all-rounder: the least memory for large hives (about <!--m:hive.memory.1M_elements.8B.bitmap-->6%<!--/m--> overhead at 1M 8-byte elements), the fastest refilling of erased slots (about <!--m:hive.ops.insert_into_erased_slots.8B.bitmap-->4.2 ns<!--/m-->), and constant-time <code>get_iterator()</code>.</li>
-<li><strong>Choose</strong> <code>hive&lt;T, hive_layout::skipfield&gt;</code> <strong>when traversal dominates</strong> and the hive is large and mostly full: dense iteration takes about <!--m:hive.ops.iterate_dense.8B.skipfield-->0.81 ns<!--/m--> per element against <!--m:hive.ops.iterate_dense.8B.bitmap-->1.9 ns<!--/m-->, and iterators are 16 bytes instead of 24. This holds for every kind of loop: range-for, standard algorithms, and code that keeps and steps iterators. The bitmap layout closes the gap only inside <a href="#hive-for-each"><code>for_each()</code></a>, <a href="#hive-parallel"><code>parallel_for_each()</code></a> and <a href="#hive-erase"><code>erase_if()</code></a>, which walk its bitmap words directly (about <!--m:hive.blocks.bitmap.0pct_erased.for_each-->1.0 ns<!--/m--> per element at 10M elements). So if your hot loops can be written as <code>for_each()</code>, the bitmap layout may serve; if they need iterators, choose skipfield. It pays with slower refilling of erased slots (about <!--m:hive.ops.insert_into_erased_slots.8B.skipfield-->10 ns<!--/m-->) and more memory (about <!--m:hive.memory.1M_elements.8B.skipfield-->28%<!--/m--> overhead; hives under about 1,000 elements can take twice the memory).</li>
+<li><strong>Choose</strong> <code>hive&lt;T, hive_layout::skipfield&gt;</code> <strong>when traversal dominates</strong> and the hive is large and mostly full: dense iteration takes about <!--m:hive.ops.iterate_dense.8B.skipfield-->0.81 ns<!--/m--> per element against <!--m:hive.ops.iterate_dense.8B.bitmap-->1.9 ns<!--/m-->, and iterators are 16 bytes instead of 24. This holds for every kind of loop: range-for, standard algorithms, and code that keeps and steps iterators. The bitmap layout closes the gap only inside <a href="#hive-for-each"><code>for_each()</code></a>, <a href="#hive-parallel"><code>parallel_for_each()</code></a> and <a href="#hive-erase"><code>erase_if()</code></a>, which walk its bitmap words directly (about <!--m:hive.blocks.bitmap.0pct_erased.for_each-->1.0 ns<!--/m--> per element at 10M elements); there it is the faster layout once the hive has holes (see <a href="#cmp-occupancy">Iteration against occupancy</a>). So if your hot loops can be written as <code>for_each()</code>, the bitmap layout may serve; if they need iterators, choose skipfield. It pays with slower refilling of erased slots (about <!--m:hive.ops.insert_into_erased_slots.8B.skipfield-->10 ns<!--/m-->) and more memory (about <!--m:hive.memory.1M_elements.8B.skipfield-->28%<!--/m--> overhead; hives under about 1,000 elements can take twice the memory).</li>
 <li><strong>Choose</strong> <code>hive_simple&lt;T&gt;</code> <strong>for many small hives</strong>, where it uses the least memory, or to read how a hive works, or as a baseline in tests and benchmarks. Its <code>get_iterator()</code> searches the blocks, so avoid it when you erase through stored pointers.</li>
 <li><strong>Erasing through stored pointers?</strong> Either layout of <code>hive</code> turns a pointer back into an iterator in constant time at any size.</li>
 <li><strong>Not sure?</strong> All three have the same interface, so switching is one template argument. Measure with your own workload.</li>
@@ -213,6 +213,106 @@ int main() {
 <!--/gen:hive-measured-->
 <p>From <code>benchmarks/hive/bench.cpp</code> on <!--m:meta.hive.date-->13 Dec 2026<!--/m-->: <!--m:meta.hive.compiler-->GCC 13.3<!--/m-->, <code>-O3</code> (CMake Release), <!--m:meta.hive.machine-->4 logical CPUs, Intel Xeon Processor @ 2.10GHz<!--/m-->. Regenerate with <code>tools/bench/run_benchmarks.py</code>. Differences under about 15% are noise, and small-hive memory varies with where the allocator places blocks.</p>
 
+<h3 id="cmp-occupancy">Iteration against occupancy</h3>
+<p>How the cost of visiting every element grows as a hive empties, for both layouts of <code>hive</code>, as a plain loop and through <a href="#hive-for-each"><code>for_each()</code></a>. In a plain loop the skipfield layout is fastest when the hive is full and the two layouts are close once a tenth of the slots are empty. Inside <code>for_each()</code> both layouts visit each block directly: the skipfield layout is fastest for a full hive, the bitmap layout is slightly faster once the hive has holes, and clearly faster below about a third full.</p>
+<figure class="chart" style="margin:1em 0"><!--gen:hive-occupancy-->
+<svg class="occ" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 450" style="max-width:100%;height:auto" role="img" aria-labelledby="occ-title">
+<style>.occ text{font:12px "Noto Sans",system-ui,sans-serif;fill:var(--mute,#62656b)}.occ .ink{fill:var(--ink,#1b1b1b)}.occ .bg{fill:var(--bg,#fff)}.occ .grid{stroke:var(--line,#d7d9de);stroke-width:1}.occ .l-skipfield{stroke:light-dark(#257de0,#338ced);fill:none}.occ .d-skipfield{stroke:light-dark(#257de0,#338ced);fill:light-dark(#257de0,#338ced)}.occ .o-skipfield{stroke:light-dark(#257de0,#338ced);fill:var(--bg,#fff)}.occ .l-bitmap{stroke:light-dark(#f47230,#e76624);fill:none}.occ .d-bitmap{stroke:light-dark(#f47230,#e76624);fill:light-dark(#f47230,#e76624)}.occ .o-bitmap{stroke:light-dark(#f47230,#e76624);fill:var(--bg,#fff)}.occ polyline{stroke-width:2;stroke-linejoin:round;stroke-linecap:round}</style>
+<title id="occ-title">Iteration cost per live element against occupancy, hive_skipfield and hive_bitmap, plain loop and for_each</title>
+<rect class="bg" width="760" height="450"/>
+<text class="ink" x="52" y="24" style="font-size:16px;font-weight:600">Iteration cost against occupancy</text>
+<text x="52" y="42">ns per live element, lower is better. 1M 8-byte elements inserted, then erased at random</text>
+<text x="52" y="57">down to the occupancy shown; 100% is a full, dense hive.</text>
+<line class="grid" x1="52" x2="610" y1="400.0" y2="400.0"/>
+<text x="44" y="404.0" text-anchor="end">0</text>
+<line class="grid" x1="52" x2="610" y1="363.8" y2="363.8"/>
+<text x="44" y="367.8" text-anchor="end">1</text>
+<line class="grid" x1="52" x2="610" y1="327.6" y2="327.6"/>
+<text x="44" y="331.6" text-anchor="end">2</text>
+<line class="grid" x1="52" x2="610" y1="291.3" y2="291.3"/>
+<text x="44" y="295.3" text-anchor="end">3</text>
+<line class="grid" x1="52" x2="610" y1="255.1" y2="255.1"/>
+<text x="44" y="259.1" text-anchor="end">4</text>
+<line class="grid" x1="52" x2="610" y1="218.9" y2="218.9"/>
+<text x="44" y="222.9" text-anchor="end">5</text>
+<line class="grid" x1="52" x2="610" y1="182.7" y2="182.7"/>
+<text x="44" y="186.7" text-anchor="end">6</text>
+<line class="grid" x1="52" x2="610" y1="146.4" y2="146.4"/>
+<text x="44" y="150.4" text-anchor="end">7</text>
+<line class="grid" x1="52" x2="610" y1="110.2" y2="110.2"/>
+<text x="44" y="114.2" text-anchor="end">8</text>
+<line class="grid" x1="52" x2="610" y1="74.0" y2="74.0"/>
+<text x="44" y="78.0" text-anchor="end">9</text>
+<text x="52.0" y="420" text-anchor="middle">0%</text>
+<text x="107.8" y="420" text-anchor="middle">10%</text>
+<text x="163.6" y="420" text-anchor="middle">20%</text>
+<text x="219.4" y="420" text-anchor="middle">30%</text>
+<text x="275.2" y="420" text-anchor="middle">40%</text>
+<text x="331.0" y="420" text-anchor="middle">50%</text>
+<text x="386.8" y="420" text-anchor="middle">60%</text>
+<text x="442.6" y="420" text-anchor="middle">70%</text>
+<text x="498.4" y="420" text-anchor="middle">80%</text>
+<text x="554.2" y="420" text-anchor="middle">90%</text>
+<text x="610.0" y="420" text-anchor="middle">100%</text>
+<text x="331" y="442" text-anchor="middle">occupancy (live elements as a share of slots)</text>
+<text x="14" y="237" text-anchor="middle" transform="rotate(-90 14 237)">ns / element</text>
+<polyline class="l-skipfield" points="79.9,173.2 107.8,265.3 163.6,303.1 219.4,337.4 275.2,347.3 331.0,356.1 386.8,360.2 442.6,363.9 498.4,368.1 554.2,371.9 610.0,380.1"/>
+<circle class="d-skipfield" cx="79.9" cy="173.2" r="3.5" stroke-width="2"><title>skipfield, for_each at 5% occupancy: 6.26 ns</title></circle>
+<circle class="d-skipfield" cx="107.8" cy="265.3" r="3.5" stroke-width="2"><title>skipfield, for_each at 10% occupancy: 3.72 ns</title></circle>
+<circle class="d-skipfield" cx="163.6" cy="303.1" r="3.5" stroke-width="2"><title>skipfield, for_each at 20% occupancy: 2.68 ns</title></circle>
+<circle class="d-skipfield" cx="219.4" cy="337.4" r="3.5" stroke-width="2"><title>skipfield, for_each at 30% occupancy: 1.73 ns</title></circle>
+<circle class="d-skipfield" cx="275.2" cy="347.3" r="3.5" stroke-width="2"><title>skipfield, for_each at 40% occupancy: 1.46 ns</title></circle>
+<circle class="d-skipfield" cx="331.0" cy="356.1" r="3.5" stroke-width="2"><title>skipfield, for_each at 50% occupancy: 1.21 ns</title></circle>
+<circle class="d-skipfield" cx="386.8" cy="360.2" r="3.5" stroke-width="2"><title>skipfield, for_each at 60% occupancy: 1.10 ns</title></circle>
+<circle class="d-skipfield" cx="442.6" cy="363.9" r="3.5" stroke-width="2"><title>skipfield, for_each at 70% occupancy: 1.00 ns</title></circle>
+<circle class="d-skipfield" cx="498.4" cy="368.1" r="3.5" stroke-width="2"><title>skipfield, for_each at 80% occupancy: 0.88 ns</title></circle>
+<circle class="d-skipfield" cx="554.2" cy="371.9" r="3.5" stroke-width="2"><title>skipfield, for_each at 90% occupancy: 0.77 ns</title></circle>
+<circle class="d-skipfield" cx="610.0" cy="380.1" r="3.5" stroke-width="2"><title>skipfield, for_each at 100% occupancy: 0.55 ns</title></circle>
+<polyline class="l-skipfield" points="79.9,162.7 107.8,259.6 163.6,298.7 219.4,303.4 275.2,315.7 331.0,321.7 386.8,308.9 442.6,313.3 498.4,315.0 554.2,327.9 610.0,369.9" stroke-dasharray="6 4"/>
+<circle class="o-skipfield" cx="79.9" cy="162.7" r="3.5" stroke-width="2"><title>skipfield, plain loop at 5% occupancy: 6.55 ns</title></circle>
+<circle class="o-skipfield" cx="107.8" cy="259.6" r="3.5" stroke-width="2"><title>skipfield, plain loop at 10% occupancy: 3.88 ns</title></circle>
+<circle class="o-skipfield" cx="163.6" cy="298.7" r="3.5" stroke-width="2"><title>skipfield, plain loop at 20% occupancy: 2.80 ns</title></circle>
+<circle class="o-skipfield" cx="219.4" cy="303.4" r="3.5" stroke-width="2"><title>skipfield, plain loop at 30% occupancy: 2.67 ns</title></circle>
+<circle class="o-skipfield" cx="275.2" cy="315.7" r="3.5" stroke-width="2"><title>skipfield, plain loop at 40% occupancy: 2.33 ns</title></circle>
+<circle class="o-skipfield" cx="331.0" cy="321.7" r="3.5" stroke-width="2"><title>skipfield, plain loop at 50% occupancy: 2.16 ns</title></circle>
+<circle class="o-skipfield" cx="386.8" cy="308.9" r="3.5" stroke-width="2"><title>skipfield, plain loop at 60% occupancy: 2.52 ns</title></circle>
+<circle class="o-skipfield" cx="442.6" cy="313.3" r="3.5" stroke-width="2"><title>skipfield, plain loop at 70% occupancy: 2.39 ns</title></circle>
+<circle class="o-skipfield" cx="498.4" cy="315.0" r="3.5" stroke-width="2"><title>skipfield, plain loop at 80% occupancy: 2.35 ns</title></circle>
+<circle class="o-skipfield" cx="554.2" cy="327.9" r="3.5" stroke-width="2"><title>skipfield, plain loop at 90% occupancy: 1.99 ns</title></circle>
+<circle class="o-skipfield" cx="610.0" cy="369.9" r="3.5" stroke-width="2"><title>skipfield, plain loop at 100% occupancy: 0.83 ns</title></circle>
+<polyline class="l-bitmap" points="79.9,246.1 107.8,302.5 163.6,334.0 219.4,345.4 275.2,357.3 331.0,358.1 386.8,365.1 442.6,367.6 498.4,371.4 554.2,372.9 610.0,373.5"/>
+<circle class="d-bitmap" cx="79.9" cy="246.1" r="3.5" stroke-width="2"><title>bitmap, for_each at 5% occupancy: 4.25 ns</title></circle>
+<circle class="d-bitmap" cx="107.8" cy="302.5" r="3.5" stroke-width="2"><title>bitmap, for_each at 10% occupancy: 2.69 ns</title></circle>
+<circle class="d-bitmap" cx="163.6" cy="334.0" r="3.5" stroke-width="2"><title>bitmap, for_each at 20% occupancy: 1.82 ns</title></circle>
+<circle class="d-bitmap" cx="219.4" cy="345.4" r="3.5" stroke-width="2"><title>bitmap, for_each at 30% occupancy: 1.51 ns</title></circle>
+<circle class="d-bitmap" cx="275.2" cy="357.3" r="3.5" stroke-width="2"><title>bitmap, for_each at 40% occupancy: 1.18 ns</title></circle>
+<circle class="d-bitmap" cx="331.0" cy="358.1" r="3.5" stroke-width="2"><title>bitmap, for_each at 50% occupancy: 1.16 ns</title></circle>
+<circle class="d-bitmap" cx="386.8" cy="365.1" r="3.5" stroke-width="2"><title>bitmap, for_each at 60% occupancy: 0.96 ns</title></circle>
+<circle class="d-bitmap" cx="442.6" cy="367.6" r="3.5" stroke-width="2"><title>bitmap, for_each at 70% occupancy: 0.89 ns</title></circle>
+<circle class="d-bitmap" cx="498.4" cy="371.4" r="3.5" stroke-width="2"><title>bitmap, for_each at 80% occupancy: 0.79 ns</title></circle>
+<circle class="d-bitmap" cx="554.2" cy="372.9" r="3.5" stroke-width="2"><title>bitmap, for_each at 90% occupancy: 0.75 ns</title></circle>
+<circle class="d-bitmap" cx="610.0" cy="373.5" r="3.5" stroke-width="2"><title>bitmap, for_each at 100% occupancy: 0.73 ns</title></circle>
+<polyline class="l-bitmap" points="79.9,85.4 107.8,212.0 163.6,279.6 219.4,315.3 275.2,325.7 331.0,331.2 386.8,324.3 442.6,322.5 498.4,327.9 554.2,324.0 610.0,328.2" stroke-dasharray="6 4"/>
+<circle class="o-bitmap" cx="79.9" cy="85.4" r="3.5" stroke-width="2"><title>bitmap, plain loop at 5% occupancy: 8.69 ns</title></circle>
+<circle class="o-bitmap" cx="107.8" cy="212.0" r="3.5" stroke-width="2"><title>bitmap, plain loop at 10% occupancy: 5.19 ns</title></circle>
+<circle class="o-bitmap" cx="163.6" cy="279.6" r="3.5" stroke-width="2"><title>bitmap, plain loop at 20% occupancy: 3.32 ns</title></circle>
+<circle class="o-bitmap" cx="219.4" cy="315.3" r="3.5" stroke-width="2"><title>bitmap, plain loop at 30% occupancy: 2.34 ns</title></circle>
+<circle class="o-bitmap" cx="275.2" cy="325.7" r="3.5" stroke-width="2"><title>bitmap, plain loop at 40% occupancy: 2.05 ns</title></circle>
+<circle class="o-bitmap" cx="331.0" cy="331.2" r="3.5" stroke-width="2"><title>bitmap, plain loop at 50% occupancy: 1.90 ns</title></circle>
+<circle class="o-bitmap" cx="386.8" cy="324.3" r="3.5" stroke-width="2"><title>bitmap, plain loop at 60% occupancy: 2.09 ns</title></circle>
+<circle class="o-bitmap" cx="442.6" cy="322.5" r="3.5" stroke-width="2"><title>bitmap, plain loop at 70% occupancy: 2.14 ns</title></circle>
+<circle class="o-bitmap" cx="498.4" cy="327.9" r="3.5" stroke-width="2"><title>bitmap, plain loop at 80% occupancy: 1.99 ns</title></circle>
+<circle class="o-bitmap" cx="554.2" cy="324.0" r="3.5" stroke-width="2"><title>bitmap, plain loop at 90% occupancy: 2.10 ns</title></circle>
+<circle class="o-bitmap" cx="610.0" cy="328.2" r="3.5" stroke-width="2"><title>bitmap, plain loop at 100% occupancy: 1.98 ns</title></circle>
+<text class="ink" x="620.0" y="332.2">bitmap, plain loop</text>
+<text class="ink" x="620.0" y="370.0">skipfield, plain loop</text>
+<text class="ink" x="620.0" y="385.0">bitmap, for_each</text>
+<text class="ink" x="620.0" y="400.0">skipfield, for_each</text>
+<line class="l-skipfield" x1="230" x2="252" y1="84" y2="84" stroke-width="2"/><text class="ink" x="258" y="88">skipfield</text><line class="l-bitmap" x1="326" x2="348" y1="84" y2="84" stroke-width="2"/><text class="ink" x="354" y="88">bitmap</text><line class="grid" style="stroke:var(--mute,#62656b);stroke-width:2" x1="416" x2="438" y1="84" y2="84"/><text class="ink" x="444" y="88">for_each</text><line class="grid" style="stroke:var(--mute,#62656b);stroke-width:2" stroke-dasharray="6 4" x1="514" x2="536" y1="84" y2="84"/><text class="ink" x="542" y="88">plain loop</text>
+</svg>
+<!--/gen:hive-occupancy--></figure>
+<p>From <code>benchmarks/hive/bench_occupancy.cpp</code> on <!--m:meta.hive_occupancy.date-->18 Dec 2026<!--/m-->: <!--m:meta.hive_occupancy.compiler-->GCC 13.3<!--/m-->, <code>-O3</code> (CMake Release), <!--m:meta.hive_occupancy.machine-->4 logical CPUs, Intel Xeon Processor @ 2.10GHz<!--/m-->. Hover over a point for its value.</p>
+
 <h3 id="cmp-workloads">At scale: real workloads</h3>
 <p>Whole applications at up to 100M elements, from <code>benchmarks/workloads</code>. Each workload and operation mix is rated for how well it suits the hive, with the reason: <span class="good">good</span> relies on what the hive is built for, neutral favours nothing, and <span class="bad">bad</span> uses none of its strengths and still pays for them. The best pick is not always ours. Full tables and the reasoning are in <a href="../../benchmarks/workloads/RESULTS.md">RESULTS.md</a>.</p>
 <!--gen:workloads-hive-->
@@ -281,7 +381,7 @@ class hive_simple;</pre><span class="n">(2)</span></div></div>
 <table class="mt stack"><thead><tr><th>Name</th><th>What it adds</th></tr></thead><tbody>
 <tr><td><a href="#scalable-hive-layout"><code>hive_layout</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The <code>Layout</code> template parameter of <code>hive</code>, which picks the bitmap or skipfield layout. Required, with no default.</td></tr>
 <tr><td><a href="#hive-blocks"><code>blocks()</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The active blocks as a sized range of <code>hive_block</code> views, with O(1) <code>size()</code>. Each view is a range of its live elements, with O(1) <code>size()</code> and a fast <code>for_each()</code>.</td></tr>
-<tr><td><a href="#hive-for-each"><code>for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>Calls <var>f</var> on every element. It walks the bitmap words directly, so the bitmap layout runs about four times faster than a loop. <strong>Precondition:</strong> <var>f</var> must not insert or erase.</td></tr>
+<tr><td><a href="#hive-for-each"><code>for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>Calls <var>f</var> on every element, a block at a time: the bitmap layout walks its bitmap words, about four times faster than a loop, and the skipfield layout visits a full block as plain runs of slots and other blocks by masks of their live slots. <strong>Precondition:</strong> <var>f</var> must not insert or erase.</td></tr>
 <tr><td><a href="#hive-parallel"><code>parallel_for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The same, on many threads through oneTBB, in <code>"hive/hive_parallel.hpp"</code>. Same precondition.</td></tr>
 <tr><td><a href="#hive-marker-spacing"><code>marker_spacing()</code></a>, <a href="#scalable-hive-spacing"><code>hive_marker_spacing&lt;T&gt;</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The tuning value behind constant-time <code>get_iterator()</code>, and how to change it. <code>hive</code> only.</td></tr>
 <tr><td><a href="#hive-params">Fancy-pointer allocators</a>, <code>hive_relocation_granularity&lt;Allocator&gt;</code> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>Allocators whose pointer is a class type, such as offset pointers into shared memory, work in all three hives: a hive can live in shared memory or a mapped file and be used from processes that map it at different addresses, or be saved to a file and loaded elsewhere. With such an allocator the marker spacing is capped at the relocation granularity (4096 by default), and elements over half of it are rejected at compile time. (C++26 allows fancy pointers; the extension is the guarantee that the whole hive may move.)</td></tr>
@@ -595,13 +695,16 @@ block of 1: 8</pre></div></div>
 F for_each(H&amp; h, F f);</pre><span class="n"></span></div></div>
 <p>Calls <code>f(x)</code> for every element <var>x</var> of <var>h</var>, in iteration order, and returns <var>f</var>, like <code>std::for_each</code>. <var>h</var> is a <code>hive</code> of either layout or a <code>hive_simple</code>, const or not. It does exactly what <code>for (auto&amp; x : h) f(x)</code> does; the difference is speed.</p>
 <p><strong>Precondition:</strong> <var>f</var> may modify the element it is given, but must not insert into or erase from <var>h</var>. A hand-written loop may, because the standard keeps other iterators valid across insert and erase. That is exactly why a loop cannot walk the words. Debug builds check this after every call.</p>
-<p>A loop has to step an iterator, and the bitmap layout's <code>++</code> checks the real bitmap word on every step, because the standard lets a program insert or erase while it holds an iterator. Inside <code>for_each()</code> nothing can change, so the bitmap layout walks each block's bitmap words directly: one bit scan per element. The skipfield layout and <code>hive_simple</code> simply loop, since their iterators are already as fast as a word walk.</p>
-<table class="mt"><thead><tr><th>10M 8-byte elements, ns per element</th><th>loop</th><th>for_each()</th></tr></thead><tbody>
-<tr><td>bitmap, dense</td><td class="bad">3.4</td><td class="good">0.8</td></tr>
-<tr><td>bitmap, 50% erased</td><td>2.3</td><td class="good">1.2</td></tr>
-<tr><td>bitmap, 90% erased</td><td>4.6</td><td class="good">2.8</td></tr>
-<tr><td>skipfield, dense</td><td>0.9</td><td>0.9</td></tr>
+<p>A loop has to step an iterator, and each step must allow for the program inserting or erasing while it holds one: the bitmap layout's <code>++</code> checks the real bitmap word, and the skipfield layout's tests where each hop lands. Inside <code>for_each()</code> nothing can change, so both layouts visit each block directly. The bitmap layout walks the block's bitmap words: one bit scan per element. The skipfield layout visits a block with no erased slots as plain runs of slots between its marker slots, with no skipfield reads at all; in a block with holes it turns the skipfield into masks of live slots, 64 slots at a time (with SSE2 on x86-64 or NEON on ARM64; define <code>MMJ_HIVE_NATIVE_VECTORISED=0</code> for portable code), and visits those by bit scans, or, below a quarter full, hops over the erased runs. <code>hive_simple</code> simply loops.</p>
+<table class="mt"><thead><tr><th>1M 8-byte elements, ns per element</th><th>loop</th><th>for_each()</th></tr></thead><tbody>
+<tr><td>bitmap, full</td><td><!--m:hive.occupancy.100pct.8B.bitmap.plain num2-->1.98<!--/m--></td><td><!--m:hive.occupancy.100pct.8B.bitmap.for_each num2-->0.73<!--/m--></td></tr>
+<tr><td>bitmap, half full</td><td><!--m:hive.occupancy.50pct.8B.bitmap.plain num2-->1.90<!--/m--></td><td><!--m:hive.occupancy.50pct.8B.bitmap.for_each num2-->1.16<!--/m--></td></tr>
+<tr><td>bitmap, 10% full</td><td><!--m:hive.occupancy.10pct.8B.bitmap.plain num2-->5.19<!--/m--></td><td><!--m:hive.occupancy.10pct.8B.bitmap.for_each num2-->2.69<!--/m--></td></tr>
+<tr><td>skipfield, full</td><td><!--m:hive.occupancy.100pct.8B.skipfield.plain num2-->0.83<!--/m--></td><td><!--m:hive.occupancy.100pct.8B.skipfield.for_each num2-->0.55<!--/m--></td></tr>
+<tr><td>skipfield, half full</td><td><!--m:hive.occupancy.50pct.8B.skipfield.plain num2-->2.16<!--/m--></td><td><!--m:hive.occupancy.50pct.8B.skipfield.for_each num2-->1.21<!--/m--></td></tr>
+<tr><td>skipfield, 10% full</td><td><!--m:hive.occupancy.10pct.8B.skipfield.plain num2-->3.88<!--/m--></td><td><!--m:hive.occupancy.10pct.8B.skipfield.for_each num2-->3.72<!--/m--></td></tr>
 </tbody></table>
+<p>The whole range is in <a href="#cmp-occupancy">Iteration against occupancy</a>.</p>
 <dl><dt>Complexity</dt><dd>O(<var>N</var> + <var>B</var>).</dd></dl>
 <pre>for_each(h, [&amp;](particle&amp; p) { p.advance(dt); });</pre></div>
 
