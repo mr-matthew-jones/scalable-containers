@@ -702,14 +702,22 @@ void test_blocks() {
         if (round % 3 == 0) { hive<int> o(h.block_capacity_limits()); for (int i = 0; i < 500; ++i) o.insert(-i); h.splice(o); }
         if (round % 7 == 0) h.reshape(hive_limits(4, 64));
         std::vector<int> a(h.begin(), h.end()), b;
-        std::size_t total = 0;
+        std::size_t total = 0, cap = 0;
+        const hive_limits lim = h.block_capacity_limits();
         for (auto blk : h.blocks()) {
             std::size_t n = 0;
             for (int& x : blk) { b.push_back(x); ++n; }
             EXPECT_TRUE(n == blk.size() && !blk.empty());
+            EXPECT_TRUE(blk.size() <= blk.capacity() && blk.capacity() <= lim.max);
             total += blk.size();
+            cap += blk.capacity();
         }
         EXPECT_TRUE(a == b && total == h.size());
+        EXPECT_TRUE(cap <= h.capacity());  // reserved blocks count in h.capacity() only
+        h.trim_capacity();                 // frees the reserved blocks, so now the two agree
+        cap = 0;
+        for (auto blk : h.blocks()) cap += blk.capacity();
+        EXPECT_TRUE(cap == h.capacity());
         const hive<int>& c = h;
         std::size_t cn = 0;
         for (auto blk : c.blocks()) for (const int& x : blk) { (void)x; ++cn; }
