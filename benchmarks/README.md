@@ -43,6 +43,17 @@ build/bench/benchmarks/index_map_bench --benchmark_format=json
 | `examples` (opt-in) | `examples_bench` | `examples/bench_examples.cpp` | the `index_set` tutorials (sieve, independent set) at 100M and 10M, next to a `vector<bool>` version; run with `--only examples` |
 | `workloads` (opt-in) | (`run.sh`) | `workloads/` | large-scale workloads up to 100M elements, metrics named `workloads.*`; run with `--workloads` (and `--scales="1M 10M"`), needs about 10 GB and over an hour |
 
+## Iteration cost against erasure
+
+![Hive iteration cost vs. fraction erased at random](hive/erasure_sweep/chart.svg)
+
+`hive/erasure_sweep/` holds a sweep of iteration cost per live element for both scalable layouts,
+as a plain loop and through `for_each(h, f)`, with 0 to 95% of 1M 8-byte elements erased at
+random. `sweep.cpp` (target `hive_bench_erasure_sweep`) writes `results.csv`, and `plot.py` draws
+`chart.svg` from it. Unlike the numbers elsewhere in the docs, this chart is not filled from
+`metrics.json`: rerun both steps to refresh it. The committed run is GCC 13 `-O3 -march=native`
+on a 4-core cloud VM.
+
 The workloads are not Google Benchmark programs: each is a whole algorithm run once, in its own
 process per container and scale, so that it can report that container's peak memory.
 

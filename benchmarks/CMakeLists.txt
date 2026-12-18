@@ -13,6 +13,7 @@
 #   hive_bench          benchmarks/hive/bench.cpp           (with plf::hive if MMJ_PLF_COMPARISON)
 #   hive_bench_blocks   benchmarks/hive/bench_blocks.cpp    (needs oneTBB)
 #   hive_bench_fancy    benchmarks/hive/bench_fancy.cpp
+#   hive_bench_erasure_sweep  benchmarks/hive/erasure_sweep/sweep.cpp  (plain CSV, not Google Benchmark)
 #   index_set_bench     benchmarks/index_set/bench_index_set.cpp
 #   index_map_bench     benchmarks/index_map/bench_index_map.cpp
 #   examples_bench      benchmarks/examples/bench_examples.cpp
@@ -70,6 +71,7 @@ if(MMJ_PLF_COMPARISON)
     target_link_libraries(hive_bench PRIVATE mmj_plf_hive)
 endif()
 mmj_bench(hive_bench_fancy ${BM}/hive/bench_fancy.cpp LIBS mmj::hive)
+mmj_bench(hive_bench_erasure_sweep ${BM}/hive/erasure_sweep/sweep.cpp LIBS mmj::hive)
 mmj_bench(index_set_bench ${BM}/index_set/bench_index_set.cpp LIBS mmj::index_set)
 mmj_bench(index_map_bench ${BM}/index_map/bench_index_map.cpp LIBS mmj::index_map)
 # The index_set tutorial examples, timed at a larger size (opt-in: run_benchmarks.py --only examples).
