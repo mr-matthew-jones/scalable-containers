@@ -33,8 +33,9 @@ Formats: ns (time, switching to µs and ms as needed), us, ms, pct ("6%"), x (ra
 (the number alone), num1 and num2 (fixed decimals), and int. Without one, a time uses ns and
 a percentage pct.
 
-A whole generated block sits between <!--gen:NAME--> and <!--/gen:NAME-->; the tables are
-defined in TABLES below. The intro block (in README.md) copies the introduction of
+A whole generated block sits between <!--gen:NAME--> and <!--/gen:NAME-->; the tables (and
+the hive-occupancy chart, drawn by occupancy_chart.py) are defined in TABLES below. Files listed
+in GENERATED_FILES are written whole (the same chart as an SVG file, for the Markdown pages). The intro block (in README.md) copies the introduction of
 docs/index.html, so the two always read the same. The workloads-* blocks copy the Verdicts table of
 benchmarks/workloads/RESULTS.md, row by row, for one container.
 
@@ -49,6 +50,9 @@ import json
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import occupancy_chart  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DEFAULT_FILES = ['README.md', 'docs/index.html', 'docs/hive/hive_reference.html',
@@ -256,8 +260,19 @@ def overview_intro(metrics, meta):
     return '\n\n'.join(out)
 
 
-TABLES = {'intro': overview_intro, 'hive-measured': hive_measured, 'hive-measured-md': hive_measured_md,
+def hive_occupancy(metrics, meta):
+    try:
+        return occupancy_chart.svg(metrics, meta)
+    except occupancy_chart.Missing as e:
+        raise Unknown(str(e))
+
+
+TABLES = {'intro': overview_intro, 'hive-occupancy': hive_occupancy, 'hive-measured': hive_measured, 'hive-measured-md': hive_measured_md,
           'workloads-hive': workload_verdicts('hive'), 'workloads-index-set': workload_verdicts('index_set')}
+
+
+# Whole files generated from metrics.json (the occupancy chart, for the Markdown pages).
+GENERATED_FILES = {'docs/hive/hive_occupancy.svg': lambda m, meta: occupancy_chart.svg(m, meta) + '\n'}
 
 
 # ---- driver ------------------------------------------------------------------------------
@@ -326,6 +341,22 @@ def main(argv=None):
         if args.check is False:
             # Only unknown metrics are problems when filling; differences are what we fix.
             problems[before:] = [p for p in problems[before:] if 'unknown' in p]
+    if not args.files:
+        for rel, make in GENERATED_FILES.items():
+            path = os.path.join(ROOT, rel)
+            try:
+                body = make(metrics, meta)
+            except occupancy_chart.Missing as e:
+                problems.append(f'{rel}: needs unknown metric {e}')
+                continue
+            old = open(path, encoding='utf-8').read() if os.path.exists(path) else None
+            if body != old:
+                if args.check:
+                    problems.append(f'{rel}: differs from metrics.json')
+                else:
+                    with open(path, 'w', encoding='utf-8') as f:
+                        f.write(body)
+                    changed += 1
     for p in problems:
         print(p)
     if args.check:

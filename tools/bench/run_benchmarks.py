@@ -45,7 +45,9 @@ HIVE_CSV = os.path.join(ROOT, 'benchmarks', 'hive', 'results.csv')
 
 # Each benchmark, the executable it runs, and the metric names it owns (replaced on a rerun).
 BENCHES = {
-    'hive': ('hive_bench', lambda i: i.startswith('hive.') and not i.startswith(('hive.blocks.', 'hive.fancy.'))),
+    'hive': ('hive_bench', lambda i: i.startswith('hive.') and not i.startswith(('hive.blocks.', 'hive.fancy.', 'hive.occupancy.'))),
+    # Plain loop and for_each against occupancy: drawn as a chart in the docs.
+    'hive_occupancy': ('hive_bench_occupancy', lambda i: i.startswith('hive.occupancy.')),
     'hive_blocks': ('hive_bench_blocks', lambda i: i.startswith('hive.blocks.')),
     'index_set': ('index_set_bench', lambda i: i.startswith('index_set.')),
     'index_map': ('index_map_bench', lambda i: i.startswith('index_map.')),
@@ -57,7 +59,7 @@ BENCHES = {
     # benchmarks/workloads/run.sh builds and runs them itself.
     'workloads': (None, lambda i: i.startswith('workloads.')),
 }
-DEFAULT = ['hive', 'hive_blocks', 'index_set', 'index_map']
+DEFAULT = ['hive', 'hive_occupancy', 'hive_blocks', 'index_set', 'index_map']
 WORKLOADS_SH = os.path.join(ROOT, 'benchmarks', 'workloads', 'run.sh')
 
 

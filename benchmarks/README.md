@@ -36,23 +36,13 @@ build/bench/benchmarks/index_map_bench --benchmark_format=json
 | Benchmark | Target | Source | Measures |
 | --- | --- | --- | --- |
 | `hive` | `hive_bench` | `hive/bench.cpp` | operations, workloads, `get_iterator()`, memory and allocation, for each hive layout and optionally plf::hive; also writes `hive/results.csv` |
+| `hive_occupancy` | `hive_bench_occupancy` | `hive/bench_occupancy.cpp` | plain loop and `for_each()` for both scalable layouts at 5 to 100% occupancy, drawn as the occupancy chart in the hive docs (`docs/hive/hive_occupancy.svg`) |
 | `hive_blocks` | `hive_bench_blocks` | `hive/bench_blocks.cpp` | plain loops against `blocks()`, `for_each()`, `erase_if()` and `parallel_for_each()` |
 | `index_set` | `index_set_bench` | `index_set/bench_index_set.cpp` | typical and worst-case insert, `contains()`, `lower_bound()` and iteration at capacity 2<sup>32</sup>; `insert<concurrent>`; set algebra; small, cache-resident sets |
 | `index_map` | `index_map_bench` | `index_map/bench_index_map.cpp` | insert, find (hit and miss), erase and iteration, both layouts, next to `std::unordered_map` and `vector<optional>` |
 | `hive_fancy` (opt-in) | `hive_bench_fancy` | `hive/bench_fancy.cpp` | each hive layout with an offset-pointer (fancy pointer) allocator against the same arena handing out raw pointers; run with `--only hive_fancy` |
 | `examples` (opt-in) | `examples_bench` | `examples/bench_examples.cpp` | the `index_set` tutorials (sieve, independent set) at 100M and 10M, next to a `vector<bool>` version; run with `--only examples` |
 | `workloads` (opt-in) | (`run.sh`) | `workloads/` | large-scale workloads up to 100M elements, metrics named `workloads.*`; run with `--workloads` (and `--scales="1M 10M"`), needs about 10 GB and over an hour |
-
-## Iteration cost against erasure
-
-![Hive iteration cost vs. fraction erased at random](hive/erasure_sweep/chart.svg)
-
-`hive/erasure_sweep/` holds a sweep of iteration cost per live element for both scalable layouts,
-as a plain loop and through `for_each(h, f)`, with 0 to 95% of 1M 8-byte elements erased at
-random. `sweep.cpp` (target `hive_bench_erasure_sweep`) writes `results.csv`, and `plot.py` draws
-`chart.svg` from it. Unlike the numbers elsewhere in the docs, this chart is not filled from
-`metrics.json`: rerun both steps to refresh it. The committed run is GCC 13 `-O3 -march=native`
-on a 4-core cloud VM.
 
 The workloads are not Google Benchmark programs: each is a whole algorithm run once, in its own
 process per container and scale, so that it can report that container's peak memory.
@@ -80,6 +70,7 @@ Each result has a stable dotted name, its benchmark's name, such as
 - `hive.ops.iterate_dense.8B.skipfield`: group, measurement, element size, layout
 - `hive.get_iterator.10M_elements.8B.bitmap`, `hive.memory.1M_elements.8B.simple`
 - `hive.blocks.bitmap.50pct_erased.for_each`
+- `hive.occupancy.50pct.8B.skipfield.for_each`
 - `index_map.find_hit.4M_keys_50pct.packed`
 
 `metrics.json` lists them all, with their units. The hive benchmarks are also labelled with
@@ -98,8 +89,10 @@ dense iteration takes about <!--m:hive.ops.iterate_dense.8B.skipfield-->0.9 ns<!
 `tools/bench/fill_docs.py` replaces the text between the markers. A marker can also give a
 range (`<!--m:A,B-->` gives "35–47 ns"), a ratio (`<!--m:A/B-->` gives "2.3×"), a format
 (`<!--m:A pct-->`), or a fact about the run (`<!--m:meta.hive.date-->`). Whole tables sit
-between `<!--gen:NAME-->` and `<!--/gen:NAME-->` and are defined in `fill_docs.py`. See the
-top of `fill_docs.py` for the full syntax.
+between `<!--gen:NAME-->` and `<!--/gen:NAME-->` and are defined in `fill_docs.py`; one of
+them, `hive-occupancy`, is a chart (`tools/bench/occupancy_chart.py`), which `fill_docs.py` also
+writes as `docs/hive/hive_occupancy.svg` for the Markdown pages. See the top of `fill_docs.py` for
+the full syntax.
 
 The CTest test `docs.benchmark_numbers` runs `fill_docs.py --check`, which fails if any number
 in the docs differs from `metrics.json` or names an unknown metric.
