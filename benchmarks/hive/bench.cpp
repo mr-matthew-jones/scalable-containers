@@ -124,6 +124,17 @@ void iterate(state& s, const H& h) {
     }
     per_op_each(s, double(h.size()));
 }
+// The same visit through for_each(h, f), which hands each block to the layout's bulk visit
+// (no per-step end-of-block checks; contiguous stretches in blocks with no erased slots).
+template <class H>
+void visit(state& s, const H& h) {
+    for (auto _ : s) {
+        long sum = 0;
+        mc::for_each(h, [&](const auto& x) { sum += x.v; });
+        keep(sum);
+    }
+    per_op_each(s, double(h.size()));
+}
 // Erase about half at random; returns how many it erased.
 template <class H>
 std::size_t erase_half(H& h, std::mt19937& rng) {
@@ -248,6 +259,19 @@ void register_ops(const char* el) {
                                    "iterate_50pct_erased_clustered_runs_of_32", 50, true}}) {
             reg(op(c.metric, c.key, "ns/element"), v, vk,
                 [c](state& s) { iterate(s, make_erased<H>(OPS_N, c.pct, c.clustered)); });
+        }
+        reg(op("for_each: dense", "for_each_dense", "ns/element"), v, vk,
+            [](state& s) { visit(s, filled<H>(OPS_N)); });
+        for (auto c : {erased_case{"for_each: 1% erased (scattered)",
+                                   "for_each_1pct_erased_scattered", 1, false},
+                       erased_case{"for_each: 10% erased (scattered)",
+                                   "for_each_10pct_erased_scattered", 10, false},
+                       erased_case{"for_each: 50% erased (scattered)",
+                                   "for_each_50pct_erased_scattered", 50, false},
+                       erased_case{"for_each: 50% erased (clustered runs of 32)",
+                                   "for_each_50pct_erased_clustered_runs_of_32", 50, true}}) {
+            reg(op(c.metric, c.key, "ns/element"), v, vk,
+                [c](state& s) { visit(s, make_erased<H>(OPS_N, c.pct, c.clustered)); });
         }
     });
 }

@@ -489,6 +489,72 @@ public:
         return t;
     }
 
+#if MMJ_HIVE_EXTENSIONS  // for hive_block::for_each()
+    // f(element) for every live element of first's block, in iteration order, without going
+    // through ++: nothing may insert or erase meanwhile, so the end of the block is fixed and
+    // no step needs an end-of-block check against the skipfield.
+    // hive_block::for_each() finds this by argument-dependent lookup.
+    //
+    // Dense block (no erased slots below `last`): the elements are exactly the non-dead slots
+    // of [0, last), so visit them as contiguous stretches between the marker slots, whose
+    // indices follow from the block's geometry. Each stretch is a plain counted loop over
+    // adjacent slots, with no skipfield reads, which the compiler can unroll and vectorize.
+    //
+    // Block with erased slots: step as ++ does (a predicted "next slot is live" branch, or a
+    // branch-free hop in a sparse block), but test the index against `last` instead of
+    // checking each landing slot for the end of the block; the hop over the tail run lands
+    // past `last`.
+    //
+    // The one dense-or-not test is per block, not per element.
+    template <class F>
+    friend void hive_visit_block(const hive_iterator& first, F& f) {
+        const group* g = first.grp();
+        slot* const s = static_cast<slot*>(g->slots);
+        const std::size_t last = g->last;
+        const auto at = [s](std::size_t i) {
+            return std::launder(reinterpret_cast<pointer>(s + i));
+        };
+
+        if (dense(g)) {
+            for (std::size_t i = 0; i < last;) {
+                const std::size_t d = block<T, Storage>::next_dead_from(g, i);  // n if none
+                const std::size_t e = d < last ? d : last;
+                for (; i < e; ++i) {
+                    f(*at(i));
+                }
+                i = e + 1;  // past the marker slot
+            }
+            return;
+        }
+
+        const skip_t* const q = &g->skip[0];  // skip[i] == q[-i]
+        const auto skip = [q](std::size_t i) { return std::size_t(q[-std::ptrdiff_t(i)]); };
+
+        if (sparse(g)) {
+            // Many short runs: hop by 1 + skip[i + 1] every time, as ++ does in a sparse
+            // block, so no branch mispredicts.
+            for (std::size_t i = skip(0); i < last; i += 1 + skip(i + 1)) {
+                f(*at(i));
+            }
+            return;
+        }
+
+        // Few runs: the next slot is usually live, so test that first, as ++ does in a
+        // dense-hinted block. The predicted branch keeps the loop from waiting on each skip
+        // load. (Finding each live stretch first and visiting it as a counted loop measured
+        // slower: the extra pass over the skipfield costs more than the counted loop saves.)
+        for (std::size_t i = skip(0); i < last;) {
+            f(*at(i));
+            const std::size_t v = skip(i + 1);
+            if (v == 0) [[likely]] {
+                ++i;
+            } else {
+                i += 1 + v;
+            }
+        }
+    }
+#endif
+
     friend bool operator==(const hive_iterator& a, const hive_iterator& b) noexcept {
         return a.q_ == b.q_;  // the hint bit lives in p, so compare q
     }
