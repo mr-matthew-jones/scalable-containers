@@ -164,7 +164,7 @@ F for_each(H& h, F f) {  // EXTENSION
 }
 
 namespace detail {
-// What h.blocks() returns: a sized forward range over the active blocks of a hive, in iteration order,
+// What h.blocks() returns, and what makes h.block(pos): a sized forward range over the active blocks of a hive, in iteration order,
 // as hive_block values. Each block's end is the next block's first element (or end()), so the
 // blocks reuse the hive's iterators and together visit exactly what begin()..end() visits.
 // A hive opts in by declaring this template a friend and providing, privately:
@@ -189,12 +189,7 @@ public:
         using difference_type   = std::ptrdiff_t;
 
         iterator() = default;
-        value_type operator*() const noexcept {
-            return value_type(h_->template block_begin<Const>(g_),
-                              g_->next ? h_->template block_begin<Const>(g_->next)
-                                       : h_->template past_end<Const>(),
-                              g_->size, g_->capacity);
-        }
+        value_type operator*() const noexcept { return hive_block_range::make(h_, g_); }
         iterator& operator++() noexcept { g_ = g_->next; return *this; }
         iterator operator++(int) noexcept { iterator t = *this; g_ = g_->next; return t; }
         friend bool operator==(const iterator& a, const iterator& b) noexcept { return a.g_ == b.g_; }
@@ -207,6 +202,13 @@ public:
     };
 
     explicit hive_block_range(const Hive* h) noexcept : h_(h) {}
+    // The view of active block g of h: what both *it and h.block(pos) return.
+    static value_type make(const Hive* h, group_ptr g) noexcept {
+        return value_type(h->template block_begin<Const>(g),
+                          g->next ? h->template block_begin<Const>(g->next)
+                                  : h->template past_end<Const>(),
+                          g->size, g->capacity);
+    }
     iterator begin() const noexcept { return iterator(h_, h_->head_); }
     iterator end() const noexcept { return iterator(h_, nullptr); }
     bool empty() const noexcept { return h_->head_ == nullptr; }

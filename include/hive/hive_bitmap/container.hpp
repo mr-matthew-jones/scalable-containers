@@ -58,28 +58,28 @@ class hive_bitmap : private bitmap_detail::block<T, detail::storage_for<Allocato
     // The block's types, geometry and helpers (hive_bitmap/block.hpp),
     // by their short names.
     using storage = detail::storage_for<Allocator>;
-    using block = bitmap_detail::block<T, storage>;
-    using block::clear_live;
-    using block::first_live;
-    using block::format;
-    using block::HARD_MAX;
-    using block::header_at;
-    using block::M;
-    using block::mark_live;
-    using block::plan;
-    using block::reset_bits;
-    using block::S;
-    using block::slots_for;
-    using block::take_lowest_free;
-    using block::UNIT;
-    using block::usable;
-    using block::WORD_BITS;
-    using block::word_count;
-    using typename block::group;
-    using typename block::layout;
-    using typename block::slot;
-    using typename block::unit;
-    using typename block::word_t;
+    using block_base = bitmap_detail::block<T, storage>;
+    using block_base::clear_live;
+    using block_base::first_live;
+    using block_base::format;
+    using block_base::HARD_MAX;
+    using block_base::header_at;
+    using block_base::M;
+    using block_base::mark_live;
+    using block_base::plan;
+    using block_base::reset_bits;
+    using block_base::S;
+    using block_base::slots_for;
+    using block_base::take_lowest_free;
+    using block_base::UNIT;
+    using block_base::usable;
+    using block_base::WORD_BITS;
+    using block_base::word_count;
+    using typename block_base::group;
+    using typename block_base::layout;
+    using typename block_base::slot;
+    using typename block_base::unit;
+    using typename block_base::word_t;
 
     using alloc_traits = std::allocator_traits<Allocator>;
     using group_alloc = typename alloc_traits::template rebind_alloc<group>;
@@ -126,7 +126,7 @@ public:
     }
 
 private:
-    using group_link = typename block::template stored<group>;
+    using group_link = typename block_base::template stored<group>;
     group_link head_ = nullptr;
     group_link tail_ = nullptr;
     group_link free_ = nullptr;      // active blocks with a usable free slot
@@ -284,6 +284,14 @@ public:
     }
     detail::hive_block_range<hive_bitmap, true> blocks() const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_bitmap, true>(this);
+    }
+    // Extension: the view of the block holding *pos, O(1); the same view blocks() gives for it.
+    // Precondition: pos is dereferenceable (not end()).
+    hive_block<iterator> block(const_iterator pos) noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_bitmap, false>::make(this, pos.g_);
+    }
+    hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_bitmap, true>::make(this, pos.g_);
     }
 #endif
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }

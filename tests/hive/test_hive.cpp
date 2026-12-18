@@ -718,6 +718,18 @@ void test_blocks() {
         cap = 0;
         for (auto blk : h.blocks()) cap += blk.capacity();
         EXPECT_TRUE(cap == h.capacity());
+        // block(pos): every element maps to the view blocks() gives for its block.
+        for (auto blk : h.blocks()) {
+            for (auto it = blk.begin(); it != blk.end(); ++it) {
+                auto mine = h.block(it);
+                EXPECT_TRUE(mine.begin() == blk.begin() && mine.end() == blk.end() &&
+                            mine.size() == blk.size() && mine.capacity() == blk.capacity());
+            }
+            auto cb = std::as_const(h).block(blk.begin());
+            static_assert(std::is_same_v<decltype(cb.begin()), hive<int>::const_iterator>);
+            static_assert(std::is_same_v<decltype(h.block(blk.begin()).begin()), hive<int>::iterator>);
+            EXPECT_TRUE(cb.begin() == blk.begin() && cb.size() == blk.size());
+        }
         const hive<int>& c = h;
         std::size_t cn = 0;
         for (auto blk : c.blocks()) for (const int& x : blk) { (void)x; ++cn; }
