@@ -606,8 +606,16 @@ void test_for_each_and_erase_if() {
         hive<int> h(hive_limits(1 + r() % 8, (round % 3 == 0) ? 64 : std::min<std::size_t>(16 + r() % 4000, hard_max)));
         const int n = int(r() % 6000);
         for (int i = 0; i < n; ++i) h.insert(i);
-        const int keep = 2 + int(r() % 5);
-        for (auto it = h.begin(); it != h.end();) it = (r() % keep == 0) ? h.erase(it) : std::next(it);
+        // Erase none (dense blocks), about 1 in 64 (a few runs per block), or 1 in 2..6
+        // (sparse blocks): the bulk visits treat the three differently.
+        const int keep = round % 4 == 0 ? 0 : round % 4 == 1 ? 64 : 2 + int(r() % 5);
+        for (auto it = h.begin(); it != h.end();) it = (keep != 0 && r() % keep == 0) ? h.erase(it) : std::next(it);
+        if (round % 8 == 3) {  // erase half in random order, so runs also merge from both sides
+            std::vector<int*> ps;
+            for (int& x : h) ps.push_back(&x);
+            std::shuffle(ps.begin(), ps.end(), r);
+            for (std::size_t j = 0; j < ps.size() / 2; ++j) h.erase(h.get_iterator(ps[j]));
+        }
         if (round % 5 == 0) { hive<int> o(h.block_capacity_limits()); for (int i = 0; i < 300; ++i) o.insert(-1 - i); h.splice(o); }
         if (round % 7 == 0) h.reshape(hive_limits(4, 64));
 

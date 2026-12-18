@@ -881,6 +881,7 @@ void hive_skipfield<T, Allocator>::skip_slot(group* g, std::size_t i) noexcept {
     const skip_t len = skip_t(left + 1 + right);
     s[i - left] = len;
     s[i + right] = len;
+    s[i] = len;  // inside the run when both neighbours are gaps: keeps "0 means live" exact
 
     const bool in_l = listed(g, i - left, left);
     const bool in_r = listed(g, i + 1, right);

@@ -120,7 +120,10 @@ public:
     std::size_t capacity() const noexcept { return cap_; }
 
     // f(x) for every element of the block, in order: the same as for (auto& x : *this) f(x),
-    // but the bitmap layout walks its bitmap words directly, about three times faster.
+    // but the bitmap layout walks its bitmap words directly, about two to three times faster,
+    // and the skipfield layout visits a block with no erased slots as contiguous stretches
+    // (about 1.5 to 2 times faster for small elements) and other blocks without per-step
+    // end-of-block checks.
     // f must not insert into or erase from the hive.
     template <class F>
     void for_each(F&& f) const {  // EXTENSION
@@ -141,8 +144,9 @@ template <class It> inline constexpr bool is_hive_block_v<hive_block<It>> = true
 
 // for_each(h, f): f(x) for every element of a hive (either layout, or hive_simple), in
 // iteration order. The same as for (auto& x : h) f(x), but faster for the bitmap layout, which
-// walks its bitmap words directly (about 0.8 ns per element instead of about 3). Returns f, like
-// std::for_each.
+// walks its bitmap words directly (about 0.8 ns per element instead of about 3), and for the
+// skipfield layout, which visits blocks with no erased slots as contiguous stretches. Returns f,
+// like std::for_each.
 // Precondition: f may modify the element it is given, but must not insert into or erase from
 // h. (A hand-written loop may, which is why it cannot walk the words.) Debug builds, without
 // NDEBUG, check after each call that h's size and block count are unchanged.

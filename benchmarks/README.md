@@ -36,6 +36,7 @@ build/bench/benchmarks/index_map_bench --benchmark_format=json
 | Benchmark | Target | Source | Measures |
 | --- | --- | --- | --- |
 | `hive` | `hive_bench` | `hive/bench.cpp` | operations, workloads, `get_iterator()`, memory and allocation, for each hive layout and optionally plf::hive; also writes `hive/results.csv` |
+| `hive_occupancy` | `hive_bench_occupancy` | `hive/bench_occupancy.cpp` | plain loop and `for_each()` for both scalable layouts at 5 to 100% occupancy, drawn as the occupancy chart in the hive docs (`docs/hive/hive_occupancy.svg`) |
 | `hive_blocks` | `hive_bench_blocks` | `hive/bench_blocks.cpp` | plain loops against `blocks()`, `for_each()`, `erase_if()` and `parallel_for_each()` |
 | `index_set` | `index_set_bench` | `index_set/bench_index_set.cpp` | typical and worst-case insert, `contains()`, `lower_bound()` and iteration at capacity 2<sup>32</sup>; `insert<concurrent>`; set algebra; small, cache-resident sets |
 | `index_map` | `index_map_bench` | `index_map/bench_index_map.cpp` | insert, find (hit and miss), erase and iteration, both layouts, next to `std::unordered_map` and `vector<optional>` |
@@ -69,6 +70,7 @@ Each result has a stable dotted name, its benchmark's name, such as
 - `hive.ops.iterate_dense.8B.skipfield`: group, measurement, element size, layout
 - `hive.get_iterator.10M_elements.8B.bitmap`, `hive.memory.1M_elements.8B.simple`
 - `hive.blocks.bitmap.50pct_erased.for_each`
+- `hive.occupancy.50pct.8B.skipfield.for_each`
 - `index_map.find_hit.4M_keys_50pct.packed`
 
 `metrics.json` lists them all, with their units. The hive benchmarks are also labelled with
@@ -87,8 +89,10 @@ dense iteration takes about <!--m:hive.ops.iterate_dense.8B.skipfield-->0.9 ns<!
 `tools/bench/fill_docs.py` replaces the text between the markers. A marker can also give a
 range (`<!--m:A,B-->` gives "35–47 ns"), a ratio (`<!--m:A/B-->` gives "2.3×"), a format
 (`<!--m:A pct-->`), or a fact about the run (`<!--m:meta.hive.date-->`). Whole tables sit
-between `<!--gen:NAME-->` and `<!--/gen:NAME-->` and are defined in `fill_docs.py`. See the
-top of `fill_docs.py` for the full syntax.
+between `<!--gen:NAME-->` and `<!--/gen:NAME-->` and are defined in `fill_docs.py`; one of
+them, `hive-occupancy`, is a chart (`tools/bench/occupancy_chart.py`), which `fill_docs.py` also
+writes as `docs/hive/hive_occupancy.svg` for the Markdown pages. See the top of `fill_docs.py` for
+the full syntax.
 
 The CTest test `docs.benchmark_numbers` runs `fill_docs.py --check`, which fails if any number
 in the docs differs from `metrics.json` or names an unknown metric.
