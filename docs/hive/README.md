@@ -15,10 +15,10 @@ mix C++20 and C++23 translation units in one program. oneTBB only for `hive_para
 | `hive_common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
 | `hive_link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |
 
-Everything is C++26 `std::hive` except what the headers mark `// EXTENSION` (the `hive_layout`
-parameter, `blocks()`, `for_each(h, f)`, `parallel_for_each(h, f)` in `hive_parallel.hpp`, and the
-marker-spacing tuning, fancy-pointer support and `hive_relocation_granularity`) or `// STRONGER` (O(1) `get_iterator()`). The reference page lists them in
-one table.
+Everything is C++26 `std::hive` except what the headers mark `// STRONGER` or `// EXTENSION`.
+Biggest first: O(1) `get_iterator()` (`// STRONGER`), `for_each(h, f)` and `parallel_for_each(h, f)`
+(in `hive_parallel.hpp`), `blocks()`, then the marker-spacing tuning, the `hive_layout` parameter,
+fancy-pointer support and `hive_relocation_granularity`. The reference page lists them in one table.
 
 The extensions compile only when `MMJ_HIVE_EXTENSIONS` is 1, the default. Define it as 0 (in
 CMake, `-DMMJ_HIVE_EXTENSIONS=OFF`, which sets it for everything that links `mmj::hive`) to get the
