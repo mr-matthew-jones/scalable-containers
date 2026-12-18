@@ -38,16 +38,25 @@
 
 #include "block.hpp"
 
-// The bulk visit can build live-slot masks from the skipfield with SSE2 (every x86-64 target).
-#ifndef MMJ_HIVE_SKIPFIELD_SSE2
-#if defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
-#define MMJ_HIVE_SKIPFIELD_SSE2 1
-#else
-#define MMJ_HIVE_SKIPFIELD_SSE2 0
+// MMJ_HIVE_NATIVE_VECTORISED: 1 (the default) lets for_each() on a skipfield hive build
+// live-slot masks with the target's vector instructions where it has them: SSE2 (every x86-64
+// target) or NEON (every ARM64 target). 0 keeps to portable code, which is correct everywhere
+// but slower inside for_each() on hives with holes.
+#ifndef MMJ_HIVE_NATIVE_VECTORISED
+#define MMJ_HIVE_NATIVE_VECTORISED 1
 #endif
-#endif
-#if MMJ_HIVE_SKIPFIELD_SSE2
+#if MMJ_HIVE_NATIVE_VECTORISED && \
+    (defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2))
+#define MMJ_HIVE_DETAIL_VEC 1
+#define MMJ_HIVE_DETAIL_VEC_SSE2 1
 #include <emmintrin.h>
+#elif MMJ_HIVE_NATIVE_VECTORISED && (defined(__aarch64__) || defined(_M_ARM64)) && \
+    (defined(__ARM_NEON) || defined(_M_ARM64))
+#define MMJ_HIVE_DETAIL_VEC 1
+#define MMJ_HIVE_DETAIL_VEC_NEON 1
+#include <arm_neon.h>
+#else
+#define MMJ_HIVE_DETAIL_VEC 0
 #endif
 
 namespace mmj::containers {
@@ -518,11 +527,24 @@ public:
     // past `last`.
     //
     // The one dense-or-not test is per block, not per element.
-#if MMJ_HIVE_SKIPFIELD_SSE2
+#if MMJ_HIVE_DETAIL_VEC
     // Live-slot mask of slots i .. i + 63, from their 64 skip entries, which start at the
     // lowest address `lo` (counters run downward, so lo[63 - k] is slot i + k's entry): bit k
     // is set when slot i + k is live (its entry is 0).
     static std::uint64_t live_mask64(const skip_t* lo) noexcept {
+#if MMJ_HIVE_DETAIL_VEC_NEON
+        // Eight entries per load. Narrowed to bytes (0xFF where the entry is 0) and weighted so
+        // the entry at p[l] lands on bit 7 - l of the byte, the sum of the lanes is that
+        // vector's 8 mask bits in slot order; the vector at lo + 8v covers bits 56 - 8v and up.
+        static constexpr std::uint8_t w[8] = {128, 64, 32, 16, 8, 4, 2, 1};
+        const uint8x8_t weights = vld1_u8(w);
+        std::uint64_t m = 0;
+        for (int v = 0; v < 8; ++v) {
+            const uint8x8_t z = vmovn_u16(vceqzq_u16(vld1q_u16(lo + 8 * v)));
+            m |= std::uint64_t(vaddv_u8(vand_u8(z, weights))) << (56 - 8 * v);
+        }
+        return m;
+#else
         const __m128i zero = _mm_setzero_si128();
         // 8 entries in reverse order: lane l of the result is the entry at p[7 - l].
         const auto rev = [zero](const skip_t* p) {
@@ -537,6 +559,7 @@ public:
             m |= std::uint64_t(std::uint16_t(_mm_movemask_epi8(z))) << (16 * c);
         }
         return m;
+#endif
     }
     // f(slot i + k) for every bit k set in m, in increasing k.
     template <class F, class At>
@@ -572,12 +595,13 @@ public:
         const auto skip = [q](std::size_t i) { return std::size_t(q[-std::ptrdiff_t(i)]); };
 
 
-#if MMJ_HIVE_SKIPFIELD_SSE2
+#if MMJ_HIVE_DETAIL_VEC
         // Slots [0, last) of an unsealed block have skip == 0 exactly when live (skip_slot
         // writes every erased slot's entry, appends write every dead slot's), so the
         // skipfield can be turned into live-slot masks 64 entries at a time, as the bitmap
         // layout stores them, and visited by bit scans: no serial dependence on skip loads
-        // and no mispredicted "is the next slot live" branches.
+        // and no mispredicted "is the next slot live" branches. (SSE2 or NEON; see
+        // MMJ_HIVE_NATIVE_VECTORISED.)
         //
         // A block below a quarter full has more dead weight in the scan than mispredicts to
         // save, so it hops over its runs instead (below). Space sealed by splice may hold stale

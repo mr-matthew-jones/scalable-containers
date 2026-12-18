@@ -34,6 +34,11 @@ extension is gone, and the `hive.std.*` tests run the main suite that way.
 `for_each`, `parallel_for_each` and `erase_if` require that `f` or `pred` does not
 insert into or erase from the hive; debug builds check this (`tests/hive/contract_check.cpp`).
 
+`for_each` on a skipfield hive uses SSE2 (x86-64) or NEON (ARM64) where the target has them, to
+build masks of live slots from the skipfield. Define `MMJ_HIVE_NATIVE_VECTORISED=0` (CMake:
+`-DMMJ_HIVE_NATIVE_VECTORISED=OFF`) to keep to portable code; results are the same, only slower
+inside `for_each` on hives with holes.
+
 Both scalable hives turn an element pointer back into an iterator in constant time
 (`get_iterator`), using a marker every M bytes that leads from any element address to its block.
 
