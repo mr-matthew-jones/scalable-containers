@@ -38,6 +38,18 @@
 
 #include "block.hpp"
 
+// The bulk visit can build live-slot masks from the skipfield with SSE2 (every x86-64 target).
+#ifndef MMJ_HIVE_SKIPFIELD_SSE2
+#if defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
+#define MMJ_HIVE_SKIPFIELD_SSE2 1
+#else
+#define MMJ_HIVE_SKIPFIELD_SSE2 0
+#endif
+#endif
+#if MMJ_HIVE_SKIPFIELD_SSE2
+#include <emmintrin.h>
+#endif
+
 namespace mmj::containers {
 
 namespace detail {
@@ -506,6 +518,35 @@ public:
     // past `last`.
     //
     // The one dense-or-not test is per block, not per element.
+#if MMJ_HIVE_SKIPFIELD_SSE2
+    // Live-slot mask of slots i .. i + 63, from their 64 skip entries, which start at the
+    // lowest address `lo` (counters run downward, so lo[63 - k] is slot i + k's entry): bit k
+    // is set when slot i + k is live (its entry is 0).
+    static std::uint64_t live_mask64(const skip_t* lo) noexcept {
+        const __m128i zero = _mm_setzero_si128();
+        // 8 entries in reverse order: lane l of the result is the entry at p[7 - l].
+        const auto rev = [zero](const skip_t* p) {
+            __m128i v = _mm_cmpeq_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(p)), zero);
+            v = _mm_shufflelo_epi16(v, 0x1B);
+            v = _mm_shufflehi_epi16(v, 0x1B);
+            return _mm_shuffle_epi32(v, 0x4E);
+        };
+        std::uint64_t m = 0;
+        for (int c = 0; c < 4; ++c) {  // bits 16c .. 16c + 15: slots i + 16c ..
+            const __m128i z = _mm_packs_epi16(rev(lo + 8 * (7 - 2 * c)), rev(lo + 8 * (6 - 2 * c)));
+            m |= std::uint64_t(std::uint16_t(_mm_movemask_epi8(z))) << (16 * c);
+        }
+        return m;
+    }
+    // f(slot i + k) for every bit k set in m, in increasing k.
+    template <class F, class At>
+    static void visit_mask(F& f, const At& at, std::size_t i, std::uint64_t m) {
+        while (m != 0) {
+            f(*at(i + std::size_t(std::countr_zero(m))));
+            m &= m - 1;
+        }
+    }
+#endif
     template <class F>
     friend void hive_visit_block(const hive_iterator& first, F& f) {
         const group* g = first.grp();
@@ -529,6 +570,33 @@ public:
 
         const skip_t* const q = &g->skip[0];  // skip[i] == q[-i]
         const auto skip = [q](std::size_t i) { return std::size_t(q[-std::ptrdiff_t(i)]); };
+
+
+#if MMJ_HIVE_SKIPFIELD_SSE2
+        // Slots [0, last) of an unsealed block have skip == 0 exactly when live (skip_slot
+        // writes every erased slot's entry, appends write every dead slot's), so the
+        // skipfield can be turned into live-slot masks 64 entries at a time, as the bitmap
+        // layout stores them, and visited by bit scans: no serial dependence on skip loads
+        // and no mispredicted "is the next slot live" branches.
+        //
+        // A block below a quarter full has more dead weight in the scan than mispredicts to
+        // save, so it hops over its runs instead (below). Space sealed by splice may hold stale
+        // entries inside runs, so a block with any keeps to the hops too.
+        if (g->sealed_from >= last && 4 * std::size_t(g->size) >= last) {
+            std::size_t i = 0;
+            for (; i + 64 <= last; i += 64) {
+                visit_mask(f, at, i, live_mask64(q - (i + 63)));
+            }
+            if (i < last) {
+                std::uint64_t m = 0;  // the last < 64 slots
+                for (std::size_t k = 0; i + k < last; ++k) {
+                    m |= std::uint64_t(skip(i + k) == 0) << k;
+                }
+                visit_mask(f, at, i, m);
+            }
+            return;
+        }
+#endif
 
         if (sparse(g)) {
             // Many short runs: hop by 1 + skip[i + 1] every time, as ++ does in a sparse
