@@ -30,7 +30,7 @@
   "hive_occupancy": {
    "date": "18 Dec 2026",
    "compiler": "GCC 13.3",
-   "machine": "4 logical CPUs, Intel Xeon Processor @ 2.10GHz"
+   "machine": "4 logical CPUs, Intel Xeon Processor @ 2.30GHz"
   }
  },
  "metrics": {
@@ -782,180 +782,356 @@
    "value": 101.14,
    "unit": "pct"
   },
+  "hive.occupancy.100pct.8B.bitmap.erase": {
+   "value": 7.323,
+   "unit": "ns"
+  },
   "hive.occupancy.100pct.8B.bitmap.for_each": {
-   "value": 0.731,
+   "value": 0.5624,
+   "unit": "ns"
+  },
+  "hive.occupancy.100pct.8B.bitmap.insert": {
+   "value": 2.946,
    "unit": "ns"
   },
   "hive.occupancy.100pct.8B.bitmap.plain": {
-   "value": 1.981,
+   "value": 1.558,
+   "unit": "ns"
+  },
+  "hive.occupancy.100pct.8B.skipfield.erase": {
+   "value": 24.84,
    "unit": "ns"
   },
   "hive.occupancy.100pct.8B.skipfield.for_each": {
-   "value": 0.5487,
+   "value": 0.3853,
+   "unit": "ns"
+  },
+  "hive.occupancy.100pct.8B.skipfield.insert": {
+   "value": 2.703,
    "unit": "ns"
   },
   "hive.occupancy.100pct.8B.skipfield.plain": {
-   "value": 0.8311,
+   "value": 0.6287,
+   "unit": "ns"
+  },
+  "hive.occupancy.10pct.8B.bitmap.erase": {
+   "value": 4.092,
    "unit": "ns"
   },
   "hive.occupancy.10pct.8B.bitmap.for_each": {
-   "value": 2.692,
+   "value": 2.547,
+   "unit": "ns"
+  },
+  "hive.occupancy.10pct.8B.bitmap.insert": {
+   "value": 2.508,
    "unit": "ns"
   },
   "hive.occupancy.10pct.8B.bitmap.plain": {
-   "value": 5.191,
+   "value": 4.142,
+   "unit": "ns"
+  },
+  "hive.occupancy.10pct.8B.skipfield.erase": {
+   "value": 23.13,
    "unit": "ns"
   },
   "hive.occupancy.10pct.8B.skipfield.for_each": {
-   "value": 3.719,
+   "value": 4.741,
+   "unit": "ns"
+  },
+  "hive.occupancy.10pct.8B.skipfield.insert": {
+   "value": 5.712,
    "unit": "ns"
   },
   "hive.occupancy.10pct.8B.skipfield.plain": {
-   "value": 3.877,
+   "value": 4.203,
+   "unit": "ns"
+  },
+  "hive.occupancy.20pct.8B.bitmap.erase": {
+   "value": 4.025,
    "unit": "ns"
   },
   "hive.occupancy.20pct.8B.bitmap.for_each": {
-   "value": 1.823,
+   "value": 1.557,
+   "unit": "ns"
+  },
+  "hive.occupancy.20pct.8B.bitmap.insert": {
+   "value": 2.514,
    "unit": "ns"
   },
   "hive.occupancy.20pct.8B.bitmap.plain": {
-   "value": 3.324,
+   "value": 2.631,
+   "unit": "ns"
+  },
+  "hive.occupancy.20pct.8B.skipfield.erase": {
+   "value": 26.47,
    "unit": "ns"
   },
   "hive.occupancy.20pct.8B.skipfield.for_each": {
-   "value": 2.676,
+   "value": 4.126,
+   "unit": "ns"
+  },
+  "hive.occupancy.20pct.8B.skipfield.insert": {
+   "value": 6.542,
    "unit": "ns"
   },
   "hive.occupancy.20pct.8B.skipfield.plain": {
-   "value": 2.798,
+   "value": 2.276,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.bitmap.erase": {
+   "value": 4.198,
    "unit": "ns"
   },
   "hive.occupancy.30pct.8B.bitmap.for_each": {
-   "value": 1.508,
-   "unit": "ns"
-  },
-  "hive.occupancy.30pct.8B.bitmap.plain": {
-   "value": 2.338,
-   "unit": "ns"
-  },
-  "hive.occupancy.30pct.8B.skipfield.for_each": {
-   "value": 1.729,
-   "unit": "ns"
-  },
-  "hive.occupancy.30pct.8B.skipfield.plain": {
-   "value": 2.667,
-   "unit": "ns"
-  },
-  "hive.occupancy.40pct.8B.bitmap.for_each": {
    "value": 1.179,
    "unit": "ns"
   },
+  "hive.occupancy.30pct.8B.bitmap.insert": {
+   "value": 2.535,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.bitmap.plain": {
+   "value": 2.166,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.skipfield.erase": {
+   "value": 30.48,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.skipfield.for_each": {
+   "value": 1.601,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.skipfield.insert": {
+   "value": 7.261,
+   "unit": "ns"
+  },
+  "hive.occupancy.30pct.8B.skipfield.plain": {
+   "value": 2.454,
+   "unit": "ns"
+  },
+  "hive.occupancy.40pct.8B.bitmap.erase": {
+   "value": 4.392,
+   "unit": "ns"
+  },
+  "hive.occupancy.40pct.8B.bitmap.for_each": {
+   "value": 1.129,
+   "unit": "ns"
+  },
+  "hive.occupancy.40pct.8B.bitmap.insert": {
+   "value": 2.583,
+   "unit": "ns"
+  },
   "hive.occupancy.40pct.8B.bitmap.plain": {
-   "value": 2.052,
+   "value": 1.93,
+   "unit": "ns"
+  },
+  "hive.occupancy.40pct.8B.skipfield.erase": {
+   "value": 29.51,
    "unit": "ns"
   },
   "hive.occupancy.40pct.8B.skipfield.for_each": {
-   "value": 1.455,
+   "value": 1.182,
+   "unit": "ns"
+  },
+  "hive.occupancy.40pct.8B.skipfield.insert": {
+   "value": 8.097,
    "unit": "ns"
   },
   "hive.occupancy.40pct.8B.skipfield.plain": {
-   "value": 2.327,
+   "value": 2.222,
+   "unit": "ns"
+  },
+  "hive.occupancy.50pct.8B.bitmap.erase": {
+   "value": 4.505,
    "unit": "ns"
   },
   "hive.occupancy.50pct.8B.bitmap.for_each": {
-   "value": 1.157,
+   "value": 0.7947,
+   "unit": "ns"
+  },
+  "hive.occupancy.50pct.8B.bitmap.insert": {
+   "value": 2.74,
    "unit": "ns"
   },
   "hive.occupancy.50pct.8B.bitmap.plain": {
-   "value": 1.9,
+   "value": 1.912,
+   "unit": "ns"
+  },
+  "hive.occupancy.50pct.8B.skipfield.erase": {
+   "value": 27.78,
    "unit": "ns"
   },
   "hive.occupancy.50pct.8B.skipfield.for_each": {
-   "value": 1.212,
+   "value": 1.31,
+   "unit": "ns"
+  },
+  "hive.occupancy.50pct.8B.skipfield.insert": {
+   "value": 8.704,
    "unit": "ns"
   },
   "hive.occupancy.50pct.8B.skipfield.plain": {
-   "value": 2.161,
+   "value": 2.134,
+   "unit": "ns"
+  },
+  "hive.occupancy.5pct.8B.bitmap.erase": {
+   "value": 3.789,
    "unit": "ns"
   },
   "hive.occupancy.5pct.8B.bitmap.for_each": {
-   "value": 4.249,
+   "value": 3.321,
+   "unit": "ns"
+  },
+  "hive.occupancy.5pct.8B.bitmap.insert": {
+   "value": 2.449,
    "unit": "ns"
   },
   "hive.occupancy.5pct.8B.bitmap.plain": {
-   "value": 8.685,
+   "value": 5.77,
+   "unit": "ns"
+  },
+  "hive.occupancy.5pct.8B.skipfield.erase": {
+   "value": 23.47,
    "unit": "ns"
   },
   "hive.occupancy.5pct.8B.skipfield.for_each": {
-   "value": 6.26,
+   "value": 5.194,
+   "unit": "ns"
+  },
+  "hive.occupancy.5pct.8B.skipfield.insert": {
+   "value": 5.259,
    "unit": "ns"
   },
   "hive.occupancy.5pct.8B.skipfield.plain": {
-   "value": 6.552,
+   "value": 5.17,
+   "unit": "ns"
+  },
+  "hive.occupancy.60pct.8B.bitmap.erase": {
+   "value": 4.407,
    "unit": "ns"
   },
   "hive.occupancy.60pct.8B.bitmap.for_each": {
-   "value": 0.9643,
+   "value": 0.7055,
+   "unit": "ns"
+  },
+  "hive.occupancy.60pct.8B.bitmap.insert": {
+   "value": 2.829,
    "unit": "ns"
   },
   "hive.occupancy.60pct.8B.bitmap.plain": {
-   "value": 2.091,
+   "value": 1.717,
+   "unit": "ns"
+  },
+  "hive.occupancy.60pct.8B.skipfield.erase": {
+   "value": 26.03,
    "unit": "ns"
   },
   "hive.occupancy.60pct.8B.skipfield.for_each": {
-   "value": 1.098,
+   "value": 0.887,
+   "unit": "ns"
+  },
+  "hive.occupancy.60pct.8B.skipfield.insert": {
+   "value": 8.519,
    "unit": "ns"
   },
   "hive.occupancy.60pct.8B.skipfield.plain": {
-   "value": 2.515,
+   "value": 2.189,
+   "unit": "ns"
+  },
+  "hive.occupancy.70pct.8B.bitmap.erase": {
+   "value": 4.426,
    "unit": "ns"
   },
   "hive.occupancy.70pct.8B.bitmap.for_each": {
-   "value": 0.894,
+   "value": 0.6529,
+   "unit": "ns"
+  },
+  "hive.occupancy.70pct.8B.bitmap.insert": {
+   "value": 2.88,
    "unit": "ns"
   },
   "hive.occupancy.70pct.8B.bitmap.plain": {
-   "value": 2.14,
+   "value": 1.684,
+   "unit": "ns"
+  },
+  "hive.occupancy.70pct.8B.skipfield.erase": {
+   "value": 22.98,
    "unit": "ns"
   },
   "hive.occupancy.70pct.8B.skipfield.for_each": {
-   "value": 0.9965,
+   "value": 0.8074,
+   "unit": "ns"
+  },
+  "hive.occupancy.70pct.8B.skipfield.insert": {
+   "value": 8.142,
    "unit": "ns"
   },
   "hive.occupancy.70pct.8B.skipfield.plain": {
-   "value": 2.394,
+   "value": 2.108,
+   "unit": "ns"
+  },
+  "hive.occupancy.80pct.8B.bitmap.erase": {
+   "value": 6.202,
    "unit": "ns"
   },
   "hive.occupancy.80pct.8B.bitmap.for_each": {
-   "value": 0.7887,
+   "value": 0.6732,
+   "unit": "ns"
+  },
+  "hive.occupancy.80pct.8B.bitmap.insert": {
+   "value": 3.324,
    "unit": "ns"
   },
   "hive.occupancy.80pct.8B.bitmap.plain": {
-   "value": 1.991,
+   "value": 1.922,
+   "unit": "ns"
+  },
+  "hive.occupancy.80pct.8B.skipfield.erase": {
+   "value": 23.86,
    "unit": "ns"
   },
   "hive.occupancy.80pct.8B.skipfield.for_each": {
-   "value": 0.8813,
+   "value": 0.8136,
+   "unit": "ns"
+  },
+  "hive.occupancy.80pct.8B.skipfield.insert": {
+   "value": 8.123,
    "unit": "ns"
   },
   "hive.occupancy.80pct.8B.skipfield.plain": {
-   "value": 2.346,
+   "value": 2.112,
+   "unit": "ns"
+  },
+  "hive.occupancy.90pct.8B.bitmap.erase": {
+   "value": 6.489,
    "unit": "ns"
   },
   "hive.occupancy.90pct.8B.bitmap.for_each": {
-   "value": 0.7487,
+   "value": 0.5835,
+   "unit": "ns"
+  },
+  "hive.occupancy.90pct.8B.bitmap.insert": {
+   "value": 3.976,
    "unit": "ns"
   },
   "hive.occupancy.90pct.8B.bitmap.plain": {
-   "value": 2.099,
+   "value": 1.973,
+   "unit": "ns"
+  },
+  "hive.occupancy.90pct.8B.skipfield.erase": {
+   "value": 25.3,
    "unit": "ns"
   },
   "hive.occupancy.90pct.8B.skipfield.for_each": {
-   "value": 0.7749,
+   "value": 0.736,
+   "unit": "ns"
+  },
+  "hive.occupancy.90pct.8B.skipfield.insert": {
+   "value": 7.728,
    "unit": "ns"
   },
   "hive.occupancy.90pct.8B.skipfield.plain": {
-   "value": 1.99,
+   "value": 1.63,
    "unit": "ns"
   },
   "hive.ops.copy_construct.64B.bitmap": {
