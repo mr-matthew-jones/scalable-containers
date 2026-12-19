@@ -12,7 +12,7 @@ mix C++20 and C++23 translation units in one program. oneTBB only for `hive_para
 | `hive_bitmap.hpp` and `hive_bitmap/` (same folder) | `hive<T>`: live and free bitmaps per block. Fastest refill, smallest memory. The default choice. |
 | `hive_skipfield.hpp` and `hive_skipfield/` | `hive<T, Allocator, hive_layout::skipfield>`: jump-counting skipfield. Fastest dense iteration. |
 | `hive_simple.hpp` | `hive_simple<T>`: a simple, readable reference, and the baseline for tests and benchmarks. |
-| `hive_debug.hpp` | `debug_hive<H>`: an opt-in checked wrapper around any of the hives, for debugging (see below). |
+| `hive_checked.hpp` | `hive_checked<H>`: an opt-in checked wrapper around any of the hives, for debugging (see below). |
 | `hive_common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
 | `hive_link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |
 
@@ -35,15 +35,15 @@ extension is gone, and the `hive.std.*` tests run the main suite that way.
 `for_each`, `parallel_for_each` and `erase_if` require that `f` or `pred` does not
 insert into or erase from the hive; debug builds check this (`tests/hive/contract_check.cpp`).
 
-For checked iterators, wrap a hive in `debug_hive<H>` from `hive_debug.hpp`, for example
-`debug_hive<hive<particle>>`, or use `maybe_debug_hive<H>`, which is `H` unless
-`MMJ_HIVE_DEBUG` is 1. It forwards every call to the hive and aborts with a message when an iterator
+For checked iterators, wrap a hive in `hive_checked<H>` from `hive_checked.hpp`, for example
+`hive_checked<hive<particle>>`, or use `maybe_hive_checked<H>`, which is `H` unless
+`MMJ_HIVE_CHECKED` is 1. It forwards every call to the hive and aborts with a message when an iterator
 of another hive is passed to `erase` or `insert(hint, v)`, when `end()` is dereferenced or stepped
 past (or `begin()` stepped before), when an iterator is used after its element was erased (even if
 the slot was reused) or an `end()` after it was invalidated, when `get_iterator(p)` gets a foreign
 pointer, and when the hive is changed inside `for_each`, `erase_if`, `unique` or `sort`. The checks
 are always on, whatever `NDEBUG` says, and the hive code itself has no debug paths. Each check costs
-a hash-table lookup, so it is for tests and debugging. Tests are in `tests/hive_debug/`.
+a hash-table lookup, so it is for tests and debugging. Tests are in `tests/hive_checked/`.
 
 `for_each` on a skipfield hive uses SSE2 (x86-64) or NEON (ARM64) where the target has them, to
 build masks of live slots from the skipfield. Define `MMJ_HIVE_NATIVE_VECTORISED=0` (CMake:

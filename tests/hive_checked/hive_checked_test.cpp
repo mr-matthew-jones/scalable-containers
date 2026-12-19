@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// debug_hive<H> used correctly: it behaves exactly as H, for both layouts and hive_simple, and
+// hive_checked<H> used correctly: it behaves exactly as H, for both layouts and hive_simple, and
 // raises no false alarms on what the standard allows (iterators kept across inserts, erases of
-// other elements, moves, swaps and splices). Misuse is in debug_hive_death_test.cpp.
+// other elements, moves, swaps and splices). Misuse is in hive_checked_death_test.cpp.
 #include "hive/hive.hpp"
-#include "hive/hive_debug.hpp"
+#include "hive/hive_checked.hpp"
 #include "hive/hive_simple.hpp"
 
 #include <gtest/gtest.h>
@@ -18,8 +18,8 @@
 
 namespace mc = mmj::containers;
 
-// Without MMJ_HIVE_DEBUG, maybe_debug_hive is the hive itself.
-static_assert(std::is_same_v<mc::maybe_debug_hive<mc::hive<int>>,
+// Without MMJ_HIVE_CHECKED, maybe_hive_checked is the hive itself.
+static_assert(std::is_same_v<mc::maybe_hive_checked<mc::hive<int>>,
                              mc::hive<int>>);
 static_assert(mc::hive_type<mc::hive<int>>);
 static_assert(mc::hive_type<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>);
@@ -28,9 +28,9 @@ static_assert(!mc::hive_type<std::vector<int>>);
 
 template <class H>
 class DebugHive : public ::testing::Test {};
-using Hives = ::testing::Types<mc::debug_hive<mc::hive<int>>,
-                               mc::debug_hive<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>,
-                               mc::debug_hive<mc::hive_simple<int>>>;
+using Hives = ::testing::Types<mc::hive_checked<mc::hive<int>>,
+                               mc::hive_checked<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>,
+                               mc::hive_checked<mc::hive_simple<int>>>;
 TYPED_TEST_SUITE(DebugHive, Hives);
 
 template <class D>
@@ -55,8 +55,8 @@ TYPED_TEST(DebugHive, IteratorConcepts) {
     static_assert(std::ranges::bidirectional_range<D>);
     static_assert(std::ranges::bidirectional_range<const D>);
     static_assert(std::is_same_v<typename D::base_type::value_type, int>);
-    static_assert(mc::is_debug_hive_v<D>);
-    static_assert(!mc::is_debug_hive_v<typename D::base_type>);
+    static_assert(mc::is_hive_checked_v<D>);
+    static_assert(!mc::is_hive_checked_v<typename D::base_type>);
     // Value-initialised iterators compare equal (forward iterator requirement).
     EXPECT_TRUE(typename D::iterator() == typename D::iterator());
 }
@@ -261,6 +261,6 @@ TYPED_TEST(DebugHive, Extensions) {
 
 TEST(DebugHiveExtensions, MarkerSpacingForwarded) {
     using H = mc::hive<int>;
-    EXPECT_EQ(mc::debug_hive<H>::marker_spacing(), H::marker_spacing());
+    EXPECT_EQ(mc::hive_checked<H>::marker_spacing(), H::marker_spacing());
 }
 #endif

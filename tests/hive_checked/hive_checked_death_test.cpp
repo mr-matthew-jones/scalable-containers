@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// debug_hive<H> misused: each test breaks one rule and expects the process to abort with
-// debug_hive's message, for both layouts and hive_simple. The checks do not depend on NDEBUG.
-// Built with MMJ_HIVE_DEBUG=1, so maybe_debug_hive is debug_hive here.
-#define MMJ_HIVE_DEBUG 1
+// hive_checked<H> misused: each test breaks one rule and expects the process to abort with
+// hive_checked's message, for both layouts and hive_simple. The checks do not depend on NDEBUG.
+// Built with MMJ_HIVE_CHECKED=1, so maybe_hive_checked is hive_checked here.
+#define MMJ_HIVE_CHECKED 1
 #include "hive/hive.hpp"
-#include "hive/hive_debug.hpp"
+#include "hive/hive_checked.hpp"
 #include "hive/hive_simple.hpp"
 
 #include <gtest/gtest.h>
@@ -20,8 +20,8 @@
 
 namespace mc = mmj::containers;
 
-static_assert(std::is_same_v<mc::maybe_debug_hive<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>,
-                             mc::debug_hive<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>>);
+static_assert(std::is_same_v<mc::maybe_hive_checked<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>,
+                             mc::hive_checked<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>>);
 
 namespace {
 
@@ -48,9 +48,9 @@ class DebugHiveDeathTest : public ::testing::Test {
 protected:
     void SetUp() override { GTEST_FLAG_SET(death_test_style, "threadsafe"); }
 };
-using Hives = ::testing::Types<mc::debug_hive<mc::hive<int>>,
-                               mc::debug_hive<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>,
-                               mc::debug_hive<mc::hive_simple<int>>>;
+using Hives = ::testing::Types<mc::hive_checked<mc::hive<int>>,
+                               mc::hive_checked<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>,
+                               mc::hive_checked<mc::hive_simple<int>>>;
 TYPED_TEST_SUITE(DebugHiveDeathTest, Hives);
 
 // Iterators of another hive -------------------------------------------------------------
@@ -434,7 +434,7 @@ struct unequal_alloc {
 
 TEST(DebugHiveAllocatorDeathTest, SpliceWithUnequalAllocators) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
-    using D = mc::debug_hive<mc::hive<int, unequal_alloc<int>>>;
+    using D = mc::hive_checked<mc::hive<int, unequal_alloc<int>>>;
     EXPECT_DEATH({
         quiet_abort();
         D a{unequal_alloc<int>(1)};
@@ -446,7 +446,7 @@ TEST(DebugHiveAllocatorDeathTest, SpliceWithUnequalAllocators) {
 
 TEST(DebugHiveAllocatorDeathTest, SwapWithUnequalAllocators) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
-    using D = mc::debug_hive<mc::hive<int, unequal_alloc<int>, mc::hive_layout::skipfield>>;
+    using D = mc::hive_checked<mc::hive<int, unequal_alloc<int>, mc::hive_layout::skipfield>>;
     EXPECT_DEATH({
         quiet_abort();
         D a{unequal_alloc<int>(1)};
@@ -456,7 +456,7 @@ TEST(DebugHiveAllocatorDeathTest, SwapWithUnequalAllocators) {
 }
 
 TEST(DebugHiveAllocator, MoveWithUnequalAllocatorsRenewsIterators) {
-    using D = mc::debug_hive<mc::hive<int, unequal_alloc<int>>>;
+    using D = mc::hive_checked<mc::hive<int, unequal_alloc<int>>>;
     D a{unequal_alloc<int>(1)};
     for (int i = 0; i < 10; ++i) a.insert(i);
     D b(std::move(a), unequal_alloc<int>(2));  // elements moved one by one: new iterators
