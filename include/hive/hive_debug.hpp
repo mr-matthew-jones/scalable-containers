@@ -219,15 +219,7 @@ public:
         // H's fast advance, next, prev and distance (found by ADL), checked against the ends.
         template <std::integral D>
         friend void advance(basic_iterator& it, D n) {
-            const debug_hive& h = it.valid("advance");
-            const base_iter<true> here = it.it_;
-            if (n > 0 && static_cast<difference_type>(n) > base_distance(here, h.h_.cend()))
-                detail::debug_hive_fail("advance", "advancing past end()");
-            if (n < 0 && -static_cast<difference_type>(n) > base_distance(h.h_.cbegin(), here))
-                detail::debug_hive_fail("advance", "advancing before begin()");
-            using std::advance;
-            advance(it.it_, n);
-            h.locate(it);
+            it.advance_by(static_cast<difference_type>(n));
         }
         friend basic_iterator next(basic_iterator it, difference_type n = 1) {
             advance(it, n);
@@ -283,6 +275,18 @@ public:
                 detail::debug_hive_fail(op, "the iterators belong to different hives");
         }
 #if MMJ_HIVE_EXTENSIONS
+        // A member, not the friend itself: a friend of this class has no access to debug_hive.
+        void advance_by(difference_type n) {
+            const debug_hive& h = valid("advance");
+            const base_iter<true> here = it_;
+            if (n > 0 && n > base_distance(here, h.h_.cend()))
+                detail::debug_hive_fail("advance", "advancing past end()");
+            if (n < 0 && -n > base_distance(h.h_.cbegin(), here))
+                detail::debug_hive_fail("advance", "advancing before begin()");
+            using std::advance;
+            advance(it_, n);
+            h.locate(*this);
+        }
         // H's distance from a to b, where a <= b.
         static difference_type base_distance(const base_iter<true>& a, const base_iter<true>& b) {
             using std::distance;
@@ -621,7 +625,7 @@ public:
             busy_guard g(c);
             n = erase_if(c.h_, [&](auto& e) -> bool {
                 if (!pred(e)) return false;
-                const void* a = address(e);
+                const void* a = debug_hive::address(e);
                 c.live_.erase(a);
                 last_erased = last_erased || a == last;
                 return true;
