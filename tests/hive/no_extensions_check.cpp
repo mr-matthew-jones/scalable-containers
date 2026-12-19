@@ -29,7 +29,6 @@ void advance(none, int);
 void distance(none, none);
 void next(none);
 void prev(none);
-void for_each(none);
 void hive_visit_block(none);
 // An allocator outside std, so that std is not an associated namespace of the iterators (it is
 // when std::allocator is a template argument of the hive), and std::advance is not found.
@@ -52,8 +51,6 @@ template <class It>
 concept adl_prev = requires(It it) { prev(it, 1); };
 template <class It>
 concept adl_distance = requires(It it) { distance(it, it); };
-template <class H>
-concept adl_for_each = requires(H& h) { for_each(h, [](auto&) {}); };
 template <class It>
 concept adl_visit = requires(It it, void (*f)(int&)) { hive_visit_block(it, f); };
 }  // namespace probe
@@ -82,7 +79,8 @@ constexpr void check_no_extensions() {
     static_assert(!probe::adl_advance<It> && !probe::adl_advance<CIt>);
     static_assert(!probe::adl_next<It> && !probe::adl_prev<It>);
     static_assert(!probe::adl_distance<It> && !probe::adl_distance<CIt>);
-    static_assert(!probe::adl_for_each<H>);
+    static_assert(!requires(H& h) { h.for_each([](int&) {}); });
+    static_assert(!requires(const H& h) { h.for_each([](const int&) {}); });
     static_assert(!probe::adl_visit<It>);
     static_assert(std::bidirectional_iterator<It> && std::bidirectional_iterator<CIt>);
 }

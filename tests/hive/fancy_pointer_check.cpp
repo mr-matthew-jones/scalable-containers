@@ -126,7 +126,7 @@ void in_place() {
         }
         EXPECT_TRUE(in_blocks == h.size());
         long fe = 0;
-        mc::for_each(h, [&](T& x) { fe += x.key; });
+        h.for_each([&](T& x) { fe += x.key; });
         EXPECT_TRUE(fe == sum);
 
         // Refill erased slots; copy, move, swap, splice, assign.

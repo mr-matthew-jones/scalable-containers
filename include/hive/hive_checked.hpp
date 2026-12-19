@@ -675,14 +675,14 @@ public:
 
     // H's for_each, with inserting or erasing inside f caught.
     template <class F>
-    friend F for_each(hive_checked& h, F f) {
-        busy_guard g(h);
-        return mmj::containers::for_each(h.hive_, std::move(f));
+    F for_each(F f) {
+        busy_guard g(*this);
+        return hive_.for_each(std::move(f));
     }
     template <class F>
-    friend F for_each(const hive_checked& h, F f) {
-        busy_guard g(h);
-        return mmj::containers::for_each(h.hive_, std::move(f));
+    F for_each(F f) const {
+        busy_guard g(*this);
+        return hive_.for_each(std::move(f));
     }
 
     // What blocks() returns: H's blocks, each as a hive_block of checked iterators.

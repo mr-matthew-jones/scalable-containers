@@ -366,7 +366,7 @@ TYPED_TEST(DebugHiveDeathTest, InsertInsideForEach) {
     EXPECT_DEATH({
         quiet_abort();
         auto a = filled<TypeParam>();
-        for_each(a, [&](int& v) { if (v == 50) a.insert(1); });
+        a.for_each([&](int& v) { if (v == 50) a.insert(1); });
     }, "insert: the hive was changed from inside");
 }
 

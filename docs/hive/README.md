@@ -17,14 +17,14 @@ mix C++20 and C++23 translation units in one program. oneTBB only for `hive_para
 | `hive_link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |
 
 Everything is C++26 `std::hive` except what the headers mark `// STRONGER` or `// EXTENSION`.
-Biggest first: O(1) `get_iterator()` (`// STRONGER`), `for_each(h, f)` and `parallel_for_each(h, f)`
+Biggest first: O(1) `get_iterator()` (`// STRONGER`), `h.for_each(f)` and `parallel_for_each(h, f)`
 (in `hive_parallel.hpp`), `blocks()`, then the marker-spacing tuning, the `hive_layout` parameter,
 fancy-pointer support and `hive_relocation_granularity`. The reference page lists them in one table.
 
 The extensions compile only when `MMJ_HIVE_EXTENSIONS` is 1, the default. Define it as 0 (in
 CMake, `-DMMJ_HIVE_EXTENSIONS=OFF`, which sets it for everything that links `mmj::hive`) to get the
 standard interface alone, so that code written against these hives also builds against
-`std::hive`. That removes `blocks()`, `hive_block`, `for_each(h, f)`, `parallel_for_each(h, f)`,
+`std::hive`. That removes `blocks()`, `hive_block`, `h.for_each(f)`, `parallel_for_each(h, f)`,
 the ADL `advance`/`next`/`prev`/`distance` (`std::advance` and the rest still work),
 `marker_spacing()`, `hive_marker_spacing` and `hive_relocation_granularity`. The `hive_layout`
 parameter stays, since `hive<T, Layout>` cannot be named without it, and behaviour does not change:

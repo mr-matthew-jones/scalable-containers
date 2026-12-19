@@ -60,7 +60,7 @@ and into hives with erased slots in every block); `insert(n, x)`, `insert_range`
 `erase(first, last)`; `swap`; `clear`; `erase_if`; `splice`; `unique`; `sort`;
 `get_iterator`; `begin()`/`end()` after the first blocks are emptied; full traversal in both
 directions, over sparse blocks, reserved blocks and emptied blocks. With hive extensions on:
-ADL `advance`, `prev` and `distance`, `for_each(h, f)`, `blocks()` and `block(pos)`.
+ADL `advance`, `prev` and `distance`, `h.for_each(f)`, `blocks()` and `block(pos)`.
 
 **index_set**: construction, move, `reserve`, `clone`, `clone(n)`, `shrink_to_fit`; `insert`
 and `insert<concurrent>` (worst case and duplicates), `erase(i)`, `erase(iterator)`; `clear`,

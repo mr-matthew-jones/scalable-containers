@@ -294,6 +294,21 @@ public:
     hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_bitmap, true>::make(this, pos.group_);
     }
+    // Extension: f(x) for every element, in iteration order. The same as
+    // for (auto& x : *this) f(x), but each block is visited directly: the bitmap layout walks
+    // its bitmap words and the skipfield layout visits full blocks as contiguous runs, both
+    // with software prefetching in blocks over half full. Returns f, like std::for_each.
+    // A member, as in index_set, since std::ranges::for_each never finds a free overload.
+    // Precondition: f may modify the element it is given, but must not insert into or erase
+    // from the hive.
+    template <class F>
+    F for_each(F f) {  // EXTENSION
+        return detail::hive_for_each(*this, std::move(f));
+    }
+    template <class F>
+    F for_each(F f) const {  // EXTENSION
+        return detail::hive_for_each(*this, std::move(f));
+    }
 #endif
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }
     const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator(end()); }
