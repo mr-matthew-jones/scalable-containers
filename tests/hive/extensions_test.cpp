@@ -76,6 +76,55 @@ TEST_F(HiveBlocks, VisitTheWholeHiveInOrder) {
     }
 }
 
+// Iteration is block by block, in the order blocks() lists them, and within a block in slot
+// order (ascending element address). Iterator comparison agrees: block order first, then
+// address within the block. Across blocks, address order means nothing: a reused or spliced
+// block can sit anywhere in memory.
+TEST_F(HiveBlocks, OrderIsBlockThenElement) {
+    for (auto& [name, h] : ordering_scenarios()) {
+        SCOPED_TRACE(name);
+        struct Pos { hive<int>::iterator it; std::size_t block; const int* addr; };
+        std::vector<Pos> pos;
+        std::size_t b = 0;
+        for (auto blk : h.blocks()) {
+            const int* prev = nullptr;
+            for (auto it = blk.begin(); it != blk.end(); ++it) {
+                if (prev) { EXPECT_LT(prev, &*it) << "slot order within block " << b; }
+                prev = &*it;
+                pos.push_back({it, b, &*it});
+            }
+            ++b;
+        }
+        std::size_t i = 0;
+        for (auto it = h.begin(); it != h.end(); ++it, ++i) ASSERT_TRUE(i < pos.size() && pos[i].it == it);
+        EXPECT_EQ(i, pos.size());
+        for (const Pos& x : pos)
+            for (std::size_t j = 0; j < pos.size(); j += 3) {
+                const Pos& y = pos[j];
+                const bool before = x.block != y.block ? x.block < y.block : x.addr < y.addr;
+                ASSERT_EQ(x.it < y.it, before) << "blocks " << x.block << " and " << y.block;
+            }
+    }
+}
+
+// Spliced blocks follow the destination's blocks, in the source's order, and compare after
+// every element that was already in the destination.
+TEST_F(HiveBlocks, SplicedBlocksFollowTheDestinationsBlocks) {
+    hive<int> a(hive_limits(4, 8)), src(hive_limits(4, 8));
+    for (int i = 0; i < 40; ++i) a.insert(i);
+    for (int i = 0; i < 40; ++i) src.insert(100 + i);
+    std::vector<int> want(a.begin(), a.end());
+    want.insert(want.end(), src.begin(), src.end());
+    const auto last_own = std::prev(a.end());
+    const std::size_t own_blocks = a.blocks().size(), src_blocks = src.blocks().size();
+    a.splice(src);
+    EXPECT_EQ(a.blocks().size(), own_blocks + src_blocks);
+    std::vector<int> got;
+    for (auto blk : a.blocks()) for (int x : blk) got.push_back(x);
+    EXPECT_EQ(got, want);
+    for (auto it = std::next(last_own); it != a.end(); ++it) EXPECT_TRUE(last_own < it);
+}
+
 // Block capacities sum to capacity() less the reserved blocks: equal once those are trimmed.
 TEST_F(HiveBlocks, CapacitiesSumToCapacityWithoutReservedBlocks) {
     std::mt19937_64 r(8);
