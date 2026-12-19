@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # Copyright (c) 2026 Matthew Jones
 # Usage: python3 docs/tools/combine_docs.py <workspace root>
-# Builds docs/scalable_containers.html: the overview, the index containers reference and the hive
+# Builds docs/scalable_containers.html: the overview, the hive reference and the index containers
 # reference in one self-contained file, so every link is an in-page anchor and works in any viewer.
 import re, sys
 ws = sys.argv[1]
@@ -44,10 +44,10 @@ for k in ('i', 'h'):
         if blk not in head:
             head += blk
 header = ('<header><div class="in"><b>Scalable Containers</b><nav id="nav">\n'
-          '<a href="#overview">Overview</a><a href="#i-index-set">index_set</a><a href="#i-index-map">index_map</a>'
-          '<a href="#h-overview">hive</a>\n</nav></div></header>\n')
+          '<a href="#overview">Overview</a><a href="#h-overview">hive</a>'
+          '<a href="#i-index-set">index_set</a><a href="#i-index-map">index_map</a>\n</nav></div></header>\n')
 parts = []
-for k in ('o', 'i', 'h'):
+for k in ('o', 'h', 'i'):
     body = retarget(main_of(src[k]), k)
     if k != 'o':
         body = body.replace('class="page on"', 'class="page"')
