@@ -394,6 +394,9 @@ if(MMJ_PLF_COMPARISON)
     target_include_directories(hive_test_plf PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 endif()
 
+# Complexity tests (tests/complexity/): work counted from outside at n, 2n and 4n.
+add_subdirectory(tests/complexity)
+
 # ---- benchmark results in the docs -------------------------------------------------------
 # Every benchmark number in the docs matches benchmarks/results/metrics.json. (The benchmarks
 # themselves are in benchmarks/, built with -DMMJ_BUILD_BENCHMARKS=ON.)
