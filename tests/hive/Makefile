@@ -55,8 +55,8 @@ bench:
 # Comparison with plf::hive (third-party, zlib). PLF is the folder holding plf_hive.h; by default
 # third_party/plf_hive at the top level, where fetch-plf downloads the pinned version (gitignored).
 PLF ?= $(ROOT)/third_party/plf_hive
-PLF_COMMIT := 24256d0b9a19cc46c11ef99b710eb40de3aebd0c
-PLF_SHA256 := fc61cd74c934a5d924d54e67dec87f520afee78bf4d06aba234d0e1f91eb5c43
+PLF_COMMIT := 1378d52731c57b22c842cab03beef080c23d6278
+PLF_SHA256 := 89d187ca526341fa99f91a3e8642e64af7e59993519a8efe690ba30f77e61ee0
 PLF_URL := https://raw.githubusercontent.com/mattreecebentley/plf_hive/$(PLF_COMMIT)
 
 fetch-plf: $(PLF)/plf_hive.h

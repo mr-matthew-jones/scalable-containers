@@ -10,7 +10,7 @@ of our hive test suite against plf::hive. The library and its own tests never ne
 |---|---|
 | Project | plf::hive, by Matthew Bentley |
 | Source | https://github.com/mattreecebentley/plf_hive |
-| Pinned version | commit `24256d0b9a19cc46c11ef99b710eb40de3aebd0c`; `plf_hive.h` SHA-256 `fc61cd74c934a5d924d54e67dec87f520afee78bf4d06aba234d0e1f91eb5c43` |
+| Pinned version | v1.56.00, commit `1378d52731c57b22c842cab03beef080c23d6278`; `plf_hive.h` SHA-256 `89d187ca526341fa99f91a3e8642e64af7e59993519a8efe690ba30f77e61ee0` |
 | Licence | zlib (`LICENSE.md` upstream; also at the top of `plf_hive.h`) |
 | Changes | none: the unmodified upstream file |
 
