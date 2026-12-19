@@ -71,12 +71,12 @@ From bench.cpp on [](#m:meta.hive.date)19 Dec 2026[](#/m) ([](#m:meta.hive.compi
 
 [//]: # (gen:hive-measured-md)
 
-| Variant | Dense iteration (ns/element) | Iteration, 50% erased at random (ns/element) | Insert into erased slots (ns) | Pointer to iterator, 10M elements (ns) | Memory overhead, 1M elements (%) | Memory overhead, 100K elements (%) | Build a 100-element hive (ns/element) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| reference | 1.64 | 1.73 | 8.3 | 1,397 | 26 | 33 | 3.3 |
-| hive\_skipfield | 0.89 | 2.15 | 9.6 | 14 | 28 | 33 | 4.8 |
-| hive\_bitmap | 1.47 | 1.75 | 3.4 | 16 | 6 | 9 | 3.7 |
-| plf::hive | 1.66 | 1.72 | 7.6 | 289,717 | 16 | 16 | 1.9 |
+| Variant | Dense iteration (ns/element) | Iteration, 75% occupancy (ns/element) | Iteration, 50% erased at random (ns/element) | Insert into erased slots (ns) | Pointer to iterator, 10M elements (ns) | Memory overhead, 1M elements (%) | Memory overhead, 100K elements (%) | Build a 100-element hive (ns/element) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| reference | 1.64 | 1.69 | 1.73 | 8.3 | 1,397 | 26 | 33 | 3.3 |
+| hive\_skipfield | 0.89 | 2.10 | 2.15 | 9.6 | 14 | 28 | 33 | 4.8 |
+| hive\_bitmap | 1.47 | 1.68 | 1.75 | 3.4 | 16 | 6 | 9 | 3.7 |
+| plf::hive | 1.66 | 1.68 | 1.72 | 7.6 | 289,717 | 16 | 16 | 1.9 |
 
 [//]: # (/gen:hive-measured-md)
 

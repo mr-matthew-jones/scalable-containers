@@ -153,6 +153,7 @@ HIVE_LAYOUTS = ('bitmap', 'skipfield', 'simple')
 def hive_measured(metrics, meta):
     rows = [
         ('Dense iteration, ns per element', 'hive.ops.iterate_dense.8B', 'num2'),
+        ('Iteration at 75% occupancy (random holes), ns per element', 'hive.ops.iterate_25pct_erased_scattered.8B', 'num2'),
         ('Iteration with 50% erased at random, ns per element', 'hive.ops.iterate_50pct_erased_scattered.8B', 'num2'),
         ('Insert into erased slots, ns', 'hive.ops.insert_into_erased_slots.8B', 'num1'),
         ('Pointer to iterator at 10M elements', 'hive.get_iterator.10M_elements.8B', 'ns'),
@@ -185,6 +186,7 @@ def hive_measured(metrics, meta):
 
 def hive_measured_md(metrics, meta):
     cols = [('Dense iteration (ns/element)', 'hive.ops.iterate_dense.8B', 'num2'),
+            ('Iteration, 75% occupancy (ns/element)', 'hive.ops.iterate_25pct_erased_scattered.8B', 'num2'),
             ('Iteration, 50% erased at random (ns/element)', 'hive.ops.iterate_50pct_erased_scattered.8B', 'num2'),
             ('Insert into erased slots (ns)', 'hive.ops.insert_into_erased_slots.8B', 'num1'),
             ('Pointer to iterator, 10M elements (ns)', 'hive.get_iterator.10M_elements.8B', 'int'),
