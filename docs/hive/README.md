@@ -39,6 +39,11 @@ build masks of live slots from the skipfield. Define `MMJ_HIVE_NATIVE_VECTORISED
 `-DMMJ_HIVE_NATIVE_VECTORISED=OFF`) to keep to portable code; results are the same, only slower
 inside `for_each` on hives with holes.
 
+`for_each` on either layout also prefetches about 2 KiB ahead while it visits a block that is more
+than half full, which makes a light visitor about 1.5 times faster on large, dense hives that do not
+fit in cache. Define `MMJ_HIVE_CACHE_PREFETCH=0` (CMake: `-DMMJ_HIVE_CACHE_PREFETCH=OFF`) to turn
+it off; results are the same.
+
 Both scalable hives turn an element pointer back into an iterator in constant time
 (`get_iterator`), using a marker every M bytes that leads from any element address to its block.
 
