@@ -99,19 +99,25 @@ concept compatible_range =
 
 #if MMJ_HIVE_EXTENSIONS
 // One block of a hive (an extension: std::hive has no block access): the block's live elements,
-// as a pair of the hive's own iterators, and their number. Iterate it like any range:
+// as a pair of the hive's own iterators, their number, and the block's capacity. Iterate it like
+// any range:
 //   for (auto b : h.blocks()) for (auto& x : b) ...
-// b.size() is O(1). A block view is a small value; it is invalidated by anything that invalidates
+// b.size() and b.capacity() are O(1). A block view is a small value; it is invalidated by anything that invalidates
 // its iterators, and by inserting into or erasing from its block or the next one.
 template <class It>
 class hive_block {  // EXTENSION
 public:
     hive_block() = default;
-    hive_block(It first, It last, std::size_t n) noexcept : first_(first), last_(last), n_(n) {}
+    hive_block(It first, It last, std::size_t n, std::size_t cap) noexcept
+        : first_(first), last_(last), n_(n), cap_(cap) {}
     It begin() const noexcept { return first_; }
     It end() const noexcept { return last_; }
     std::size_t size() const noexcept { return n_; }
     bool empty() const noexcept { return n_ == 0; }
+    // How many elements the block can hold: size() plus its free slots (slots the bitmap layout
+    // gives up to its markers are not counted). Summed over blocks() this is h.capacity() less
+    // the capacity of reserved blocks, which are empty and so not in blocks().
+    std::size_t capacity() const noexcept { return cap_; }
 
     // f(x) for every element of the block, in order: the same as for (auto& x : *this) f(x),
     // but the bitmap layout walks its bitmap words directly, about two to three times faster,
@@ -130,7 +136,7 @@ public:
 
 private:
     It first_{}, last_{};
-    std::size_t n_ = 0;
+    std::size_t n_ = 0, cap_ = 0;
 };
 
 template <class T> inline constexpr bool is_hive_block_v = false;  // EXTENSION
@@ -162,11 +168,12 @@ F for_each(H& h, F f) {  // EXTENSION
 }
 
 namespace detail {
-// What h.blocks() returns: a sized forward range over the active blocks of a hive, in iteration order,
+// What h.blocks() returns, and what makes h.block(pos): a sized forward range over the active blocks of a hive, in iteration order,
 // as hive_block values. Each block's end is the next block's first element (or end()), so the
 // blocks reuse the hive's iterators and together visit exactly what begin()..end() visits.
 // A hive opts in by declaring this template a friend and providing, privately:
 //   head_ (the first active block), blocks_ (how many there are), group::next, group::size,
+//   group::capacity,
 //   template <bool C> block_begin(group*) const  (the first live element of a block) and
 //   template <bool C> past_end() const           (end()).
 template <class Hive, bool Const>
@@ -186,12 +193,7 @@ public:
         using difference_type   = std::ptrdiff_t;
 
         iterator() = default;
-        value_type operator*() const noexcept {
-            return value_type(h_->template block_begin<Const>(g_),
-                              g_->next ? h_->template block_begin<Const>(g_->next)
-                                       : h_->template past_end<Const>(),
-                              g_->size);
-        }
+        value_type operator*() const noexcept { return hive_block_range::make(h_, g_); }
         iterator& operator++() noexcept { g_ = g_->next; return *this; }
         iterator operator++(int) noexcept { iterator t = *this; g_ = g_->next; return t; }
         friend bool operator==(const iterator& a, const iterator& b) noexcept { return a.g_ == b.g_; }
@@ -204,6 +206,13 @@ public:
     };
 
     explicit hive_block_range(const Hive* h) noexcept : h_(h) {}
+    // The view of active block g of h: what both *it and h.block(pos) return.
+    static value_type make(const Hive* h, group_ptr g) noexcept {
+        return value_type(h->template block_begin<Const>(g),
+                          g->next ? h->template block_begin<Const>(g->next)
+                                  : h->template past_end<Const>(),
+                          g->size, g->capacity);
+    }
     iterator begin() const noexcept { return iterator(h_, h_->head_); }
     iterator end() const noexcept { return iterator(h_, nullptr); }
     bool empty() const noexcept { return h_->head_ == nullptr; }

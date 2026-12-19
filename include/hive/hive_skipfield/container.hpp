@@ -62,38 +62,38 @@ class hive_skipfield : private skipfield_detail::block<T, detail::storage_for<Al
     // The block's types, geometry and helpers (hive_skipfield/block.hpp), by their
     // short names.
     using storage = detail::storage_for<Allocator>;
-    using block = skipfield_detail::block<T, storage>;
-    using typename block::skip_t;
-    using typename block::free_node;
-    using typename block::slot;
-    using typename block::rskip;
-    using typename block::unit;
-    using typename block::group;
-    using typename block::layout;
-    using block::none;
-    using block::S;
-    using block::M;
-    using block::OU;
-    using block::PH;
-    using block::up_index_of_rank;
-    using block::max_usable;
-    using block::dead;
-    using block::next_dead_from;
-    using block::boundary_below;
-    using block::tail_len;
-    using block::set_number;
-    using block::listed;
-    using block::key;
-    using block::node;
-    using block::put_node;
-    using block::relink;
-    using block::move_run;
-    using block::write_marker;
-    using block::pass_dead_slot;
-    using block::reset;
-    using block::below_u;
-    using block::plan;
-    using block::format;
+    using block_base = skipfield_detail::block<T, storage>;
+    using typename block_base::skip_t;
+    using typename block_base::free_node;
+    using typename block_base::slot;
+    using typename block_base::rskip;
+    using typename block_base::unit;
+    using typename block_base::group;
+    using typename block_base::layout;
+    using block_base::none;
+    using block_base::S;
+    using block_base::M;
+    using block_base::OU;
+    using block_base::PH;
+    using block_base::up_index_of_rank;
+    using block_base::max_usable;
+    using block_base::dead;
+    using block_base::next_dead_from;
+    using block_base::boundary_below;
+    using block_base::tail_len;
+    using block_base::set_number;
+    using block_base::listed;
+    using block_base::key;
+    using block_base::node;
+    using block_base::put_node;
+    using block_base::relink;
+    using block_base::move_run;
+    using block_base::write_marker;
+    using block_base::pass_dead_slot;
+    using block_base::reset;
+    using block_base::below_u;
+    using block_base::plan;
+    using block_base::format;
 
     using alloc_traits = std::allocator_traits<Allocator>;
     using unit_alloc = typename alloc_traits::template rebind_alloc<unit>;
@@ -138,7 +138,7 @@ public:
     }
 
 private:
-    using group_link = typename block::template stored<group>;
+    using group_link = typename block_base::template stored<group>;
     group_link head_ = nullptr;
     group_link tail_ = nullptr;
     group_link erased_ = nullptr;
@@ -284,6 +284,14 @@ public:
     }
     detail::hive_block_range<hive_skipfield, true> blocks() const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_skipfield, true>(this);
+    }
+    // Extension: the view of the block holding *pos, O(1); the same view blocks() gives for it.
+    // Precondition: pos is dereferenceable (not end()).
+    hive_block<iterator> block(const_iterator pos) noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_skipfield, false>::make(this, pos.grp());
+    }
+    hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_skipfield, true>::make(this, pos.grp());
     }
 #endif
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }
@@ -643,9 +651,9 @@ private:
     template <bool C>
     static basic_iterator<C> find(const_pointer p) noexcept {
         const auto addr = reinterpret_cast<std::uintptr_t>(std::to_address(p));
-        slot* base = block::base_from_marker(addr);
+        slot* base = block_base::base_from_marker(addr);
         slot* elem = reinterpret_cast<slot*>(addr);
-        return {elem, block::counter_of(base, elem)};
+        return {elem, block_base::counter_of(base, elem)};
     }
 
     // ------------------------------------------------------- limits / sizing
@@ -981,7 +989,7 @@ void hive_skipfield<T, Allocator>::seal_tail() noexcept {
 }
 
 // Allocate a block for `cap` elements: its header separately, then storage,
-// then let block::format lay it out.
+// then let block_base::format lay it out.
 // Headers stay separate so walks along the block list (advance, distance,
 // splice, clear) touch compact memory rather than one far-apart block each.
 // First request exactly what layout U needs, with no alignment slack, and

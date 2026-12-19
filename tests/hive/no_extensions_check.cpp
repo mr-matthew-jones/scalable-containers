@@ -76,6 +76,8 @@ constexpr void check_no_extensions() {
     using CIt = typename H::const_iterator;
     static_assert(!requires(H& h) { h.blocks(); });
     static_assert(!requires(const H& h) { h.blocks(); });
+    static_assert(!requires(H& h, CIt it) { h.block(it); });
+    static_assert(!requires(const H& h, CIt it) { h.block(it); });
     static_assert(!requires { H::marker_spacing(); });
     static_assert(!probe::adl_advance<It> && !probe::adl_advance<CIt>);
     static_assert(!probe::adl_next<It> && !probe::adl_prev<It>);

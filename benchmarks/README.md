@@ -36,7 +36,7 @@ build/bench/benchmarks/index_map_bench --benchmark_format=json
 | Benchmark | Target | Source | Measures |
 | --- | --- | --- | --- |
 | `hive` | `hive_bench` | `hive/bench.cpp` | operations, workloads, `get_iterator()`, memory and allocation, for each hive layout and optionally plf::hive; also writes `hive/results.csv` |
-| `hive_occupancy` | `hive_bench_occupancy` | `hive/bench_occupancy.cpp` | plain loop and `for_each()` for both scalable layouts at 5 to 100% occupancy, drawn as the occupancy chart in the hive docs (`docs/hive/hive_occupancy.svg`) |
+| `hive_occupancy` | `hive_bench_occupancy` | `hive/bench_occupancy.cpp` | plain loop and `for_each()`, and random erase and insert, for both scalable layouts at 5 to 100% occupancy, drawn as the two occupancy charts in the hive docs (`docs/hive/hive_occupancy.svg`, `docs/hive/hive_occupancy_ops.svg`) |
 | `hive_blocks` | `hive_bench_blocks` | `hive/bench_blocks.cpp` | plain loops against `blocks()`, `for_each()`, `erase_if()` and `parallel_for_each()` |
 | `index_set` | `index_set_bench` | `index_set/bench_index_set.cpp` | typical and worst-case insert, `contains()`, `lower_bound()` and iteration at capacity 2<sup>32</sup>; `insert<concurrent>`; set algebra; small, cache-resident sets |
 | `index_map` | `index_map_bench` | `index_map/bench_index_map.cpp` | insert, find (hit and miss), erase and iteration, both layouts, next to `std::unordered_map` and `vector<optional>` |
@@ -90,8 +90,9 @@ dense iteration takes about <!--m:hive.ops.iterate_dense.8B.skipfield-->0.9 ns<!
 range (`<!--m:A,B-->` gives "35–47 ns"), a ratio (`<!--m:A/B-->` gives "2.3×"), a format
 (`<!--m:A pct-->`), or a fact about the run (`<!--m:meta.hive.date-->`). Whole tables sit
 between `<!--gen:NAME-->` and `<!--/gen:NAME-->` and are defined in `fill_docs.py`; one of
-them, `hive-occupancy`, is a chart (`tools/bench/occupancy_chart.py`), which `fill_docs.py` also
-writes as `docs/hive/hive_occupancy.svg` for the Markdown pages. See the top of `fill_docs.py` for
+them, `hive-occupancy` and `hive-occupancy-ops`, are charts (`tools/bench/occupancy_chart.py`),
+which `fill_docs.py` also writes as `docs/hive/hive_occupancy.svg` and
+`docs/hive/hive_occupancy_ops.svg` for the Markdown pages. See the top of `fill_docs.py` for
 the full syntax.
 
 The CTest test `docs.benchmark_numbers` runs `fill_docs.py --check`, which fails if any number
