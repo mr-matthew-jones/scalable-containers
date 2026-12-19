@@ -722,49 +722,49 @@ private:
     template <class A, class B>
     class And : public Expr<And<A, B>> {
     public:
-        And(const A& a, const B& b) : lhs_(a), rhs_(b) {}
+        And(const A& a, const B& b) : a_(a), b_(b) {}
     private:
         friend struct Access;
         std::size_t next(std::size_t w) const {
             for (;;) {
-                if ((w = Access::next(lhs_, w)) == npos) return npos;
-                const std::size_t v = Access::next(rhs_, w);
+                if ((w = Access::next(a_, w)) == npos) return npos;
+                const std::size_t v = Access::next(b_, w);
                 if (v == w || v == npos) return v;
                 w = v;
             }
         }
-        std::uint64_t word(std::size_t w) const { return Access::word(lhs_, w) & Access::word(rhs_, w); }
-        std::size_t   cap() const { return std::min(Access::cap(lhs_), Access::cap(rhs_)); }
-        A lhs_;
-        B rhs_;
+        std::uint64_t word(std::size_t w) const { return Access::word(a_, w) & Access::word(b_, w); }
+        std::size_t   cap() const { return std::min(Access::cap(a_), Access::cap(b_)); }
+        A a_;
+        B b_;
     };
 
     // a | b. Candidates: words used by either (npos is the largest value, so min merges).
     template <class A, class B>
     class Or : public Expr<Or<A, B>> {
     public:
-        Or(const A& a, const B& b) : lhs_(a), rhs_(b) {}
+        Or(const A& a, const B& b) : a_(a), b_(b) {}
     private:
         friend struct Access;
-        std::size_t   next(std::size_t w) const { return std::min(Access::next(lhs_, w), Access::next(rhs_, w)); }
-        std::uint64_t word(std::size_t w) const { return Access::word(lhs_, w) | Access::word(rhs_, w); }
-        std::size_t   cap() const { return std::max(Access::cap(lhs_), Access::cap(rhs_)); }
-        A lhs_;
-        B rhs_;
+        std::size_t   next(std::size_t w) const { return std::min(Access::next(a_, w), Access::next(b_, w)); }
+        std::uint64_t word(std::size_t w) const { return Access::word(a_, w) | Access::word(b_, w); }
+        std::size_t   cap() const { return std::max(Access::cap(a_), Access::cap(b_)); }
+        A a_;
+        B b_;
     };
 
     // a ^ b. Candidates as for |; a candidate word is empty where the two words are equal.
     template <class A, class B>
     class Xor : public Expr<Xor<A, B>> {
     public:
-        Xor(const A& a, const B& b) : lhs_(a), rhs_(b) {}
+        Xor(const A& a, const B& b) : a_(a), b_(b) {}
     private:
         friend struct Access;
-        std::size_t   next(std::size_t w) const { return std::min(Access::next(lhs_, w), Access::next(rhs_, w)); }
-        std::uint64_t word(std::size_t w) const { return Access::word(lhs_, w) ^ Access::word(rhs_, w); }
-        std::size_t   cap() const { return std::max(Access::cap(lhs_), Access::cap(rhs_)); }
-        A lhs_;
-        B rhs_;
+        std::size_t   next(std::size_t w) const { return std::min(Access::next(a_, w), Access::next(b_, w)); }
+        std::uint64_t word(std::size_t w) const { return Access::word(a_, w) ^ Access::word(b_, w); }
+        std::size_t   cap() const { return std::max(Access::cap(a_), Access::cap(b_)); }
+        A a_;
+        B b_;
     };
 
     // a - b. Candidates: the words used by a. b's summary cannot exclude any: a non-empty word of
@@ -772,14 +772,14 @@ private:
     template <class A, class B>
     class Minus : public Expr<Minus<A, B>> {
     public:
-        Minus(const A& a, const B& b) : lhs_(a), rhs_(b) {}
+        Minus(const A& a, const B& b) : a_(a), b_(b) {}
     private:
         friend struct Access;
-        std::size_t   next(std::size_t w) const { return Access::next(lhs_, w); }
-        std::uint64_t word(std::size_t w) const { return Access::word(lhs_, w) & ~Access::word(rhs_, w); }
-        std::size_t   cap() const { return Access::cap(lhs_); }
-        A lhs_;
-        B rhs_;
+        std::size_t   next(std::size_t w) const { return Access::next(a_, w); }
+        std::uint64_t word(std::size_t w) const { return Access::word(a_, w) & ~Access::word(b_, w); }
+        std::size_t   cap() const { return Access::cap(a_); }
+        A a_;
+        B b_;
     };
 
 public:
