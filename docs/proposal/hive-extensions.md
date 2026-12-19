@@ -205,12 +205,21 @@ count, which is itself a sized range of the hive's own iterators. Together the b
 exactly what `begin()`..`end()` visits, in the same order; empty reserved blocks are never
 visited.
 
-**Why the current interface cannot provide this.** The block is the hive's unit of storage,
-allocation and locality, and the standard interface hides it completely. A program can neither
-count blocks nor find where one ends. Splitting a hive into independent pieces of work therefore
-needs a linear pre-pass with `std::distance` or `std::next`, and the pieces it produces cut
-across blocks, so neighbouring tasks contend for the same block's memory. Nothing in the iterator
-interface lets an implementation offer block boundaries without a new member.
+**Why the current interface cannot provide this.** Blocks are already part of `std::hive`'s
+specification. The wording describes elements as stored in blocks, states complexities in terms
+of the number of active blocks, and lets the user control block sizes through `hive_limits`,
+`block_capacity_limits()`, `block_capacity_hard_limits()`, `reshape()` and `trim_capacity()`.
+What the standard does not provide is any way to use blocks when traversing a hive: a program
+can neither count the active blocks nor find where one ends and the next begins. Splitting a
+hive into independent pieces of work therefore needs a linear pre-pass with `std::distance` or
+`std::next`, and the pieces it produces cut across blocks, so neighbouring tasks contend for the
+same block's memory. Nothing in the iterator interface lets an implementation offer block
+boundaries without a new member.
+
+This proposal makes the block a first-class part of the interface: a block view that can be
+obtained from the hive or from any element, measured with `size()` and `capacity()`, and
+traversed with its own `begin()`, `end()` and `for_each(f)`, as the unordered containers already
+let programs inspect and traverse each bucket (see the precedent below).
 
 **What it permits.**
 
