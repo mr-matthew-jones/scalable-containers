@@ -34,7 +34,7 @@ Formats: ns (time, switching to µs and ms as needed), us, ms, pct ("6%"), x (ra
 a percentage pct.
 
 A whole generated block sits between <!--gen:NAME--> and <!--/gen:NAME-->; the tables (and
-the hive-occupancy chart, drawn by occupancy_chart.py) are defined in TABLES below. Files listed
+the hive-occupancy chart, drawn by occupancy_chart.py, and the hive-large chart, by large_chart.py) are defined in TABLES below. Files listed
 in GENERATED_FILES are written whole (the same chart as an SVG file, for the Markdown pages). The intro block (in README.md) copies the introduction of
 docs/index.html, so the two always read the same. The workloads-* blocks copy the Verdicts table of
 benchmarks/workloads/RESULTS.md, row by row, for one container.
@@ -53,6 +53,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import occupancy_chart  # noqa: E402
+import large_chart  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DEFAULT_FILES = ['README.md', 'docs/index.html', 'docs/hive/hive_reference.html',
@@ -274,13 +275,21 @@ def hive_occupancy_ops(metrics, meta):
         raise Unknown(str(e))
 
 
-TABLES = {'intro': overview_intro, 'hive-occupancy': hive_occupancy, 'hive-occupancy-ops': hive_occupancy_ops, 'hive-measured': hive_measured, 'hive-measured-md': hive_measured_md,
+def hive_large(metrics, meta):
+    try:
+        return large_chart.svg(metrics, meta)
+    except occupancy_chart.Missing as e:
+        raise Unknown(str(e))
+
+
+TABLES = {'intro': overview_intro, 'hive-occupancy': hive_occupancy, 'hive-occupancy-ops': hive_occupancy_ops, 'hive-large': hive_large, 'hive-measured': hive_measured, 'hive-measured-md': hive_measured_md,
           'workloads-hive': workload_verdicts('hive'), 'workloads-index-set': workload_verdicts('index_set')}
 
 
 # Whole files generated from metrics.json (the occupancy charts, for the Markdown pages).
 GENERATED_FILES = {'docs/hive/hive_occupancy.svg': lambda m, meta: occupancy_chart.svg(m, meta) + '\n',
-                   'docs/hive/hive_occupancy_ops.svg': lambda m, meta: occupancy_chart.ops_svg(m, meta) + '\n'}
+                   'docs/hive/hive_occupancy_ops.svg': lambda m, meta: occupancy_chart.ops_svg(m, meta) + '\n',
+                   'docs/hive/hive_large.svg': lambda m, meta: large_chart.svg(m, meta) + '\n'}
 
 
 # ---- driver ------------------------------------------------------------------------------

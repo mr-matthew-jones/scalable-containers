@@ -54,6 +54,16 @@ Iteration cost against occupancy, as a plain loop and through `for_each` (genera
 
 ![Erase and insert cost against occupancy for hive_skipfield and hive_bitmap](hive_occupancy_ops.svg)
 
+At 100M slots the hive no longer fits in cache, and `for_each` with its prefetching is where the
+design pays off: on a full hive a light visitor runs about 1.4 times faster than a plain loop and
+1.6 times faster than `plf::hive`, and even ahead of a plain loop over a `std::vector` of the live
+elements, which has no software prefetching. Without
+prefetching `for_each` is no faster than the loop. Below about half occupancy all the hives cost the
+same. Measured on a shared cloud machine, so differences under about 10% are noise (details in
+[the reference](hive_reference.html#cmp-large)):
+
+![Iteration cost per live element against occupancy at 100M slots: both hive layouts through for_each with and without prefetching and a plain loop, plf::hive, and a vector of the live elements](hive_large.svg)
+
 Headers are in `include/hive/`; include them as `"hive/hive.hpp"`. Documentation, beside this README
 in `docs/hive/`: `hive_reference.html` (reference, choosing a hive, comparison), and the design
 notes `hive_variants_and_features.md` and `storage_layout_skipfield_hive.md`. Tests are in
