@@ -58,15 +58,15 @@ class hive_iterator : private block<T, Storage> {
     using block<T, Storage>::first_live;
     using block<T, Storage>::last_live;
 
-    // The container builds iterators from (slot, block) and reads p_ and g_.
+    // The container builds iterators from (slot, block) and reads slot_ and group_.
     template <class, class>
     friend class mmj::containers::detail::hive_bitmap;
     template <class, class, bool, class>
     friend class hive_iterator;
 
-    slot* p_ = nullptr;   // the element's slot (end(): one past the tail's slots)
-    group* g_ = nullptr;  // its block
-    word_t c_ = 0;        // cached live bits of p_'s word, from p_'s own bit upward
+    slot* slot_ = nullptr;   // the element's slot (end(): one past the tail's slots)
+    group* group_ = nullptr;  // its block
+    word_t live_bits_ = 0;        // cached live bits of slot_'s word, from slot_'s own bit upward
 
     // The cache: a copy of the bitmap word holding this position, with the
     // bits below the position cleared, so its lowest set bit is this
@@ -77,23 +77,23 @@ class hive_iterator : private block<T, Storage> {
     // a mispredicted branch, never a wrong answer.
     //
     // An iterator made by the container (insert, erase, get_iterator,
-    // begin) starts with an empty cache, c_ == 0, which never passes the
+    // begin) starts with an empty cache, live_bits_ == 0, which never passes the
     // check (the real bits always include the element's own). Its first
     // ++ takes the slow path, which fills the cache. Filling it here
     // instead would make that first step wait for the bitmap load, which
     // after get_iterator is usually a cache miss.
-    hive_iterator(slot* p, group* g) noexcept : p_(p), g_(g) {}
+    hive_iterator(slot* p, group* g) noexcept : slot_(p), group_(g) {}
 
-    std::size_t index() const noexcept { return static_cast<std::size_t>(p_ - g_->slots); }
+    std::size_t index() const noexcept { return static_cast<std::size_t>(slot_ - group_->slots); }
 
     // The real bitmap bits of slot i's word, from bit i upward.
     static word_t live_from_bit(const group* g, std::size_t i) noexcept {
         return g->words[i / WORD_BITS] & (~word_t(0) << (i % WORD_BITS));
     }
     void enter(group* g, std::size_t i) noexcept {
-        g_ = g;
-        p_ = g->slots + i;
-        c_ = live_from_bit(g, i);
+        group_ = g;
+        slot_ = g->slots + i;
+        live_bits_ = live_from_bit(g, i);
     }
 
     // ++ when the cache had no later bit in this word, or was stale:
@@ -105,28 +105,28 @@ class hive_iterator : private block<T, Storage> {
         // testing that first lets the processor guess the step and run
         // ahead without waiting for this load (after get_iterator, it is
         // usually a cache miss).
-        const word_t later_bits = g_->words[w] & ~low_bits(i % WORD_BITS + 1);
+        const word_t later_bits = group_->words[w] & ~low_bits(i % WORD_BITS + 1);
         if ((later_bits >> (i % WORD_BITS)) & 2) {
-            ++p_;
-            c_ = later_bits;  // the cache for the next slot: its own bit upward
+            ++slot_;
+            live_bits_ = later_bits;  // the cache for the next slot: its own bit upward
             return;
         }
         if (later_bits != 0) {
-            enter(g_, w * WORD_BITS + std::countr_zero(later_bits));
+            enter(group_, w * WORD_BITS + std::countr_zero(later_bits));
             return;
         }
 
         // The first later word with a live slot, from the summary.
-        const word_t later = g_->live_summary & ~low_bits(w + 1);
+        const word_t later = group_->live_summary & ~low_bits(w + 1);
         if (later != 0) {
             const std::size_t w2 = std::countr_zero(later);
-            enter(g_, w2 * WORD_BITS + std::countr_zero(g_->words[w2]));
-        } else if (g_->next) {
+            enter(group_, w2 * WORD_BITS + std::countr_zero(group_->words[w2]));
+        } else if (group_->next) {
             // None left in this block: move to the next one.
-            enter(g_->next, first_live(g_->next));
+            enter(group_->next, first_live(group_->next));
         } else {
             // None left at all: end(), one past the tail's slots.
-            enter(g_, g_->n);
+            enter(group_, group_->n);
         }
     }
 
@@ -134,7 +134,7 @@ class hive_iterator : private block<T, Storage> {
     // using their size alone, so only the first and last block's bits
     // are read.
     void step_forward(std::size_t n) noexcept {
-        group* g = g_;
+        group* g = group_;
         const std::size_t i = index();
 
         // Live elements from here to the end of this block, this one included.
@@ -159,7 +159,7 @@ class hive_iterator : private block<T, Storage> {
     }
 
     void step_back(std::size_t n) noexcept {
-        group* g = g_;
+        group* g = group_;
         // Live elements before this position in its block.
         const std::size_t before = g->size - live_from(g, index());
         if (n <= before) {
@@ -190,13 +190,13 @@ public:
     template <bool C>
         requires(Const && !C)
     hive_iterator(const hive_iterator<T, Difference, C, Storage>& o) noexcept
-        : p_(o.p_), g_(o.g_), c_(o.c_) {}
+        : slot_(o.slot_), group_(o.group_), live_bits_(o.live_bits_) {}
 
     reference operator*() const noexcept { return *operator->(); }
-    pointer operator->() const noexcept { return std::launder(reinterpret_cast<T*>(p_)); }
+    pointer operator->() const noexcept { return std::launder(reinterpret_cast<T*>(slot_)); }
 
     hive_iterator& operator++() noexcept {
-        const word_t c = c_;
+        const word_t c = live_bits_;
 
         // The prediction, from the cache alone: clear this element's bit
         // (the lowest), and the next live slot in the word is the new
@@ -208,14 +208,14 @@ public:
         // It decides only whether the prediction stands, so its load is
         // not on the path from one step to the next.
         const std::size_t i = index();
-        const word_t real = live_from_bit(g_, i);
+        const word_t real = live_from_bit(group_, i);
 
         if (real == c && rest != 0) [[likely]] {
             // Step by the distance between the cache's lowest bit (this
             // element) and its next one. Both come from the cache, not
-            // from p_, so consecutive steps do not wait on each other.
-            p_ += std::countr_zero(rest) - std::countr_zero(c);
-            c_ = rest;
+            // from slot_, so consecutive steps do not wait on each other.
+            slot_ += std::countr_zero(rest) - std::countr_zero(c);
+            live_bits_ = rest;
             return *this;
         }
 
@@ -232,23 +232,23 @@ public:
 
             // The live bits from slot j downward, within j's word, shifted
             // so bit j lands on the top bit.
-            const word_t rest = g_->words[w] << (WORD_BITS - 1 - j % WORD_BITS);
+            const word_t rest = group_->words[w] << (WORD_BITS - 1 - j % WORD_BITS);
             if (rest != 0) {
-                enter(g_, j - std::countl_zero(rest));
+                enter(group_, j - std::countl_zero(rest));
                 return *this;
             }
 
             // The last earlier word with a live slot, from the summary.
-            const word_t earlier = g_->live_summary & low_bits(w);
+            const word_t earlier = group_->live_summary & low_bits(w);
             if (earlier != 0) {
                 const std::size_t w2 = WORD_BITS - 1 - std::countl_zero(earlier);
-                const std::size_t top = WORD_BITS - 1 - std::countl_zero(g_->words[w2]);
-                enter(g_, w2 * WORD_BITS + top);
+                const std::size_t top = WORD_BITS - 1 - std::countl_zero(group_->words[w2]);
+                enter(group_, w2 * WORD_BITS + top);
                 return *this;
             }
         }
         // Nothing earlier in this block: the last element of the previous one.
-        enter(g_->prev, last_live(g_->prev));
+        enter(group_->prev, last_live(group_->prev));
         return *this;
     }
 
@@ -264,7 +264,7 @@ public:
     // insert or erase meanwhile. hive_block::for_each() finds this by argument-dependent lookup.
     template <class F>
     friend void hive_visit_block(const hive_iterator& first, F& f) {
-        const group* g = first.g_;
+        const group* g = first.group_;
         // More than half full: prefetch ahead of each word's slots (MMJ_HIVE_CACHE_PREFETCH).
         const bool ahead = MMJ_HIVE_CACHE_PREFETCH && 2 * std::size_t(g->size) > g->capacity;
         word_t sum = g->live_summary;
@@ -292,14 +292,14 @@ public:
     // because every block's slots start at least 8 bytes into its own
     // allocation.
     friend bool operator==(const hive_iterator& a, const hive_iterator& b) noexcept {
-        return a.p_ == b.p_;
+        return a.slot_ == b.slot_;
     }
     friend std::strong_ordering operator<=>(const hive_iterator& a,
                                             const hive_iterator& b) noexcept {
-        if (a.g_ == b.g_) {
-            return std::compare_three_way()(a.p_, b.p_);
+        if (a.group_ == b.group_) {
+            return std::compare_three_way()(a.slot_, b.slot_);
         }
-        return a.g_->number <=> b.g_->number;
+        return a.group_->number <=> b.group_->number;
     }
 
 #if MMJ_HIVE_EXTENSIONS  // ADL advance/next/prev/distance are extensions
@@ -328,14 +328,14 @@ public:
         if (last < first) {
             return -distance(last, first);
         }
-        if (first.g_ == last.g_) {
-            return difference_type(count_live(first.g_, first.index(), last.index()));
+        if (first.group_ == last.group_) {
+            return difference_type(count_live(first.group_, first.index(), last.index()));
         }
-        std::size_t n = live_from(first.g_, first.index());
-        for (group* g = first.g_->next; g != last.g_; g = g->next) {
+        std::size_t n = live_from(first.group_, first.index());
+        for (group* g = first.group_->next; g != last.group_; g = g->next) {
             n += g->size;
         }
-        return difference_type(n + last.g_->size - live_from(last.g_, last.index()));
+        return difference_type(n + last.group_->size - live_from(last.group_, last.index()));
     }
 #endif
 };

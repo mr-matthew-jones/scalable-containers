@@ -126,7 +126,7 @@ template <class F> counting_pred(F) -> counting_pred<F>;
 // as a hop; any other (to a block's slots or skipfield, as hive_simple keeps) as a deref.
 template <class T>
 class probe_ptr {
-    T* p_ = nullptr;
+    T* ptr_ = nullptr;
 
     static void count() noexcept {
         if constexpr (requires { &T::prev; &T::next; }) ++ops.hops;
@@ -144,42 +144,42 @@ public:
 
     probe_ptr() noexcept = default;
     probe_ptr(std::nullptr_t) noexcept {}
-    explicit probe_ptr(T* p) noexcept : p_(p) {}
+    explicit probe_ptr(T* p) noexcept : ptr_(p) {}
     template <class U>
         requires std::is_convertible_v<U*, T*>
-    probe_ptr(const probe_ptr<U>& o) noexcept : p_(o.raw()) {}
+    probe_ptr(const probe_ptr<U>& o) noexcept : ptr_(o.raw()) {}
     template <class U>
         requires(!std::is_convertible_v<U*, T*> && std::is_void_v<std::remove_cv_t<U>>)
-    explicit probe_ptr(const probe_ptr<U>& o) noexcept : p_(static_cast<T*>(o.raw())) {}
+    explicit probe_ptr(const probe_ptr<U>& o) noexcept : ptr_(static_cast<T*>(o.raw())) {}
 
-    T* raw() const noexcept { return p_; }  // uncounted, for the pointer's own plumbing
-    T* operator->() const noexcept { count(); return p_; }
+    T* raw() const noexcept { return ptr_; }  // uncounted, for the pointer's own plumbing
+    T* operator->() const noexcept { count(); return ptr_; }
     template <class U = T>
         requires(!std::is_void_v<U>)
-    U& operator*() const noexcept { count(); return *p_; }
+    U& operator*() const noexcept { count(); return *ptr_; }
     template <class U = T>
         requires(!std::is_void_v<U>)
-    U& operator[](std::ptrdiff_t i) const noexcept { count(); return p_[i]; }
-    explicit operator bool() const noexcept { return p_ != nullptr; }
+    U& operator[](std::ptrdiff_t i) const noexcept { count(); return ptr_[i]; }
+    explicit operator bool() const noexcept { return ptr_ != nullptr; }
 
     template <class U = T>
         requires(!std::is_void_v<U>)
     static probe_ptr pointer_to(U& r) noexcept { return probe_ptr(std::addressof(r)); }
 
-    probe_ptr& operator+=(std::ptrdiff_t n) noexcept { p_ += n; return *this; }
-    probe_ptr& operator-=(std::ptrdiff_t n) noexcept { p_ -= n; return *this; }
-    probe_ptr& operator++() noexcept { ++p_; return *this; }
-    probe_ptr& operator--() noexcept { --p_; return *this; }
-    probe_ptr operator++(int) noexcept { probe_ptr t = *this; ++p_; return t; }
-    probe_ptr operator--(int) noexcept { probe_ptr t = *this; --p_; return t; }
+    probe_ptr& operator+=(std::ptrdiff_t n) noexcept { ptr_ += n; return *this; }
+    probe_ptr& operator-=(std::ptrdiff_t n) noexcept { ptr_ -= n; return *this; }
+    probe_ptr& operator++() noexcept { ++ptr_; return *this; }
+    probe_ptr& operator--() noexcept { --ptr_; return *this; }
+    probe_ptr operator++(int) noexcept { probe_ptr t = *this; ++ptr_; return t; }
+    probe_ptr operator--(int) noexcept { probe_ptr t = *this; --ptr_; return t; }
     friend probe_ptr operator+(probe_ptr p, std::ptrdiff_t n) noexcept { return p += n; }
     friend probe_ptr operator+(std::ptrdiff_t n, probe_ptr p) noexcept { return p += n; }
     friend probe_ptr operator-(probe_ptr p, std::ptrdiff_t n) noexcept { return p -= n; }
-    friend std::ptrdiff_t operator-(const probe_ptr& a, const probe_ptr& b) noexcept { return a.p_ - b.p_; }
-    friend bool operator==(const probe_ptr& a, const probe_ptr& b) noexcept { return a.p_ == b.p_; }
-    friend bool operator==(const probe_ptr& a, std::nullptr_t) noexcept { return a.p_ == nullptr; }
+    friend std::ptrdiff_t operator-(const probe_ptr& a, const probe_ptr& b) noexcept { return a.ptr_ - b.ptr_; }
+    friend bool operator==(const probe_ptr& a, const probe_ptr& b) noexcept { return a.ptr_ == b.ptr_; }
+    friend bool operator==(const probe_ptr& a, std::nullptr_t) noexcept { return a.ptr_ == nullptr; }
     friend std::strong_ordering operator<=>(const probe_ptr& a, const probe_ptr& b) noexcept {
-        return std::compare_three_way()(a.p_, b.p_);
+        return std::compare_three_way()(a.ptr_, b.ptr_);
     }
 };
 

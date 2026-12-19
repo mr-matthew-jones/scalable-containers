@@ -55,16 +55,16 @@ namespace mmj_test {
 template <class T>
 class offset_ptr {
     // 1 means null (as in Boost): 0 would be "points at itself".
-    std::ptrdiff_t off_ = 1;
+    std::ptrdiff_t offset_ = 1;
 
     // Through integers, as boost::interprocess::offset_ptr does: pointer
     // arithmetic from `this` to an unrelated object is undefined, and GCC at
     // -O2 does exploit it.
     void set(const volatile void* p) noexcept {
         if (p == nullptr) {
-            off_ = 1;
+            offset_ = 1;
         } else {
-            off_ = std::ptrdiff_t(reinterpret_cast<std::uintptr_t>(p) -
+            offset_ = std::ptrdiff_t(reinterpret_cast<std::uintptr_t>(p) -
                                   reinterpret_cast<std::uintptr_t>(this));
         }
     }
@@ -90,7 +90,7 @@ public:
         return *this;
     }
     offset_ptr& operator=(std::nullptr_t) noexcept {
-        off_ = 1;
+        offset_ = 1;
         return *this;
     }
     // T* -> const T*, T* -> void*: implicit, as for raw pointers.
@@ -107,10 +107,10 @@ public:
     }
 
     T* get() const noexcept {
-        if (off_ == 1) {
+        if (offset_ == 1) {
             return nullptr;
         }
-        return reinterpret_cast<T*>(reinterpret_cast<std::uintptr_t>(this) + std::uintptr_t(off_));
+        return reinterpret_cast<T*>(reinterpret_cast<std::uintptr_t>(this) + std::uintptr_t(offset_));
     }
     T* operator->() const noexcept { return get(); }
     template <class U = T>
@@ -123,7 +123,7 @@ public:
     U& operator[](std::ptrdiff_t i) const noexcept {
         return get()[i];
     }
-    explicit operator bool() const noexcept { return off_ != 1; }
+    explicit operator bool() const noexcept { return offset_ != 1; }
 
     template <class U = T>
         requires(!std::is_void_v<U>)

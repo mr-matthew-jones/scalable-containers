@@ -265,14 +265,14 @@ class hive_simple {
         friend hive_simple;
         friend class basic_iterator<!Const>;
 
-        group* g_ = nullptr;
-        std::size_t i_ = 0;
+        group* group_ = nullptr;
+        std::size_t index_ = 0;
 
-        basic_iterator(group* g, std::size_t i) noexcept : g_(g), i_(i) {}
+        basic_iterator(group* g, std::size_t i) noexcept : group_(g), index_(i) {}
 
         void enter(group* g) noexcept {
-            g_ = g;
-            i_ = g->skip[0];
+            group_ = g;
+            index_ = g->skip[0];
         }
 
         // Number of elements in [from, to) within one group.
@@ -290,17 +290,17 @@ class hive_simple {
         // Linear in the number of groups crossed, plus at most one group's capacity.
         void step_forward(std::size_t n) noexcept {
             while (n != 0) {
-                if (g_->dense()) {
-                    std::size_t room = g_->last - i_;
-                    if (n < room || !g_->next) {
-                        i_ += n;
+                if (group_->dense()) {
+                    std::size_t room = group_->last - index_;
+                    if (n < room || !group_->next) {
+                        index_ += n;
                         return;
                     }
                     n -= room;
-                    enter(g_->next);
-                } else if (i_ == g_->skip[0] && g_->next && n >= g_->size) {
-                    n -= g_->size;
-                    enter(g_->next);
+                    enter(group_->next);
+                } else if (index_ == group_->skip[0] && group_->next && n >= group_->size) {
+                    n -= group_->size;
+                    enter(group_->next);
                 } else {
                     ++*this;
                     --n;
@@ -310,13 +310,13 @@ class hive_simple {
 
         void step_back(std::size_t n) noexcept {
             while (n != 0) {
-                if (g_->dense() && i_ != 0) {
-                    std::size_t k = std::min(n, i_);
-                    i_ -= k;
+                if (group_->dense() && index_ != 0) {
+                    std::size_t k = std::min(n, index_);
+                    index_ -= k;
                     n -= k;
-                } else if (i_ == g_->skip[0] && g_->prev && n >= g_->prev->size) {
-                    n -= g_->prev->size;
-                    enter(g_->prev);
+                } else if (index_ == group_->skip[0] && group_->prev && n >= group_->prev->size) {
+                    n -= group_->prev->size;
+                    enter(group_->prev);
                 } else {
                     --*this;
                     --n;
@@ -336,32 +336,32 @@ class hive_simple {
 
         template <bool C>
             requires(Const && !C)
-        basic_iterator(const basic_iterator<C>& o) noexcept : g_(o.g_), i_(o.i_) {}
+        basic_iterator(const basic_iterator<C>& o) noexcept : group_(o.group_), index_(o.index_) {}
 
         reference operator*() const noexcept { return *operator->(); }
         pointer operator->() const noexcept {
-            return std::launder(reinterpret_cast<T*>(g_->slots + i_));
+            return std::launder(reinterpret_cast<T*>(group_->slots + index_));
         }
 
         basic_iterator& operator++() noexcept {
-            i_ += 1 + g_->skip[i_ + 1];
-            if (i_ == g_->last && g_->next) {
-                enter(g_->next);
+            index_ += 1 + group_->skip[index_ + 1];
+            if (index_ == group_->last && group_->next) {
+                enter(group_->next);
             }
             return *this;
         }
 
         basic_iterator& operator--() noexcept {
-            if (i_ != 0) {
-                std::size_t run = g_->skip[i_ - 1];  // erased run ending just before us
-                if (i_ > run) {
-                    i_ -= run + 1;
+            if (index_ != 0) {
+                std::size_t run = group_->skip[index_ - 1];  // erased run ending just before us
+                if (index_ > run) {
+                    index_ -= run + 1;
                     return *this;
                 }
             }
-            g_ = g_->prev;
-            i_ = g_->last - 1;
-            i_ -= g_->skip[i_];
+            group_ = group_->prev;
+            index_ = group_->last - 1;
+            index_ -= group_->skip[index_];
             return *this;
         }
 
@@ -377,14 +377,14 @@ class hive_simple {
         }
 
         friend bool operator==(const basic_iterator& a, const basic_iterator& b) noexcept {
-            return a.g_ == b.g_ && a.i_ == b.i_;
+            return a.group_ == b.group_ && a.index_ == b.index_;
         }
         friend std::strong_ordering operator<=>(const basic_iterator& a,
                                                 const basic_iterator& b) noexcept {
-            if (a.g_ == b.g_) {
-                return a.i_ <=> b.i_;
+            if (a.group_ == b.group_) {
+                return a.index_ <=> b.index_;
             }
-            return a.g_->number <=> b.g_->number;
+            return a.group_->number <=> b.group_->number;
         }
 
 #if MMJ_HIVE_EXTENSIONS  // ADL advance/next/prev/distance are extensions
@@ -413,14 +413,14 @@ class hive_simple {
             if (last < first) {
                 return -distance(last, first);
             }
-            if (first.g_ == last.g_) {
-                return difference_type(count(first.g_, first.i_, last.i_));
+            if (first.group_ == last.group_) {
+                return difference_type(count(first.group_, first.index_, last.index_));
             }
-            std::size_t n = count(first.g_, first.i_, first.g_->last);
-            for (decltype(first.g_) g = first.g_->next; g != last.g_; g = g->next) {
+            std::size_t n = count(first.group_, first.index_, first.group_->last);
+            for (decltype(first.group_) g = first.group_->next; g != last.group_; g = g->next) {
                 n += g->size;
             }
-            return difference_type(n + count(last.g_, last.g_->skip[0], last.i_));
+            return difference_type(n + count(last.group_, last.group_->skip[0], last.index_));
         }
 #endif
     };
@@ -613,10 +613,10 @@ public:
     // Extension: the view of the block holding *pos, O(1); the same view blocks() gives for it.
     // Precondition: pos is dereferenceable (not end()).
     hive_block<iterator> block(const_iterator pos) noexcept {  // EXTENSION
-        return detail::hive_block_range<hive_simple, false>::make(this, pos.g_);
+        return detail::hive_block_range<hive_simple, false>::make(this, pos.group_);
     }
     hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
-        return detail::hive_block_range<hive_simple, true>::make(this, pos.g_);
+        return detail::hive_block_range<hive_simple, true>::make(this, pos.group_);
     }
 #endif
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }
@@ -751,8 +751,8 @@ public:
     }
 
     iterator erase(const_iterator pos) {
-        group* g = pos.g_;
-        const std::size_t i = pos.i_;
+        group* g = pos.group_;
+        const std::size_t i = pos.index_;
         alloc_traits::destroy(alloc_, element(g, i));
         --size_;
         if (--g->size == 0) {  // retire the now-empty group
@@ -930,7 +930,7 @@ private:
     basic_iterator<C> past_end() const noexcept {
         return tail_ ? basic_iterator<C>(tail_, tail_->last) : basic_iterator<C>();
     }
-    static iterator mutable_iter(const_iterator it) noexcept { return {it.g_, it.i_}; }
+    static iterator mutable_iter(const_iterator it) noexcept { return {it.group_, it.index_}; }
 
     template <bool C>
     basic_iterator<C> find(const_pointer p) const noexcept {

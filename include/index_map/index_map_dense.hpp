@@ -287,21 +287,21 @@ private:
 
         Iter() = default;
         template <bool C> requires (Const && !C)
-        Iter(const Iter<C>& o) : map_(o.map_), it_(o.it_) {}   // iterator -> const_iterator
+        Iter(const Iter<C>& o) : map_(o.map_), key_iter_(o.key_iter_) {}   // iterator -> const_iterator
 
-        reference operator*() const { const key_type k = key_type(*it_); return {k, map_->slots_[k].v}; }
+        reference operator*() const { const key_type k = key_type(*key_iter_); return {k, map_->slots_[k].v}; }
         pointer operator->() const { return {**this}; }
-        Iter& operator++() { ++it_; return *this; }
+        Iter& operator++() { ++key_iter_; return *this; }
         Iter operator++(int) { auto t = *this; ++*this; return t; }
-        friend bool operator==(const Iter& a, const Iter& b) { return a.it_ == b.it_; }
-        key_type key() const { return key_type(*it_); }
+        friend bool operator==(const Iter& a, const Iter& b) { return a.key_iter_ == b.key_iter_; }
+        key_type key() const { return key_type(*key_iter_); }
 
     private:
         friend class index_map_dense;
         template <bool> friend class Iter;
-        Iter(Map* m, index_set::const_iterator it) : map_(m), it_(it) {}
+        Iter(Map* m, index_set::const_iterator it) : map_(m), key_iter_(it) {}
         Map*                     map_ = nullptr;
-        index_set::const_iterator it_;      // refers to map_->keys_, which is never replaced, only assigned
+        index_set::const_iterator key_iter_;      // refers to map_->keys_, which is never replaced, only assigned
     };
 
     void destroy_all() noexcept {

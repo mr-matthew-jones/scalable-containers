@@ -331,13 +331,13 @@ endforeach()
 mmj_gtest(hive.allocator_check ${TS}/hive/allocator_check.cpp LIBS mmj::hive LABELS hive)
 mmj_gtest(hive.cached_iterator_check ${TS}/hive/cached_iterator_check.cpp LIBS mmj::hive LABELS hive)
 
-# debug_hive<H> (hive_debug.hpp), the opt-in checked wrapper: correct use raises no alarms, and
+# hive_checked<H> (hive_checked.hpp), the opt-in checked wrapper: correct use raises no alarms, and
 # each misuse aborts with its message (death tests). Also with the standard interface alone.
-mmj_gtest(hive_debug.test ${TS}/hive_debug/debug_hive_test.cpp LIBS mmj::hive LABELS "hive;hive_debug")
-mmj_gtest(hive_debug.death_test ${TS}/hive_debug/debug_hive_death_test.cpp LIBS mmj::hive
-         LABELS "hive;hive_debug")
-mmj_gtest(hive_debug.std.test ${TS}/hive_debug/debug_hive_test.cpp LIBS mmj::hive
-         DEFS ${hive_std_defs} LABELS "hive;hive_debug")
+mmj_gtest(hive_checked.test ${TS}/hive_checked/hive_checked_test.cpp LIBS mmj::hive LABELS "hive;hive_checked")
+mmj_gtest(hive_checked.death_test ${TS}/hive_checked/hive_checked_death_test.cpp LIBS mmj::hive
+         LABELS "hive;hive_checked")
+mmj_gtest(hive_checked.std.test ${TS}/hive_checked/hive_checked_test.cpp LIBS mmj::hive
+         DEFS ${hive_std_defs} LABELS "hive;hive_checked")
 
 # Everything below uses the hive extensions.
 if(MMJ_HIVE_EXTENSIONS)

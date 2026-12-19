@@ -641,7 +641,7 @@ private:
     basic_iterator<C> past_end() const noexcept {
         return tail_ ? basic_iterator<C>(tail_, tail_->last) : basic_iterator<C>();
     }
-    static iterator mutable_iter(const_iterator it) noexcept { return {it.p_, it.q_}; }
+    static iterator mutable_iter(const_iterator it) noexcept { return {it.slot_, it.skip_}; }
 
     // get_iterator(p): turn an element's address into an iterator, with one
     // memory read: the marker on the M boundary at or below p gives BASE, and
