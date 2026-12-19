@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// Iteration cost against occupancy: a plain range-for loop and for_each(h, f), for both
+// Iteration cost against occupancy: a plain range-for loop and h.for_each(f), for both
 // scalable hive layouts, at 5 to 100% occupancy (1M 8-byte elements inserted, then each erased
 // with probability 100% - occupancy; 100% is a full, dense hive). Times are ns per live
 // element. The docs draw these as a chart (the hive-occupancy block of tools/bench/fill_docs.py).
@@ -79,7 +79,7 @@ void register_layout(const char* key, int pct) {
         const H& h = population<H>(key, pct);
         for (auto _ : s) {
             long sum = 0;
-            mc::for_each(h, [&](const E& x) { sum += x.v; });
+            h.for_each([&](const E& x) { sum += x.v; });
             keep(sum);
         }
         per_op_each(s, double(h.size()));

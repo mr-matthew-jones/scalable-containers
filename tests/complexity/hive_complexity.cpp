@@ -776,15 +776,15 @@ TYPED_TEST(HiveComplexity, AdvanceDistanceSkipBlocks) {
     });
 }
 
-// EXTENSIONS: for_each(h, f) and blocks() visit each active block once; blocks().size() and
+// EXTENSIONS: h.for_each(f) and blocks() visit each active block once; blocks().size() and
 // block(pos) are O(1).
 TYPED_TEST(HiveComplexity, BlockAccess) {
     using P = typename TestFixture::P;
-    expect_growth("for_each(h, f) hops, 32 blocks growing in capacity", growth::constant, kBlock,
+    expect_growth("h.for_each(f) hops, 32 blocks growing in capacity", growth::constant, kBlock,
                   [](std::size_t k) {
                       P h = filled<P>(32 * k, k);
                       long long calls = 0;
-                      const op_counts c = measure([&] { mc::for_each(h, [&](counted&) { ++calls; }); });
+                      const op_counts c = measure([&] { h.for_each([&](counted&) { ++calls; }); });
                       EXPECT_EQ(calls, (long long)h.size());
                       return c.hops;
                   });

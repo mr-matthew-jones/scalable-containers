@@ -75,7 +75,7 @@ using mmj::containers::hive_limits;
 namespace impl = reference_impl;
 #endif
 
-// The extensions beyond std::hive: blocks(), hive_block and for_each(h, f).
+// The extensions beyond std::hive: blocks(), hive_block and h.for_each(f).
 #ifndef HIVE_PLF
 #if MMJ_HIVE_EXTENSIONS
 #define HIVE_EXTENSIONS
