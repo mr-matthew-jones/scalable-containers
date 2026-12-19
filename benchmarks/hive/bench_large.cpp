@@ -5,7 +5,7 @@
 // trivial, clearing one member, so the times show the traversal itself:
 //
 //   plain                a range-for loop over the container's iterators
-//   for_each             for_each(h, f), with for_each's software prefetching (the default)
+//   for_each             h.for_each(f), with for_each's software prefetching (the default)
 //   for_each_noprefetch  the same, built with MMJ_HIVE_CACHE_PREFETCH=0 (a separate program,
 //                        hive_bench_large_noprefetch, since the setting is per program)
 //
@@ -84,7 +84,7 @@ void register_for_each(const char* key, int pct, const char* loop) {
     mmj_bench::reg(id(pct, key, loop), [key, pct](state& s) {
         H& h = population<H>(key, pct);
         for (auto _ : s) {
-            mc::for_each(h, [](E& x) { x.flag = 0; });
+            h.for_each([](E& x) { x.flag = 0; });
             benchmark::ClobberMemory();
         }
         per_op_each(s, double(h.size()));
