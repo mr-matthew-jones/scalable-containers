@@ -495,13 +495,13 @@ on 4 CPUs against 1.03 ns for serial `for_each` (bitmap hive, full), a 3.3× spe
 
 **Item 1.** The complexity change is the only part of this paper that can affect an
 implementation that has already shipped. An implementation that searches its blocks, as
-plf::hive does, can meet a constant bound only by changing its block layout (for example by
-adding markers), which is an ABI break for code compiled against the earlier layout. An O(log
-_B_) bound can instead be met with a separate sorted index of block addresses, kept in the hive
-object or beside it, which leaves the blocks themselves unchanged. That is a reason to consider
-the logarithmic bound if any implementation has shipped `std::hive` with a stable ABI by the
-time this paper is considered; the polls ask about both. Code that only uses `get_iterator` is
-unaffected either way.
+plf::hive does, would need new state to meet either bound: markers inside its blocks for the
+technique described here, or an index of block addresses for O(log _B_) or for a constant-time
+radix index (see [Design alternatives](#design-alternatives)). An index kept in the hive object
+changes the object's size, and markers change the block layout; either is an ABI break for an
+implementation that has promised a stable ABI. The logarithmic bound is therefore not a way to
+avoid an ABI change, only a way to avoid pointer arithmetic. The practical consequence is one of
+timing: the change is cheapest before implementations ship `std::hive` with ABI guarantees.
 
 **Items 2 and 3.** Both are additions. A conforming `for_each` may simply loop over the hive's
 iterators, so an implementation can provide item 2 at no cost and optimise it later. Item 3 needs
@@ -677,12 +677,23 @@ under [Feature-test macros](#feature-test-macros).
 
 # Design alternatives
 
-- **Logarithmic `get_iterator`.** Keep a table of block address ranges sorted by address and
-  binary-search it. O(log _B_), no markers, works on capability hardware, and can be added to an
-  implementation without changing its block layout (see
-  [Impact on implementations](#impact-on-implementations)). Fixes the quadratic loop. Each call
-  costs a search over _B_ entries rather than one read; we have not measured it, but expect it to
-  be slower at large sizes. This is the main alternative to the proposal, and the polls offer it.
+- **Logarithmic `get_iterator`.** Keep an index of block address ranges ordered by address and
+  search it. O(log _B_), no markers, works on capability hardware, and leaves the block layout
+  unchanged. Fixes the quadratic loop. The index changes only when a block is allocated or
+  freed, not on every insertion or erasure. A sorted array would make that change O(_B_), so the
+  index must be a balanced tree (or similar), costing O(log _B_) per block allocated or freed:
+  at most once per _C_ insertions, so O(log _B_ / _C_) amortised per insertion. Container
+  complexity requirements count operations on the contained objects
+  (\[container.requirements.general\]), and index updates perform none, so the existing
+  constant-time bounds for insertion and erasure are not violated; the paper would add a note
+  saying so. Each lookup costs a search rather than one read; we have not measured it, but expect
+  it to be slower at large sizes. This is the main alternative to the proposal, and the polls
+  offer it.
+- **Constant time with an address index.** A radix tree keyed by block address (as memory
+  allocators use to find the metadata for a pointer) has a fixed depth for a given address width,
+  so lookups and updates are constant time, again with no markers and no change to the block
+  layout. It costs memory for the tree's nodes and is harder to implement; it shows that the
+  constant bound does not depend on the marker technique.
 - **Leave it to quality of implementation.** Implementations may already be faster than linear,
   but portable code cannot rely on it, so clients still keep iterator tables.
 - **Keep a side table, or use a slot map.** Programs can map handles to iterators themselves, or

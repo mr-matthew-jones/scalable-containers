@@ -2569,19 +2569,18 @@ a 3.3× speed-up.</p>
 <h1 data-number="7" id="impact-on-implementations"><span class="header-section-number">7</span> Impact on implementations<a href="#impact-on-implementations" class="self-link"></a></h1>
 <p><strong>Item 1.</strong> The complexity change is the only part of
 this paper that can affect an implementation that has already shipped.
-An implementation that searches its blocks, as plf::hive does, can meet
-a constant bound only by changing its block layout (for example by
-adding markers), which is an ABI break for code compiled against the
-earlier layout. An O(log <em>B</em>) bound can instead be met with a
-separate sorted index of block addresses, kept in the hive object or
-beside it, which leaves the blocks themselves unchanged. That is a
-reason to consider the logarithmic bound if any implementation has
-shipped
+An implementation that searches its blocks, as plf::hive does, would
+need new state to meet either bound: markers inside its blocks for the
+technique described here, or an index of block addresses for O(log
+<em>B</em>) or for a constant-time radix index (see <a href="#design-alternatives">Design alternatives</a>). An index kept in
+the hive object changes the object’s size, and markers change the block
+layout; either is an ABI break for an implementation that has promised a
+stable ABI. The logarithmic bound is therefore not a way to avoid an ABI
+change, only a way to avoid pointer arithmetic. The practical
+consequence is one of timing: the change is cheapest before
+implementations ship
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>
-with a stable ABI by the time this paper is considered; the polls ask
-about both. Code that only uses
-<code class="sourceCode cpp">get_iterator</code> is unaffected either
-way.</p>
+with ABI guarantees.</p>
 <p><strong>Items 2 and 3.</strong> Both are additions. A conforming
 <code class="sourceCode cpp">for_each</code> may simply loop over the
 hive’s iterators, so an implementation can provide item 2 at no cost and
@@ -2823,14 +2822,29 @@ under <a href="#feature-test-macros">Feature-test macros</a>.</p>
 <h1 data-number="11" id="design-alternatives"><span class="header-section-number">11</span> Design alternatives<a href="#design-alternatives" class="self-link"></a></h1>
 <ul>
 <li><strong>Logarithmic
-<code class="sourceCode cpp">get_iterator</code>.</strong> Keep a table
-of block address ranges sorted by address and binary-search it. O(log
-<em>B</em>), no markers, works on capability hardware, and can be added
-to an implementation without changing its block layout (see <a href="#impact-on-implementations">Impact on implementations</a>). Fixes
-the quadratic loop. Each call costs a search over <em>B</em> entries
-rather than one read; we have not measured it, but expect it to be
-slower at large sizes. This is the main alternative to the proposal, and
-the polls offer it.</li>
+<code class="sourceCode cpp">get_iterator</code>.</strong> Keep an index
+of block address ranges ordered by address and search it. O(log
+<em>B</em>), no markers, works on capability hardware, and leaves the
+block layout unchanged. Fixes the quadratic loop. The index changes only
+when a block is allocated or freed, not on every insertion or erasure. A
+sorted array would make that change O(<em>B</em>), so the index must be
+a balanced tree (or similar), costing O(log <em>B</em>) per block
+allocated or freed: at most once per <em>C</em> insertions, so O(log
+<em>B</em> / <em>C</em>) amortised per insertion. Container complexity
+requirements count operations on the contained objects
+([container.requirements.general]), and index updates perform none, so
+the existing constant-time bounds for insertion and erasure are not
+violated; the paper would add a note saying so. Each lookup costs a
+search rather than one read; we have not measured it, but expect it to
+be slower at large sizes. This is the main alternative to the proposal,
+and the polls offer it.</li>
+<li><strong>Constant time with an address index.</strong> A radix tree
+keyed by block address (as memory allocators use to find the metadata
+for a pointer) has a fixed depth for a given address width, so lookups
+and updates are constant time, again with no markers and no change to
+the block layout. It costs memory for the tree’s nodes and is harder to
+implement; it shows that the constant bound does not depend on the
+marker technique.</li>
 <li><strong>Leave it to quality of implementation.</strong>
 Implementations may already be faster than linear, but portable code
 cannot rely on it, so clients still keep iterator tables.</li>
