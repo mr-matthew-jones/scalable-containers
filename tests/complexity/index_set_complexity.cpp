@@ -633,8 +633,10 @@ TYPED_TEST(IndexMapComplexity, InsertConstant) {
         if constexpr (dense) {
             EXPECT_EQ(o.element_ops(), (long long)n);
         } else {
-            // packed: vector growth moves each value O(1) times on average (and destroys the old).
-            EXPECT_LE(o.element_ops(), (long long)(5 * n));
+            // packed: vector growth moves each value O(1) times on average, and destroys the
+            // moved-from copies. With growth factor g the moves total at most n * g / (g - 1):
+            // 2n for g = 2 (libstdc++, libc++), 3n for g = 1.5 (MSVC). So at most 7n in all.
+            EXPECT_LE(o.element_ops(), (long long)(7 * n));
         }
         return o.element_ops();
     });
