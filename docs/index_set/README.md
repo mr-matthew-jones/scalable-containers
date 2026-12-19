@@ -9,7 +9,7 @@ the two `_parallel.hpp` headers.
 
 **Platform limit:** where `size_t` is 32 bits, 2^32 does not fit, so `max_size()` is 2^32 − 1 and
 index `0xFFFFFFFF` cannot be used. 32-bit targets are not a goal; they work with that one index
-fewer. `tests/index_set/limits_test.cpp` checks both cases (the 32-bit one with `-m32`).
+fewer. `tests/index_set/capacity_test.cpp` checks both cases (the 32-bit one with `-m32`).
 
 | Header | What it is |
 |---|---|
@@ -37,7 +37,9 @@ Tutorials, each a complete, commented program that checks its own answer (and ru
 The top-level CMake build runs every test (see `../../README.md`); the tests are GoogleTest programs.
 `tests/index_set/run_tests.sh` builds through CMake and runs the index_set and index_map tests and examples with
 ASan/UBSan, TSan and clang -O2; `./run_tests.sh quick` runs ASan/UBSan only. The full run also builds the tests
-with `-m32` when `g++-multilib` is installed.
+with `-m32` when `g++-multilib` is installed. The tests are grouped by category (construction, capacity, lookup,
+modifiers, iteration, ...), one program per category; `tests/index_set/README.md` and `tests/index_map/README.md`
+list the categories and the C++ standard clauses each one checks against.
 `benchmarks/index_set/bench_index_set.cpp` times typical and worst-case operations at capacity 2^32.
 
 ## Ideas, not started
