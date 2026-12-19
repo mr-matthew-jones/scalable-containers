@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// Contract checks: for_each(h, f) and erase_if(h, pred) must abort, in every build type, when f
+// Contract checks: h.for_each(f) and erase_if(h, pred) must abort, in every build type, when f
 // or pred inserts into or erases from h. Death tests, for each layout and both functions.
 #undef NDEBUG  // the checks are assertions: keep them on in every build type
 #include "hive/hive.hpp"
@@ -31,7 +31,7 @@ void insert_in_for_each() {
     quiet_abort();
     H h;
     for (int i = 0; i < 100; ++i) h.insert(i);
-    for_each(h, [&](int& x) { if (x == 50) h.insert(1); });
+    h.for_each([&](int& x) { if (x == 50) h.insert(1); });
 }
 
 template <class H>

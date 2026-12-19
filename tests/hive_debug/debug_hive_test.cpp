@@ -227,7 +227,7 @@ TYPED_TEST(DebugHive, Extensions) {
     TypeParam h(mc::hive_limits(8, 16));
     for (int i = 0; i < 200; ++i) h.insert(i);
     long sum = 0;
-    for_each(h, [&](int& v) { sum += v; });
+    h.for_each([&](int& v) { sum += v; });
     EXPECT_EQ(sum, 199 * 200 / 2);
     long by_blocks = 0;
     std::size_t blocks = 0;
@@ -254,7 +254,7 @@ TYPED_TEST(DebugHive, Extensions) {
     EXPECT_TRUE(prev(h.end(), std::ptrdiff_t(h.size())) == h.begin());
     const TypeParam& ch = h;
     long csum = 0;
-    for_each(ch, [&](const int& v) { csum += v; });
+    ch.for_each([&](const int& v) { csum += v; });
     EXPECT_EQ(csum, sum);
     EXPECT_EQ(ch.blocks().size(), blocks);
 }

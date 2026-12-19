@@ -1672,7 +1672,7 @@ class hive_simple;</pre><span class="n">(2)</span></div></div>
 <p>Everything else on this page is C++26 <code>std::hive</code>. The table lists the biggest changes first. In the headers, each of these is marked <code>// EXTENSION</code> or <code>// STRONGER</code> on its declaration.</p>
 <table class="mt stack"><thead><tr><th>Name</th><th>What it adds</th></tr></thead><tbody>
 <tr><td><a href="#h-hive-get-iterator"><code>get_iterator()</code></a> <span class="ext str" title="A stronger guarantee than C++26 std::hive">Stronger</span></td><td>O(1) in <code>hive</code>, where C++26 allows time linear in the number of blocks. <code>hive_simple</code> keeps the standard's linear search.</td></tr>
-<tr><td><a href="#h-hive-for-each"><code>for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>Calls <var>f</var> on every element, a block at a time: the bitmap layout walks its bitmap words, about four times faster than a loop, and the skipfield layout visits a full block as plain runs of slots and other blocks by masks of their live slots. <strong>Precondition:</strong> <var>f</var> must not insert or erase.</td></tr>
+<tr><td><a href="#h-hive-for-each"><code>for_each(f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>Calls <var>f</var> on every element, a block at a time: the bitmap layout walks its bitmap words, about four times faster than a loop, and the skipfield layout visits a full block as plain runs of slots and other blocks by masks of their live slots. <strong>Precondition:</strong> <var>f</var> must not insert or erase.</td></tr>
 <tr><td><a href="#h-hive-parallel"><code>parallel_for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The same, on many threads through oneTBB, in <code>"hive/hive_parallel.hpp"</code>. Same precondition.</td></tr>
 <tr><td><a href="#h-hive-blocks"><code>blocks()</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The active blocks as a sized range of <code>hive_block</code> views, with O(1) <code>size()</code>. Each view is a range of its live elements, with O(1) <code>size()</code> and <code>capacity()</code> and a fast <code>for_each()</code>. <code>block(pos)</code> gives the view of the block holding <code>*pos</code>, O(1).</td></tr>
 <tr><td><a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>, <a href="#h-scalable-hive-spacing"><code>hive_marker_spacing&lt;T&gt;</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The tuning value behind constant-time <code>get_iterator()</code>, and how to change it. <code>hive</code> only.</td></tr>
@@ -1986,11 +1986,13 @@ block of 3: 4 5 7
 block of 1: 8</pre></div></div>
 
 <div class="mem" id="h-hive-for-each"><h3>for_each <span class="ext" title="Not in C++26 std::hive">Extension</span></h3>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_common.hpp"</code>, included by every hive header; extension</div>
-<div class="r"><pre>template &lt;class H, class F&gt;
-F for_each(H&amp; h, F f);</pre><span class="n"></span></div></div>
-<p>Calls <code>f(x)</code> for every element <var>x</var> of <var>h</var>, in iteration order, and returns <var>f</var>, like <code>std::for_each</code>. <var>h</var> is a <code>hive</code> of either layout or a <code>hive_simple</code>, const or not. It does exactly what <code>for (auto&amp; x : h) f(x)</code> does; the difference is speed.</p>
-<p><strong>Precondition:</strong> <var>f</var> may modify the element it is given, but must not insert into or erase from <var>h</var>. A hand-written loop may, because the standard keeps other iterators valid across insert and erase. That is exactly why a loop cannot walk the words. Debug builds check this after every call.</p>
+<div class="dcl"><div class="hd">Member of every hive (either layout, <code>hive_simple</code> and <code>debug_hive</code>); extension</div>
+<div class="r"><pre>template &lt;class F&gt;
+F for_each(F f);
+template &lt;class F&gt;
+F for_each(F f) const;</pre><span class="n"></span></div></div>
+<p>Calls <code>f(x)</code> for every element <var>x</var> of the hive, in iteration order, and returns <var>f</var>, like <code>std::for_each</code>. <code>h.for_each(f)</code> does exactly what <code>for (auto&amp; x : h) f(x)</code> does; the difference is speed. It is a member, as in <code>index_set</code>, because <code>std::ranges::for_each</code> skips argument-dependent lookup and would never find a free <code>for_each(h, f)</code>.</p>
+<p><strong>Precondition:</strong> <var>f</var> may modify the element it is given, but must not insert into or erase from the hive. A hand-written loop may, because the standard keeps other iterators valid across insert and erase. That is exactly why a loop cannot walk the words. Debug builds check this after every call.</p>
 <p>A loop has to step an iterator, and each step must allow for the program inserting or erasing while it holds one: the bitmap layout's <code>++</code> checks the real bitmap word, and the skipfield layout's tests where each hop lands. Inside <code>for_each()</code> nothing can change, so both layouts visit each block directly. The bitmap layout walks the block's bitmap words: one bit scan per element. The skipfield layout visits a block with no erased slots as plain runs of slots between its marker slots, with no skipfield reads at all; in a block with holes it turns the skipfield into masks of live slots, 64 slots at a time (with SSE2 on x86-64 or NEON on ARM64; define <code>MMJ_HIVE_NATIVE_VECTORISED=0</code> for portable code), and visits those by bit scans, or, below a quarter full, hops over the erased runs. <code>hive_simple</code> simply loops.</p>
 <table class="mt"><thead><tr><th>1M 8-byte elements, ns per element</th><th>loop</th><th>for_each()</th></tr></thead><tbody>
 <tr><td>bitmap, full</td><td><!--m:hive.occupancy.100pct.8B.bitmap.plain num2-->1.85<!--/m--></td><td><!--m:hive.occupancy.100pct.8B.bitmap.for_each num2-->0.49<!--/m--></td></tr>
@@ -2002,7 +2004,7 @@ F for_each(H&amp; h, F f);</pre><span class="n"></span></div></div>
 </tbody></table>
 <p>The whole range is in <a href="#h-cmp-occupancy">Iteration against occupancy</a>.</p>
 <dl><dt>Complexity</dt><dd>O(<var>N</var> + <var>B</var>).</dd></dl>
-<pre>for_each(h, [&amp;](particle&amp; p) { p.advance(dt); });</pre></div>
+<pre>h.for_each([&amp;](particle&amp; p) { p.advance(dt); });</pre></div>
 
 <div class="mem" id="h-hive-parallel"><h3>parallel_for_each <span class="ext" title="Not in C++26 std::hive">Extension</span></h3>
 <div class="dcl"><div class="hd">Defined in header <code>"hive/hive_parallel.hpp"</code> (needs oneTBB; CMake target <code>mmj::hive_tbb</code>); extension</div>

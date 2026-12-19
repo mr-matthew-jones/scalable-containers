@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // Extensions beyond std::hive (marked EXTENSION in the headers, on when MMJ_HIVE_EXTENSIONS is
-// 1): blocks() and hive_block, block(pos), for_each(h, f), and marker spacing. None of this is in
+// 1): blocks() and hive_block, block(pos), h.for_each(f), and marker spacing. None of this is in
 // the standard; the contracts are the ones documented in hive_common.hpp and hive.hpp.
 //
 // Built only with HIVE_EXTENSIONS. The aborts when f or pred modify the hive are death tests in
@@ -219,13 +219,12 @@ TEST_F(HiveBlockOf, ConstnessFollowsTheHive) {
 }
 
 // ================================================================================================
-// for_each(h, f) and hive_block::for_each(f): every element, in iteration order, returning f
+// h.for_each(f) and hive_block::for_each(f): every element, in iteration order, returning f
 // ================================================================================================
 
 // The same elements in the same order as plain iteration, through erasure patterns that the bulk
 // visit treats differently (dense, a few runs, sparse), random-order erasure, splice and reshape.
 TEST_F(HiveForEach, VisitsLikeIteration) {
-    using mmj::containers::for_each;
     std::mt19937_64 r(11);
     for (int round = 0; round < 120; ++round) {
         const std::size_t hard_max = hive<int>::block_capacity_hard_limits().max;
@@ -245,11 +244,11 @@ TEST_F(HiveForEach, VisitsLikeIteration) {
 
         const std::vector<int> a(h.begin(), h.end());
         std::vector<int> b;
-        for_each(h, [&](int& x) { b.push_back(x); });
+        h.for_each([&](int& x) { b.push_back(x); });
         EXPECT_EQ(a, b);
         b.clear();
         const hive<int>& ch = h;
-        for_each(ch, [&](const int& x) { b.push_back(x); });
+        ch.for_each([&](const int& x) { b.push_back(x); });
         EXPECT_EQ(a, b);
         b.clear();
         for (auto blk : h.blocks()) blk.for_each([&](int& x) { b.push_back(x); });
@@ -259,29 +258,26 @@ TEST_F(HiveForEach, VisitsLikeIteration) {
 
 // Like std::for_each, it returns f (moved), carrying any state it built up.
 TEST_F(HiveForEach, ReturnsTheFunctionObject) {
-    using mmj::containers::for_each;
     hive<int> h(hive_limits(4, 8));
     for (int i = 0; i < 100; ++i) h.insert(i);
     for (auto it = h.begin(); it != h.end();) it = (*it % 3 == 0) ? h.erase(it) : std::next(it);
     struct Counter { int n = 0; void operator()(int&) { ++n; } };
-    EXPECT_EQ(for_each(h, Counter{}).n, int(h.size()));
+    EXPECT_EQ(h.for_each(Counter{}).n, int(h.size()));
 }
 
 // f may modify the elements (not the hive).
 TEST_F(HiveForEach, MayModifyElements) {
-    using mmj::containers::for_each;
     hive<int> h{1, 2, 3};
-    for_each(h, [](int& x) { x *= 10; });
+    h.for_each([](int& x) { x *= 10; });
     EXPECT_EQ(std::multiset<int>(h.begin(), h.end()), (std::multiset<int>{10, 20, 30}));
 }
 
 TEST_F(HiveForEach, OnAnEmptyHiveCallsNothing) {
-    using mmj::containers::for_each;
     hive<int> h;
     int calls = 0;
-    for_each(h, [&](int&) { ++calls; });
+    h.for_each([&](int&) { ++calls; });
     h.reserve(100);
-    for_each(h, [&](int&) { ++calls; });
+    h.for_each([&](int&) { ++calls; });
     EXPECT_EQ(calls, 0);
 }
 
