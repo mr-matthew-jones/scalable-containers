@@ -151,9 +151,11 @@ TEST(IndexSetComplexity, ConstructionLinearInCapacity) {
     expect_growth("index_set(C) bytes allocated", growth::linear, kCap, [](std::size_t c) {
         std::optional<index_set> s;
         const op_counts o = measure([&] { s.emplace(c); });
-        // C/8 bytes for the words, times 64/63 for the summaries, plus a word per level of rounding.
-        EXPECT_LE(double(o.new_bytes), double(c) / 8 * 64 / 63 + 64.0 * levels(c));
-        EXPECT_LE(o.news, 2 * (long long)levels(c));  // a word vector and a summary per level
+        // C/8 bytes for the words, times 64/63 for the summaries, plus rounding and small
+        // allocations (MSVC's debug containers allocate a 16-byte proxy each).
+        EXPECT_LE(double(o.new_bytes), double(c) / 8 * 64 / 63 + 1024);
+        // Per level: a word vector, a summary set, and in MSVC debug builds the vector's proxy.
+        EXPECT_LE(o.news, 3 * (long long)levels(c));
         return o.new_bytes;
     }, 0.01, 0);
 }
