@@ -8,7 +8,7 @@ Two scalable C++26 std::hive implementations, hive\_bitmap and hive\_skipfield, 
 
 ## What scalable means
 
-A hive is scalable when every common operation takes constant time, however large the hive grows: insert, erase, ++ and --, and turning a pointer to an element back into an iterator (get\_iterator). The standard already makes all of these constant except get\_iterator, which it allows to take time in proportion to the number of blocks. The reference hive and plf::hive do search their blocks one by one: at 10M 8-byte elements one lookup takes about [](#m:hive.get_iterator.10M_elements.8B.simple)1.7 µs[](#/m) for the reference and [](#m:hive.get_iterator.10M_elements.8B.plf)286 µs[](#/m) for plf::hive, against [](#m:hive.get_iterator.10M_elements.8B.skipfield,hive.get_iterator.10M_elements.8B.bitmap)38–49 ns[](#/m) for the scalable hives.
+A hive is scalable when every common operation takes constant time, however large the hive grows: insert, erase, ++ and --, and turning a pointer to an element back into an iterator (get\_iterator). The standard already makes all of these constant except get\_iterator, which it allows to take time in proportion to the number of blocks. The reference hive and plf::hive do search their blocks one by one: at 10M 8-byte elements one lookup takes about [](#m:hive.get_iterator.10M_elements.8B.simple)1.4 µs[](#/m) for the reference and [](#m:hive.get_iterator.10M_elements.8B.plf)290 µs[](#/m) for plf::hive, against [](#m:hive.get_iterator.10M_elements.8B.skipfield,hive.get_iterator.10M_elements.8B.bitmap)14–16 ns[](#/m) for the scalable hives.
 
 Markers make it possible. Every M bytes, a power of two, a slot in block memory holds a marker leading to its block. Rounding an element's address down to a multiple of M lands on a marker, so the block is found from the address alone, with no search. Everything built on get\_iterator gets the same benefit, notably erasing an element through a pointer the program holds.
 
@@ -20,9 +20,9 @@ Of the variants below, hive\_skipfield and hive\_bitmap are scalable. They share
 
 **hive\_simple**, in hive\_simple.hpp, namespace mmj::containers. The plain implementation, written to be read. Blocks of elements are linked in iteration order, each with a small header in its own allocation. A 16-bit jump-counting skipfield lets ++ cross a run of erased slots in one step, and each block keeps a linked list of its erased runs for reuse. An iterator is a block pointer and an index. get\_iterator searches the blocks one by one, so its time grows with the hive. It has the fastest single insert and erase, and modest memory for small hives.
 
-**hive\_skipfield**, in hive\_skipfield.hpp, which includes hive\_skipfield/block.hpp, iterator.hpp and container.hpp, namespace mmj::containers::detail; used as hive\<T, hive\_layout::skipfield>. The reference's skipfield and free list, reorganised for speed. Counters and slots are mirrored through a point called BASE, so an iterator is just two pointers, the element and its counter, and can still find its block. Markers every M bytes make get\_iterator a single memory read at any hive size. It iterates dense hives fastest by a wide margin. Its weak spots are refilling erased slots (about [](#m:hive.ops.insert_into_erased_slots.8B.skipfield)10 ns[](#/m) per insert), memory (about [](#m:hive.memory.1M_elements.8B.skipfield)28%[](#/m) overhead at 1M 8-byte elements) and small hives, which can take twice the memory.
+**hive\_skipfield**, in hive\_skipfield.hpp, which includes hive\_skipfield/block.hpp, iterator.hpp and container.hpp, namespace mmj::containers::detail; used as hive\<T, hive\_layout::skipfield>. The reference's skipfield and free list, reorganised for speed. Counters and slots are mirrored through a point called BASE, so an iterator is just two pointers, the element and its counter, and can still find its block. Markers every M bytes make get\_iterator a single memory read at any hive size. It iterates dense hives fastest by a wide margin. Its weak spots are refilling erased slots (about [](#m:hive.ops.insert_into_erased_slots.8B.skipfield)9.6 ns[](#/m) per insert), memory (about [](#m:hive.memory.1M_elements.8B.skipfield)28%[](#/m) overhead at 1M 8-byte elements) and small hives, which can take twice the memory.
 
-**hive\_bitmap**, in hive\_bitmap.hpp, namespace mmj::containers::detail; used as hive\<T, hive\_layout::bitmap>. The markers of hive\_skipfield, with the skipfield and free list replaced by two bitmaps per block: one marking live slots, one marking free slots, each with a 64-bit summary word. Blocks hold at most 4,096 slots. Its iterator caches the bitmap word it is stepping through. It refills erased slots about [](#m:hive.ops.insert_into_erased_slots.8B.skipfield/hive.ops.insert_into_erased_slots.8B.bitmap)2.5×[](#/m) faster than hive\_skipfield, uses about [](#m:hive.memory.1M_elements.8B.bitmap)6%[](#/m) overhead at 1M 8-byte elements, and iterates scattered hives as fast as the others. It trails hive\_skipfield on dense iteration and on get\_iterator followed by ++. It is the strongest all-rounder.
+**hive\_bitmap**, in hive\_bitmap.hpp, namespace mmj::containers::detail; used as hive\<T, hive\_layout::bitmap>. The markers of hive\_skipfield, with the skipfield and free list replaced by two bitmaps per block: one marking live slots, one marking free slots, each with a 64-bit summary word. Blocks hold at most 4,096 slots. Its iterator caches the bitmap word it is stepping through. It refills erased slots about [](#m:hive.ops.insert_into_erased_slots.8B.skipfield/hive.ops.insert_into_erased_slots.8B.bitmap)2.8×[](#/m) faster than hive\_skipfield, uses about [](#m:hive.memory.1M_elements.8B.bitmap)6%[](#/m) overhead at 1M 8-byte elements, and iterates scattered hives as fast as the others. It trails hive\_skipfield on dense iteration and on get\_iterator followed by ++. It is the strongest all-rounder.
 
 **hive** is how code picks between the two. hive.hpp includes both, with the hive\_marker\_spacing they share; hive\_limits and from\_range are in hive\_common.hpp, shared with hive\_simple. hive\<T, hive\_layout::bitmap> is detail::hive\_bitmap\<T>, and hive\<T, hive\_layout::skipfield> is detail::hive\_skipfield\<T>, so switching is one template argument. There is no default layout, so the choice is always written down. Class template argument deduction does not work through the alias in every compiler, so write the element type.
 
@@ -67,16 +67,16 @@ Of the variants below, hive\_skipfield and hive\_bitmap are scalable. They share
 
 ## Measured at a glance
 
-From bench.cpp on [](#m:meta.hive.date)13 Dec 2026[](#/m) ([](#m:meta.hive.compiler)GCC 13.3[](#/m), -O3, [](#m:meta.hive.machine)4 logical CPUs, Intel Xeon Processor @ 2.10GHz[](#/m); gaps under about 15% are noise; regenerate with tools/bench/run\_benchmarks.py). Iteration and refill use 1M 8-byte elements; lower is better throughout.
+From bench.cpp on [](#m:meta.hive.date)19 Dec 2026[](#/m) ([](#m:meta.hive.compiler)GCC 13.3[](#/m), -O3, [](#m:meta.hive.machine)4 logical CPUs, Intel Xeon Processor @ 2.30GHz[](#/m); gaps under about 15% are noise; regenerate with tools/bench/run\_benchmarks.py). Iteration and refill use 1M 8-byte elements; lower is better throughout.
 
 [//]: # (gen:hive-measured-md)
 
-| Variant | Dense iteration (ns/element) | Iteration, 50% erased at random (ns/element) | Insert into erased slots (ns) | Pointer to iterator, 10M elements (ns) | Memory overhead, 1M elements (%) | Memory overhead, 100 elements (%) | Build a 100-element hive (ns/element) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| reference | 1.93 | 1.75 | 9.3 | 1,663 | 26 | 105 | 4.4 |
-| hive\_skipfield | 0.81 | 2.10 | 10.5 | 38 | 28 | 232 | 5.2 |
-| hive\_bitmap | 1.92 | 2.06 | 4.2 | 49 | 6 | 113 | 4.4 |
-| plf::hive | 1.82 | 1.93 | 10.3 | 286,292 | 16 | 96 | 2.0 |
+| Variant | Dense iteration (ns/element) | Iteration, 75% occupancy (ns/element) | Iteration, 50% occupancy (ns/element) | Insert into erased slots (ns) | Pointer to iterator, 10M elements (ns) | Memory overhead, 1M elements (%) | Memory overhead, 100K elements (%) | Build a 100-element hive (ns/element) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| reference | 1.64 | 1.69 | 1.73 | 8.3 | 1,397 | 26 | 33 | 3.3 |
+| hive\_skipfield | 0.89 | 2.10 | 2.15 | 9.6 | 14 | 28 | 33 | 4.8 |
+| hive\_bitmap | 1.47 | 1.68 | 1.75 | 3.4 | 16 | 6 | 9 | 3.7 |
+| plf::hive | 1.66 | 1.68 | 1.72 | 7.6 | 289,717 | 16 | 16 | 1.9 |
 
 [//]: # (/gen:hive-measured-md)
 
