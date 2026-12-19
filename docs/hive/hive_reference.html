@@ -208,7 +208,7 @@ int main() {
 <tr><td>Insert into erased slots, ns</td><td class="good"><!--m:hive.ops.insert_into_erased_slots.8B.bitmap num1-->3.4<!--/m--></td><td class="bad"><!--m:hive.ops.insert_into_erased_slots.8B.skipfield num1-->9.6<!--/m--></td><td><!--m:hive.ops.insert_into_erased_slots.8B.simple num1-->8.3<!--/m--></td><td class="plf"><!--m:hive.ops.insert_into_erased_slots.8B.plf num1-->7.6<!--/m--></td></tr>
 <tr><td>Pointer to iterator at 10M elements</td><td><!--m:hive.get_iterator.10M_elements.8B.bitmap ns-->16 ns<!--/m--></td><td class="good"><!--m:hive.get_iterator.10M_elements.8B.skipfield ns-->14 ns<!--/m--></td><td class="bad"><!--m:hive.get_iterator.10M_elements.8B.simple ns-->1.4 &micro;s<!--/m--></td><td class="plf"><!--m:hive.get_iterator.10M_elements.8B.plf ns-->290 &micro;s<!--/m--></td></tr>
 <tr><td>Memory overhead at 1M elements</td><td class="good"><!--m:hive.memory.1M_elements.8B.bitmap pct-->6%<!--/m--></td><td class="bad"><!--m:hive.memory.1M_elements.8B.skipfield pct-->28%<!--/m--></td><td><!--m:hive.memory.1M_elements.8B.simple pct-->26%<!--/m--></td><td class="plf"><!--m:hive.memory.1M_elements.8B.plf pct-->16%<!--/m--></td></tr>
-<tr><td>Memory overhead at 100 elements</td><td><!--m:hive.memory.100_elements.8B.bitmap pct-->239%<!--/m--></td><td class="bad"><!--m:hive.memory.100_elements.8B.skipfield pct-->252%<!--/m--></td><td class="good"><!--m:hive.memory.100_elements.8B.simple pct-->105%<!--/m--></td><td class="plf"><!--m:hive.memory.100_elements.8B.plf pct-->96%<!--/m--></td></tr>
+<tr><td>Memory overhead at 100K elements</td><td class="good"><!--m:hive.memory.100k_elements.8B.bitmap pct-->9%<!--/m--></td><td class="bad"><!--m:hive.memory.100k_elements.8B.skipfield pct-->33%<!--/m--></td><td class="bad"><!--m:hive.memory.100k_elements.8B.simple pct-->33%<!--/m--></td><td class="plf"><!--m:hive.memory.100k_elements.8B.plf pct-->16%<!--/m--></td></tr>
 <tr><td>Build a 100-element hive, ns per element</td><td><!--m:hive.build_small.100_element_hive.8B.bitmap num1-->3.7<!--/m--></td><td class="bad"><!--m:hive.build_small.100_element_hive.8B.skipfield num1-->4.8<!--/m--></td><td class="good"><!--m:hive.build_small.100_element_hive.8B.simple num1-->3.3<!--/m--></td><td class="plf"><!--m:hive.build_small.100_element_hive.8B.plf num1-->1.9<!--/m--></td></tr>
 </tbody></table>
 <!--/gen:hive-measured-->
@@ -1082,8 +1082,7 @@ counter  0005???5000220000001003?30</pre>
 <h2>Particular to hive_simple</h2>
 <table><thead><tr><th>Aspect</th><th>hive_simple</th></tr></thead><tbody>
 <tr><td><code>get_iterator()</code></td><td class="bad">O(<var>B</var>): searches the blocks, about <!--m:hive.get_iterator.10M_elements.8B.simple-->1.4 &micro;s<!--/m--> at 10M elements</td></tr>
-<tr><td>Memory, small hives</td><td class="good">Least of the three: about 105% overhead at 100 elements</td></tr>
-<tr><td>Memory, large hives</td><td>About 26% overhead at 1M 8-byte elements</td></tr>
+<tr><td>Memory</td><td>About <!--m:hive.memory.1M_elements.8B.simple pct-->26%<!--/m--> overhead at 1M 8-byte elements</td></tr>
 <tr><td><code>block_capacity_hard_limits()</code></td><td>1 to 65,535 slots</td></tr>
 <tr><td>Iterator</td><td>16 bytes: block pointer and index</td></tr>
 </tbody></table>

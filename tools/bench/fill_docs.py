@@ -157,7 +157,7 @@ def hive_measured(metrics, meta):
         ('Insert into erased slots, ns', 'hive.ops.insert_into_erased_slots.8B', 'num1'),
         ('Pointer to iterator at 10M elements', 'hive.get_iterator.10M_elements.8B', 'ns'),
         ('Memory overhead at 1M elements', 'hive.memory.1M_elements.8B', 'pct'),
-        ('Memory overhead at 100 elements', 'hive.memory.100_elements.8B', 'pct'),
+        ('Memory overhead at 100K elements', 'hive.memory.100k_elements.8B', 'pct'),
         ('Build a 100-element hive, ns per element', 'hive.build_small.100_element_hive.8B', 'num1'),
     ]
     out = ['<table class="mx stack"><thead><tr><th>Measure</th><th>bitmap</th><th>skipfield</th>'
@@ -189,7 +189,7 @@ def hive_measured_md(metrics, meta):
             ('Insert into erased slots (ns)', 'hive.ops.insert_into_erased_slots.8B', 'num1'),
             ('Pointer to iterator, 10M elements (ns)', 'hive.get_iterator.10M_elements.8B', 'int'),
             ('Memory overhead, 1M elements (%)', 'hive.memory.1M_elements.8B', 'int'),
-            ('Memory overhead, 100 elements (%)', 'hive.memory.100_elements.8B', 'int'),
+            ('Memory overhead, 100K elements (%)', 'hive.memory.100k_elements.8B', 'int'),
             ('Build a 100-element hive (ns/element)', 'hive.build_small.100_element_hive.8B', 'num1')]
     rows = [('reference', 'simple'), ('hive\\_skipfield', 'skipfield'), ('hive\\_bitmap', 'bitmap'), ('plf::hive', 'plf')]
     out = ['| Variant | ' + ' | '.join(c for c, _, _ in cols) + ' |', '| --- ' * (len(cols) + 1) + '|']
