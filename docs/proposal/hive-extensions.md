@@ -20,7 +20,8 @@ This paper proposes three additions to C++26 `std::hive` ([P0447](https://wg21.l
 3. a member `blocks()` that returns the active blocks as a sized range of block views, with
    `block(pos)` to find the block holding an element.
 
-Item 1 tightens an existing bound and changes no interface. Items 2 and 3 are pure additions.
+Item 1 tightens an existing bound and changes no interface. Items 2 and 3 are pure additions;
+item 3 completes the block model that the standard already specifies in detail.
 Each permits implementation techniques that the current interface rules out, and each can be
 adopted on its own. All three are implemented, tested and measured in two hive layouts in the
 Scalable Containers library ([github.com/mr-matthew-jones/scalable-containers](https://github.com/mr-matthew-jones/scalable-containers)),
@@ -85,7 +86,7 @@ blocks to constant. The signature and semantics do not change, so no user code c
    amortised). `get_iterator` is the only per-element operation whose bound grows with the
    container, yet it is the operation that makes the hive's stable addresses useful: it turns a
    stored pointer back into an iterator the program can erase or iterate from.
-2. _The current bound is effectively O(N)._ As shown in the Motivation, _B_ ≥ _N_ / _C_. The
+2. _The current bound is effectively O(N)._ As shown in the Motivation, _B_ is at least _N_ / _C_. The
    existing bound therefore differs from a linear search of the elements only by the constant
    factor _C_. That factor is large (255 to about 65,000 in the implementations measured) but
    fixed, so it does not change how the cost grows with _N_.
@@ -205,12 +206,22 @@ count, which is itself a sized range of the hive's own iterators. Together the b
 exactly what `begin()`..`end()` visits, in the same order; empty reserved blocks are never
 visited.
 
-**Why the current interface cannot provide this.** The block is the hive's unit of storage,
-allocation and locality, and the standard interface hides it completely. A program can neither
-count blocks nor find where one ends. Splitting a hive into independent pieces of work therefore
-needs a linear pre-pass with `std::distance` or `std::next`, and the pieces it produces cut
-across blocks, so neighbouring tasks contend for the same block's memory. Nothing in the iterator
-interface lets an implementation offer block boundaries without a new member.
+**Why the current interface cannot provide this.** Blocks are central to `std::hive`'s
+specification, which describes them in detail. The wording describes elements as stored in blocks, states complexities in terms
+of the number of active blocks, and lets the user control block sizes through `hive_limits`,
+`block_capacity_limits()`, `block_capacity_hard_limits()`, `reshape()` and `trim_capacity()`.
+What the standard does not provide is any way to use blocks when traversing a hive: a program
+can neither count the active blocks nor find where one ends and the next begins. Splitting a
+hive into independent pieces of work therefore needs a linear pre-pass with `std::distance` or
+`std::next`, and the pieces it produces cut across blocks, so neighbouring tasks contend for the
+same block's memory. Nothing in the iterator interface lets an implementation offer block
+boundaries without a new member.
+
+This proposal completes that interface rather than adding a new concept. It makes the block a
+first-class part of the interface: a block view that can be
+obtained from the hive or from any element, measured with `size()` and `capacity()`, and
+traversed with its own `begin()`, `end()` and `for_each(f)`, as the unordered containers already
+let programs inspect and traverse each bucket (see the precedent below).
 
 **What it permits.**
 

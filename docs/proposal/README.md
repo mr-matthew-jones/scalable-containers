@@ -7,8 +7,9 @@ Drafts of WG21 papers based on this library, written in
 - [`hive-extensions.md`](hive-extensions.md): constant-time `get_iterator`, member `for_each`,
   and block ranges for `std::hive`.
 
-To render, run `make` here (or `make hive-extensions.pdf` with LaTeX installed). The HTML is
-written beside its source and committed, so the docs site links to it; rerun `make` after editing
-the Markdown. The first run clones mpark/wg21 into `wg21/` at a pinned commit, downloads its own
+To render, run `make` here for HTML, and `make hive-extensions.pdf` for PDF (needs XeLaTeX; on
+Ubuntu, `texlive-xetex texlive-latex-extra texlive-plain-generic texlive-fonts-extra`). Both are
+written beside the source and committed, so the docs site links to them; rebuild both after
+editing the Markdown. CI renders only the HTML. The first run clones mpark/wg21 into `wg21/` at a pinned commit, downloads its own
 Pandoc and Python packages, and fetches the WG21 paper index from wg21.link. The Proposal workflow
 renders the HTML on every change here and uploads it as an artifact.

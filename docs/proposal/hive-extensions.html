@@ -1673,10 +1673,11 @@ that returns the active blocks as a sized range of block views, with
 to find the block holding an element.</li>
 </ol>
 <p>Item 1 tightens an existing bound and changes no interface. Items 2
-and 3 are pure additions. Each permits implementation techniques that
-the current interface rules out, and each can be adopted on its own. All
-three are implemented, tested and measured in two hive layouts in the
-Scalable Containers library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>),
+and 3 are pure additions; item 3 completes the block model that the
+standard already specifies in detail. Each permits implementation
+techniques that the current interface rules out, and each can be adopted
+on its own. All three are implemented, tested and measured in two hive
+layouts in the Scalable Containers library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>),
 whose
 <code class="sourceCode cpp">mmj<span class="op">::</span>containers<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span></code>
 is a drop-in replacement for
@@ -1766,8 +1767,8 @@ operation whose bound grows with the container, yet it is the operation
 that makes the hive’s stable addresses useful: it turns a stored pointer
 back into an iterator the program can erase or iterate from.</li>
 <li><em>The current bound is effectively O(N).</em> As shown in the
-Motivation, <em>B</em> ≥ <em>N</em> / <em>C</em>. The existing bound
-therefore differs from a linear search of the elements only by the
+Motivation, <em>B</em> is at least <em>N</em> / <em>C</em>. The existing
+bound therefore differs from a linear search of the elements only by the
 constant factor <em>C</em>. That factor is large (255 to about 65,000 in
 the implementations measured) but fixed, so it does not change how the
 cost grows with <em>N</em>.</li>
@@ -1972,17 +1973,40 @@ live element, its end, and its live count, which is itself a sized range
 of the hive’s own iterators. Together the blocks visit exactly what
 <code class="sourceCode cpp">begin<span class="op">()</span></code>..<code class="sourceCode cpp">end<span class="op">()</span></code>
 visits, in the same order; empty reserved blocks are never visited.</p>
-<p><strong>Why the current interface cannot provide this.</strong> The
-block is the hive’s unit of storage, allocation and locality, and the
-standard interface hides it completely. A program can neither count
-blocks nor find where one ends. Splitting a hive into independent pieces
-of work therefore needs a linear pre-pass with
+<p><strong>Why the current interface cannot provide this.</strong>
+Blocks are central to
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>’s
+specification, which describes them in detail. The wording describes
+elements as stored in blocks, states complexities in terms of the number
+of active blocks, and lets the user control block sizes through
+<code class="sourceCode cpp">hive_limits</code>,
+<code class="sourceCode cpp">block_capacity_limits<span class="op">()</span></code>,
+<code class="sourceCode cpp">block_capacity_hard_limits<span class="op">()</span></code>,
+<code class="sourceCode cpp">reshape<span class="op">()</span></code>
+and
+<code class="sourceCode cpp">trim_capacity<span class="op">()</span></code>.
+What the standard does not provide is any way to use blocks when
+traversing a hive: a program can neither count the active blocks nor
+find where one ends and the next begins. Splitting a hive into
+independent pieces of work therefore needs a linear pre-pass with
 <code class="sourceCode cpp">std<span class="op">::</span>distance</code>
 or
 <code class="sourceCode cpp">std<span class="op">::</span>next</code>,
 and the pieces it produces cut across blocks, so neighbouring tasks
 contend for the same block’s memory. Nothing in the iterator interface
 lets an implementation offer block boundaries without a new member.</p>
+<p>This proposal completes that interface rather than adding a new
+concept. It makes the block a first-class part of the interface: a block
+view that can be obtained from the hive or from any element, measured
+with <code class="sourceCode cpp">size<span class="op">()</span></code>
+and
+<code class="sourceCode cpp">capacity<span class="op">()</span></code>,
+and traversed with its own
+<code class="sourceCode cpp">begin<span class="op">()</span></code>,
+<code class="sourceCode cpp">end<span class="op">()</span></code> and
+<code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>,
+as the unordered containers already let programs inspect and traverse
+each bucket (see the precedent below).</p>
 <p><strong>What it permits.</strong></p>
 <ul>
 <li><code class="sourceCode cpp">h<span class="op">.</span>blocks<span class="op">().</span>size<span class="op">()</span></code>
