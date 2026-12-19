@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // Plain iteration against h.blocks(), h.for_each(f), erase_if(h, pred) and
-// parallel_for_each(h, f), for each hive layout, at 10M elements with 0%, 50% or 90% erased.
+// parallel_for_each(h, f), for each hive layout, at 10M elements with 100%, 50% or 10% occupancy
+// (0%, 50% or 90% erased).
 // Times are ns per live element.
 //
 // Google Benchmark, needs oneTBB; build the CMake target hive_bench_blocks (configure with
 // -DMMJ_BUILD_BENCHMARKS=ON) and run it. Each benchmark is named by its metric,
-//   hive.blocks.<layout>.<pct>pct_erased.<loop>
+//   hive.blocks.<layout>.<occupancy>pct_occupancy.<loop>
 // (see ../gbench.hpp).
 #include "hive/hive.hpp"
 #include "hive/hive_simple.hpp"
@@ -54,7 +55,7 @@ void heavy(double& x) {
 template <class H>
 void register_layout(const char* key, int pct) {
     const std::string id =
-        std::string("hive.blocks.") + key + "." + std::to_string(pct) + "pct_erased.";
+        std::string("hive.blocks.") + key + "." + std::to_string(100 - pct) + "pct_occupancy.";
     auto add = [&](const char* loop, void (*f)(state&, H&)) {
         mmj_bench::reg(id + loop, [pct, f](state& s) {
             H& h = population<H>(pct);

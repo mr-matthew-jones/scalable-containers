@@ -24,7 +24,7 @@
     fn: (wide) => {
       const find = (group, element, metric) => wide.find((r) => r.group === group && r.element === element && r.metric === metric);
       const dense = find('operations (1M elements)', '8B', 'iterate: dense');
-      const scattered = find('operations (1M elements)', '8B', 'iterate: 50% erased (scattered)');
+      const scattered = find('operations (1M elements)', '8B', 'iterate: 50% occupancy (scattered)');
       const refill = find('operations (1M elements)', '8B', 'insert into erased slots');
       const pool = find('workloads', '32B', 'handle pool: 1M objects, erase by pointer + insert');
       const mem = find('memory (mean of 40 heap states)', '8B', 'overhead at 1000000 elements');
@@ -142,12 +142,12 @@
     }
   });
 
-  // Grouped horizontal bars: iteration time per erasure pattern, all four implementations.
+  // Grouped horizontal bars: iteration time per occupancy pattern, all four implementations.
   dash.draw('iterchart', (el) => {
     const w = dash.data('wide');
     el.replaceChildren();
     if (w.status !== 'ok') { el.textContent = w.status === 'error' ? 'The results could not be loaded.' : '—'; return; }
-    const label = (m) => m.replace('iterate: ', '').replace(' erased (scattered)', ' erased, scattered').replace(' erased (clustered runs of 32)', ' erased, clustered');
+    const label = (m) => m.replace('iterate: ', '').replace(' occupancy (scattered)', ' occupancy, scattered').replace(' occupancy (clustered runs of 32)', ' occupancy, clustered');
     const rows = (w.data || []).filter((r) => r.group === 'operations (1M elements)' && r.element === el.dataset.element && r.metric.startsWith('iterate'));
     if (!rows.length) { el.textContent = '—'; return; }
     const keys = window.hbKeys, names = window.hbNames;
@@ -155,7 +155,7 @@
     const band = keys.length * 16 + 14;
     const height = rows.length * band + 24;
     const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('height', height)
-      .attr('role', 'img').attr('aria-label', 'Nanoseconds per live element for each erasure pattern, by implementation, ' + el.dataset.element + ' elements');
+      .attr('role', 'img').attr('aria-label', 'Nanoseconds per live element for each occupancy pattern, by implementation, ' + el.dataset.element + ' elements');
     // left margin from the widest label as drawn
     const probe = svg.append('g');
     rows.forEach((r) => probe.append('text').text(label(r.metric)));

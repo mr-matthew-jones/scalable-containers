@@ -171,7 +171,7 @@ old header taken from git.
   blocks are allocated, freed or spliced, so concurrent const calls stay data-race free. An early
   prototype worked; markers replaced it.
 - Skipfield refill that takes slots from the end of a run (refill is the skipfield hive's weak spot:
-  about [](#m:hive.ops.insert_into_erased_slots.8B.skipfield)10 ns[](#/m), against about [](#m:hive.ops.insert_into_erased_slots.8B.bitmap)4.2 ns[](#/m) for the bitmap hive; a free bitmap did not help).
+  about [](#m:hive.ops.insert_into_erased_slots.8B.skipfield)9.6 ns[](#/m), against about [](#m:hive.ops.insert_into_erased_slots.8B.bitmap)3.4 ns[](#/m) for the bitmap hive; a free bitmap did not help).
 - A three-level summary to lift the bitmap hive's 4096-slot block cap.
 - Smaller marker spacing for small types; smaller `char` slots, with markers spanning several dead slots.
 - A speed or compact policy.

@@ -38,7 +38,7 @@ def _abbrev(m):
 
 
 def slug(text):
-    """'iterate: 50% erased (scattered)' -> 'iterate_50pct_erased_scattered'; 1000000 -> 1M."""
+    """'iterate: 50% occupancy (scattered)' -> 'iterate_50pct_occupancy_scattered'; 1000000 -> 1M."""
     for d in DROP:
         text = text.replace(d, '')
     text = re.sub(r'^build ', '', text).lower()
