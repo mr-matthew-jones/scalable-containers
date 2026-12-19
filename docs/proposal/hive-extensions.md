@@ -20,20 +20,23 @@ This paper proposes three additions to C++26 `std::hive` ([P0447](https://wg21.l
 3. a member `blocks()` that returns the active blocks as a sized range of block views, with
    `block(pos)` to find the block holding an element.
 
-Item 1 tightens an existing bound and changes no interface. Items 2 and 3 are pure additions;
-item 3 completes the block model that the standard already specifies in detail.
-Each permits implementation techniques that the current interface rules out, and each can be
-adopted on its own. All three are implemented, tested and measured in two hive layouts in the
+Item 1 tightens an existing bound and changes no interface, though it may affect implementations
+that have already shipped (see [Impact on implementations](#impact-on-implementations)). Items 2
+and 3 are pure additions; item 3 completes the block model that the standard already specifies in
+detail. Each permits implementation techniques that the current interface rules out. They are
+independent: each can be adopted, rejected or split into its own paper without the others, and
+[Proposed polls](#proposed-polls) asks about each separately. All three are implemented, tested and measured in two hive layouts in the
 Scalable Containers library ([github.com/mr-matthew-jones/scalable-containers](https://github.com/mr-matthew-jones/scalable-containers)),
 whose `mmj::containers::hive<T>` is a drop-in replacement for `std::hive<T>`.
 
 # Motivation
 
-A hive is chosen where constant-time guarantees and low overhead are the deciding factors. Its
-value over `std::vector`, `std::deque` and `std::list` is that insertion, erasure and iteration
-are all O(1) per element, element addresses never change, and the memory overhead stays small.
-Programs that choose a hive often hold plain pointers to its elements in other structures and
-later erase elements through those pointers. That requires `get_iterator(p)`, which C++26
+A hive is chosen where constant-time guarantees, stable element addresses and low overhead are the
+deciding factors. Its value over `std::vector`, `std::deque` and `std::list` is that insertion,
+erasure and iteration are all O(1) per element, element addresses never change, and the memory
+overhead stays small. Stable addresses are what let other structures refer to elements by plain
+pointer, and a program that does so will sooner or later need to erase an element it holds only
+a pointer to. That requires `get_iterator(p)`, which C++26
 permits to take time linear in the number of active blocks. It is the only per-element operation
 of `std::hive` whose cost depends on the size of the container.
 
@@ -47,8 +50,10 @@ blocks cannot fix this. The cap is in the data structure, and `hive_limits` lets
 smaller blocks, never larger than the hard limit.
 
 _Linear per call is quadratic per loop._ A program that erases a fixed fraction of _N_ elements
-through stored pointers makes O(_N_) calls, each costing O(_N_), so the loop is quadratic per
-loop. Typical clients do exactly this:
+through stored pointers makes O(_N_) calls, each costing O(_N_ / _C_), so the loop is quadratic per
+loop. The constant _C_ keeps small hives fast, which is why the problem is easy to miss in testing
+and appears only as data grows. Programs with this pattern include the following (the library's
+`examples/hive/` has a complete program for the first and third):
 
 - **Entity and particle systems.** Objects are created and destroyed by handle every frame, from
   collision or lifetime checks.
@@ -59,18 +64,27 @@ loop. Typical clients do exactly this:
 The proposed constant-time guarantee bounds the cost of such a loop by the number of erasures,
 whatever the hive's size, so plain pointers can serve as handles with no side table. Without it,
 clients keep a parallel iterator table (often 16 extra bytes per element, plus a second
-structure to keep in step) or give up on `std::hive`. At 100M elements the difference is minutes
-or hours against under a second (see [Performance](#performance)). A complexity bound that rules
-the standard container out of an important use case is worth fixing.
+structure to keep in step) or give up on `std::hive`. Projected from measured per-call times, at
+100M elements the difference is minutes or hours against under a second (see
+[Performance](#performance)).
+
+Every standard container has workloads it serves poorly, and that alone would not justify a
+change: nobody expects `std::vector` to erase from the front cheaply. The difference here is
+that this workload is not outside hive's design but at its centre. Stable addresses and O(1)
+erasure are the reasons to choose a hive over the alternatives, and erasing through a stored
+address is where the two meet. The workloads above are the ones a hive is otherwise the best
+fit for, and the current bound is the only thing in the specification that makes it a poor fit
+for them at scale.
 
 Items 2 and 3 address the cost of iteration, the other operation hive clients perform most.
 Through the standard iterator interface, a traversal must allow for the loop body inserting into
 or erasing from the hive, because hive guarantees not to invalidate iterators. Every increment
 must therefore re-read the block's current state, and neither the implementation nor the
 optimiser may process a block's live slots in bulk. `for_each` with a no-modification
-precondition, and `blocks()` exposing the unit of storage, remove that constraint. On the
-reference implementation `for_each` is 1.5–2.7× faster than a loop on full hives. More
-importantly, it lets the visitor be compiled into a per-block loop that the optimiser can treat
+precondition, and `blocks()` exposing the unit of storage, remove that constraint. In our
+implementation `for_each` is 1.5–2.7× faster than a loop on full hives of 1M elements. These are
+measurements of one implementation with one compiler, and a different implementation may gain
+more or less; the argument does not rest on them. More importantly, it lets the visitor be compiled into a per-block loop that the optimiser can treat
 as plain array code (see [Implementation latitude](#implementation-latitude-informative)).
 
 # Proposed extensions
@@ -86,17 +100,24 @@ blocks to constant. The signature and semantics do not change, so no user code c
    amortised). `get_iterator` is the only per-element operation whose bound grows with the
    container, yet it is the operation that makes the hive's stable addresses useful: it turns a
    stored pointer back into an iterator the program can erase or iterate from.
-2. _The current bound is effectively O(N)._ As shown in the Motivation, _B_ is at least _N_ / _C_. The
-   existing bound therefore differs from a linear search of the elements only by the constant
-   factor _C_. That factor is large (255 to about 65,000 in the implementations measured) but
-   fixed, so it does not change how the cost grows with _N_.
+2. _The current bound is effectively O(N)._ As shown in the Motivation, _B_ is at least
+   _N_ / _C_. The existing bound therefore differs from a linear search of the elements only by
+   the constant factor _C_. That factor is large (255 to about 65,000 in the implementations
+   measured) but fixed, so it does not change how the cost grows with _N_. An implementation with
+   a large _C_ makes each search cheaper, but users cannot choose one portably, and `hive_limits`
+   lets them make _C_ smaller, never larger.
 3. _Portability._ An implementation may already do better, but code that must run on every
    conforming implementation cannot rely on it. Such code keeps a parallel table of iterators,
    which costs memory per element and must be kept in step with the hive, undoing the reason for
    choosing it.
 4. _Implementability._ Constant time is achievable at small cost in memory and with no change to
    the complexity of any other operation. [Implementation experience](#implementation-experience)
-   describes one technique. The requirement does not prescribe it.
+   describes one technique, and it is not a costly one: with it, our bitmap hive's total memory
+   overhead at 1M 8-byte elements is 6%, against 16% for plf::hive. The requirement does not
+   prescribe the technique.
+5. _Fallback._ If constant time proves too constraining for some platforms, O(log _B_) still
+   removes the quadratic loop, and is achievable with no pointer arithmetic (see
+   [Design alternatives](#design-alternatives)). The polls ask about both bounds.
 
 **What does not change.** The signature, the `noexcept` specification and the precondition (`p`
 points to an element of `*this`) stay as they are. An implementation need not detect a pointer
@@ -136,9 +157,14 @@ proposal.
    that is a vendor's internal choice: it cannot be relied on portably, and a hive that is not
    the vendor's own cannot hook into it.
 
-**Precedent.** C++26 already gives `erase_if(hive&, Pred)` the same restriction in effect: a
-predicate that inserts into or erases from the hive is undefined. `for_each` states the
-equivalent precondition explicitly for a function object that visits rather than removes.
+**Precedent.** The standard already restricts what function objects passed to algorithms may do:
+\[algorithms.requirements\] forbids a predicate from applying non-constant functions through the
+dereferenced iterator. `for_each`'s function object is deliberately free of that rule, since
+modifying the element is its purpose, and nothing restricts what it does to the container. The
+proposed precondition is narrower than the predicate rule: elements may be modified, only the
+hive's structure may not. A debugging implementation can check it at run time (see
+[Implementation experience](#implementation-experience)), so it adds no undiagnosable
+undefined behaviour in practice.
 
 **What it permits.** With the hive known not to change, an implementation may visit each block
 with the cheapest loop its layout allows: a full block as a contiguous array of `T`, a partly
@@ -230,11 +256,17 @@ let programs inspect and traverse each bucket (see the precedent below).
 - Blocks are the natural unit of parallel work: our `parallel_for_each` is a few lines over
   `blocks()` and a task library.
 - A block view's `for_each(f)` gives the same fast path as item 2, per block.
-- A full loop through `blocks()` costs within about 10% of a plain loop, so exposing the
-  structure costs nothing when it is not used.
+- A full loop through `blocks()` costs within about 10% of a plain loop, so walking a hive by block
+  costs nothing over walking it by element.
+
+The cost to an implementation is small. O(1) `blocks().size()` needs a count of active blocks,
+which an implementation that does not already keep one must maintain on block allocation and
+release; nothing else in the hive's state changes.
 
 A block view is invalidated by anything that invalidates its iterators, and by insert or erase
-in its own block or the next one.
+in its own block or the next one. The second rule lets a view hold its end as the first element
+of the following block, as a plain iterator pair would, and so stay a small value; an
+implementation that stores the end differently is free to invalidate less.
 
 The proposal specifies the block view's observable behaviour (a sized range of the hive's
 iterators, with `size()`, `capacity()`, `begin()`, `end()` and `for_each(f)`), not its
@@ -385,6 +417,14 @@ same, because the next element's address is known only one step at a time.
 All figures are from Scalable Containers' benchmarks: GCC 13.3, `-O3`, a 4-CPU Intel Xeon cloud
 machine. Differences under about 10–15% are noise.
 
+The figures have limits a reader should weigh. They come from one implementation, one compiler
+and one machine; the library's CI builds and runs the same benchmarks with Clang and MSVC but
+does not record their timings. The `get_iterator` loop costs are projected from measured
+per-call times, not measured end to end. The case for item 1 rests on the complexity argument,
+which no benchmark is needed to establish; the case for items 2 and 3 rests on what the
+interface permits, and the figures show only that one implementation can use it. A later
+revision will add measurements from other compilers and platforms.
+
 ## `get_iterator()`
 
 With markers, `get_iterator()` costs 70–82 ns at 100M elements; searching the blocks costs
@@ -451,6 +491,27 @@ At 10M elements, a full loop through `blocks()` costs within about 10% of a plai
 layout and fill. Built on it, `parallel_for_each` with a cheap body runs at 0.31 ns per element
 on 4 CPUs against 1.03 ns for serial `for_each` (bitmap hive, full), a 3.3× speed-up.
 
+# Impact on implementations
+
+**Item 1.** The complexity change is the only part of this paper that can affect an
+implementation that has already shipped. An implementation that searches its blocks, as
+plf::hive does, would need new state to meet either bound: markers inside its blocks for the
+technique described here, or an index of block addresses for O(log _B_) or for a constant-time
+radix index (see [Design alternatives](#design-alternatives)). An index kept in the hive object
+changes the object's size, and markers change the block layout; either is an ABI break for an
+implementation that has promised a stable ABI. The logarithmic bound is therefore not a way to
+avoid an ABI change, only a way to avoid pointer arithmetic. The practical consequence is one of
+timing: the change is cheapest before implementations ship `std::hive` with ABI guarantees.
+
+**Items 2 and 3.** Both are additions. A conforming `for_each` may simply loop over the hive's
+iterators, so an implementation can provide item 2 at no cost and optimise it later. Item 3 needs
+a count of active blocks and a small view type; it does not constrain the block layout beyond
+what the standard already requires, since blocks, their capacities and their order are already
+part of the specification.
+
+**Users.** No existing code changes meaning. Programs that keep an iterator table beside a hive
+can drop it once they can rely on the new bound.
+
 # Feature-test macros
 
 Each item gets its own macro so it can be adopted, implemented and tested on its own.
@@ -469,6 +530,20 @@ Until adoption, an implementation must not define `__cpp_lib_` names of its own,
 reserved to the standard. Scalable Containers would use its own prefix, for example
 `MMJ_HIVE_HAS_CONSTANT_GET_ITERATOR`, `MMJ_HIVE_HAS_FOR_EACH` and `MMJ_HIVE_HAS_BLOCKS`, alongside
 its existing `MMJ_HIVE_EXTENSIONS` switch.
+
+# Proposed polls
+
+The items are independent, so each has its own poll.
+
+1. We want `std::hive::get_iterator` to have a complexity better than linear in the number of
+   active blocks.
+2. If (1): the bound should be constant, as proposed. If not constant, O(log _B_).
+3. We want a member `for_each(f)` on `std::hive`, with a precondition that `f` does not insert
+   into or erase from the hive, and execution-policy overloads.
+4. We want `std::hive` to expose its active blocks as a range of block views (`blocks()` and
+   `block(pos)`).
+5. Forward items with consensus to LEWG (from SG14) or to LWG (from LEWG), in separate papers if
+   the group prefers.
 
 # Wording
 
@@ -602,11 +677,30 @@ under [Feature-test macros](#feature-test-macros).
 
 # Design alternatives
 
-- **Logarithmic `get_iterator`.** Keep a table of block address ranges sorted by address and
-  binary-search it. O(log _B_), no markers, works on capability hardware. Fixes the quadratic
-  loop, but is several times slower than one read at large sizes.
+- **Logarithmic `get_iterator`.** Keep an index of block address ranges ordered by address and
+  search it. O(log _B_), no markers, works on capability hardware, and leaves the block layout
+  unchanged. Fixes the quadratic loop. The index changes only when a block is allocated or
+  freed, not on every insertion or erasure. A sorted array would make that change O(_B_), so the
+  index must be a balanced tree (or similar), costing O(log _B_) per block allocated or freed:
+  at most once per _C_ insertions, so O(log _B_ / _C_) amortised per insertion. Container
+  complexity requirements count operations on the contained objects
+  (\[container.requirements.general\]), and index updates perform none, so the existing
+  constant-time bounds for insertion and erasure are not violated; the paper would add a note
+  saying so. Each lookup costs a search rather than one read; we have not measured it, but expect
+  it to be slower at large sizes. This is the main alternative to the proposal, and the polls
+  offer it.
+- **Constant time with an address index.** A radix tree keyed by block address (as memory
+  allocators use to find the metadata for a pointer) has a fixed depth for a given address width,
+  so lookups and updates are constant time, again with no markers and no change to the block
+  layout. It costs memory for the tree's nodes and is harder to implement; it shows that the
+  constant bound does not depend on the marker technique.
 - **Leave it to quality of implementation.** Implementations may already be faster than linear,
   but portable code cannot rely on it, so clients still keep iterator tables.
+- **Keep a side table, or use a slot map.** Programs can map handles to iterators themselves, or
+  use a container built around handles. Both work, but both give up what a hive offers: plain
+  pointers as handles, no second structure to keep in step, and no extra memory per element. A
+  hive user who needs `get_iterator` at scale would be choosing a hive for its stable addresses
+  and then paying again to use them.
 - **Free function or `std::ranges::for_each` overload.** Generic code could call a free function
   uniformly across containers, as it does `erase_if`, but `ranges::for_each` would not find it,
   and the segmented-iterator machinery the libraries use internally is not available to user

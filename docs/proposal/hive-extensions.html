@@ -1640,20 +1640,23 @@ prefetching</a></li>
 <li><a href="#blocks" id="toc-blocks"><span class="toc-section-number">6.3</span>
 <code class="sourceCode cpp">blocks<span class="op">()</span></code></a></li>
 </ul></li>
-<li><a href="#feature-test-macros" id="toc-feature-test-macros"><span class="toc-section-number">7</span> Feature-test macros</a></li>
-<li><a href="#wording" id="toc-wording"><span class="toc-section-number">8</span> Wording</a>
+<li><a href="#impact-on-implementations" id="toc-impact-on-implementations"><span class="toc-section-number">7</span> Impact on implementations</a></li>
+<li><a href="#feature-test-macros" id="toc-feature-test-macros"><span class="toc-section-number">8</span> Feature-test macros</a></li>
+<li><a href="#proposed-polls" id="toc-proposed-polls"><span class="toc-section-number">9</span> Proposed polls</a></li>
+<li><a href="#wording" id="toc-wording"><span class="toc-section-number">10</span> Wording</a>
 <ul>
-<li><a href="#hive.operations-constant-time-get_iterator" id="toc-hive.operations-constant-time-get_iterator"><span class="toc-section-number">8.1</span> [hive.operations]: constant-time
+<li><a href="#hive.operations-constant-time-get_iterator" id="toc-hive.operations-constant-time-get_iterator"><span class="toc-section-number">10.1</span> [hive.operations]: constant-time
 <code class="sourceCode cpp">get_iterator</code></a></li>
-<li><a href="#hive.overview-synopsis" id="toc-hive.overview-synopsis"><span class="toc-section-number">8.2</span> [hive.overview]: synopsis</a></li>
-<li><a href="#hive.operations-for_each" id="toc-hive.operations-for_each"><span class="toc-section-number">8.3</span> [hive.operations]:
+<li><a href="#hive.overview-synopsis" id="toc-hive.overview-synopsis"><span class="toc-section-number">10.2</span> [hive.overview]:
+synopsis</a></li>
+<li><a href="#hive.operations-for_each" id="toc-hive.operations-for_each"><span class="toc-section-number">10.3</span> [hive.operations]:
 <code class="sourceCode cpp">for_each</code></a></li>
-<li><a href="#hive.blocks-new-subclause" id="toc-hive.blocks-new-subclause"><span class="toc-section-number">8.4</span> [hive.blocks]: new
+<li><a href="#hive.blocks-new-subclause" id="toc-hive.blocks-new-subclause"><span class="toc-section-number">10.4</span> [hive.blocks]: new
 subclause</a></li>
-<li><a href="#version.syn" id="toc-version.syn"><span class="toc-section-number">8.5</span> [version.syn]</a></li>
+<li><a href="#version.syn" id="toc-version.syn"><span class="toc-section-number">10.5</span> [version.syn]</a></li>
 </ul></li>
-<li><a href="#design-alternatives" id="toc-design-alternatives"><span class="toc-section-number">9</span> Design alternatives</a></li>
-<li><a href="#open-questions" id="toc-open-questions"><span class="toc-section-number">10</span> Open questions</a></li>
+<li><a href="#design-alternatives" id="toc-design-alternatives"><span class="toc-section-number">11</span> Design alternatives</a></li>
+<li><a href="#open-questions" id="toc-open-questions"><span class="toc-section-number">12</span> Open questions</a></li>
 </ul>
 </nav>
 <h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract<a href="#abstract" class="self-link"></a></h1>
@@ -1672,28 +1675,31 @@ that returns the active blocks as a sized range of block views, with
 <code class="sourceCode cpp">block<span class="op">(</span>pos<span class="op">)</span></code>
 to find the block holding an element.</li>
 </ol>
-<p>Item 1 tightens an existing bound and changes no interface. Items 2
-and 3 are pure additions; item 3 completes the block model that the
+<p>Item 1 tightens an existing bound and changes no interface, though it
+may affect implementations that have already shipped (see <a href="#impact-on-implementations">Impact on implementations</a>). Items
+2 and 3 are pure additions; item 3 completes the block model that the
 standard already specifies in detail. Each permits implementation
-techniques that the current interface rules out, and each can be adopted
-on its own. All three are implemented, tested and measured in two hive
+techniques that the current interface rules out. They are independent:
+each can be adopted, rejected or split into its own paper without the
+others, and <a href="#proposed-polls">Proposed polls</a> asks about each
+separately. All three are implemented, tested and measured in two hive
 layouts in the Scalable Containers library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>),
 whose
 <code class="sourceCode cpp">mmj<span class="op">::</span>containers<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span></code>
 is a drop-in replacement for
 <code class="sourceCode cpp">std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span></code>.</p>
 <h1 data-number="2" id="motivation"><span class="header-section-number">2</span> Motivation<a href="#motivation" class="self-link"></a></h1>
-<p>A hive is chosen where constant-time guarantees and low overhead are
-the deciding factors. Its value over
+<p>A hive is chosen where constant-time guarantees, stable element
+addresses and low overhead are the deciding factors. Its value over
 <code class="sourceCode cpp">std<span class="op">::</span>vector</code>,
 <code class="sourceCode cpp">std<span class="op">::</span>deque</code>
 and
 <code class="sourceCode cpp">std<span class="op">::</span>list</code> is
 that insertion, erasure and iteration are all O(1) per element, element
-addresses never change, and the memory overhead stays small. Programs
-that choose a hive often hold plain pointers to its elements in other
-structures and later erase elements through those pointers. That
-requires
+addresses never change, and the memory overhead stays small. Stable
+addresses are what let other structures refer to elements by plain
+pointer, and a program that does so will sooner or later need to erase
+an element it holds only a pointer to. That requires
 <code class="sourceCode cpp">get_iterator<span class="op">(</span>p<span class="op">)</span></code>,
 which C++26 permits to take time linear in the number of active blocks.
 It is the only per-element operation of
@@ -1714,8 +1720,13 @@ Larger blocks cannot fix this. The cap is in the data structure, and
 smaller blocks, never larger than the hard limit.</p>
 <p><em>Linear per call is quadratic per loop.</em> A program that erases
 a fixed fraction of <em>N</em> elements through stored pointers makes
-O(<em>N</em>) calls, each costing O(<em>N</em>), so the loop is
-quadratic per loop. Typical clients do exactly this:</p>
+O(<em>N</em>) calls, each costing O(<em>N</em> / <em>C</em>), so the
+loop is quadratic per loop. The constant <em>C</em> keeps small hives
+fast, which is why the problem is easy to miss in testing and appears
+only as data grows. Programs with this pattern include the following
+(the library’s
+<code class="sourceCode cpp">examples<span class="op">/</span>hive<span class="op">/</span></code>
+has a complete program for the first and third):</p>
 <ul>
 <li><strong>Entity and particle systems.</strong> Objects are created
 and destroyed by handle every frame, from collision or lifetime
@@ -1732,10 +1743,18 @@ can serve as handles with no side table. Without it, clients keep a
 parallel iterator table (often 16 extra bytes per element, plus a second
 structure to keep in step) or give up on
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>.
-At 100M elements the difference is minutes or hours against under a
-second (see <a href="#performance">Performance</a>). A complexity bound
-that rules the standard container out of an important use case is worth
-fixing.</p>
+Projected from measured per-call times, at 100M elements the difference
+is minutes or hours against under a second (see <a href="#performance">Performance</a>).</p>
+<p>Every standard container has workloads it serves poorly, and that
+alone would not justify a change: nobody expects
+<code class="sourceCode cpp">std<span class="op">::</span>vector</code>
+to erase from the front cheaply. The difference here is that this
+workload is not outside hive’s design but at its centre. Stable
+addresses and O(1) erasure are the reasons to choose a hive over the
+alternatives, and erasing through a stored address is where the two
+meet. The workloads above are the ones a hive is otherwise the best fit
+for, and the current bound is the only thing in the specification that
+makes it a poor fit for them at scale.</p>
 <p>Items 2 and 3 address the cost of iteration, the other operation hive
 clients perform most. Through the standard iterator interface, a
 traversal must allow for the loop body inserting into or erasing from
@@ -1745,11 +1764,13 @@ the implementation nor the optimiser may process a block’s live slots in
 bulk. <code class="sourceCode cpp">for_each</code> with a
 no-modification precondition, and
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
-exposing the unit of storage, remove that constraint. On the reference
+exposing the unit of storage, remove that constraint. In our
 implementation <code class="sourceCode cpp">for_each</code> is 1.5–2.7×
-faster than a loop on full hives. More importantly, it lets the visitor
-be compiled into a per-block loop that the optimiser can treat as plain
-array code (see <a href="#implementation-latitude-informative">Implementation
+faster than a loop on full hives of 1M elements. These are measurements
+of one implementation with one compiler, and a different implementation
+may gain more or less; the argument does not rest on them. More
+importantly, it lets the visitor be compiled into a per-block loop that
+the optimiser can treat as plain array code (see <a href="#implementation-latitude-informative">Implementation
 latitude</a>).</p>
 <h1 data-number="3" id="proposed-extensions"><span class="header-section-number">3</span> Proposed extensions<a href="#proposed-extensions" class="self-link"></a></h1>
 <h2 data-number="3.1" id="constant-time-get_iterator"><span class="header-section-number">3.1</span> Constant-time
@@ -1771,7 +1792,10 @@ Motivation, <em>B</em> is at least <em>N</em> / <em>C</em>. The existing
 bound therefore differs from a linear search of the elements only by the
 constant factor <em>C</em>. That factor is large (255 to about 65,000 in
 the implementations measured) but fixed, so it does not change how the
-cost grows with <em>N</em>.</li>
+cost grows with <em>N</em>. An implementation with a large <em>C</em>
+makes each search cheaper, but users cannot choose one portably, and
+<code class="sourceCode cpp">hive_limits</code> lets them make
+<em>C</em> smaller, never larger.</li>
 <li><em>Portability.</em> An implementation may already do better, but
 code that must run on every conforming implementation cannot rely on it.
 Such code keeps a parallel table of iterators, which costs memory per
@@ -1780,7 +1804,13 @@ choosing it.</li>
 <li><em>Implementability.</em> Constant time is achievable at small cost
 in memory and with no change to the complexity of any other operation.
 <a href="#implementation-experience">Implementation experience</a>
-describes one technique. The requirement does not prescribe it.</li>
+describes one technique, and it is not a costly one: with it, our bitmap
+hive’s total memory overhead at 1M 8-byte elements is 6%, against 16%
+for plf::hive. The requirement does not prescribe the technique.</li>
+<li><em>Fallback.</em> If constant time proves too constraining for some
+platforms, O(log <em>B</em>) still removes the quadratic loop, and is
+achievable with no pointer arithmetic (see <a href="#design-alternatives">Design alternatives</a>). The polls ask
+about both bounds.</li>
 </ol>
 <p><strong>What does not change.</strong> The signature, the
 <code class="sourceCode cpp"><span class="kw">noexcept</span></code>
@@ -1839,12 +1869,16 @@ art</a>), but that is a vendor’s internal choice: it cannot be relied on
 portably, and a hive that is not the vendor’s own cannot hook into
 it.</li>
 </ol>
-<p><strong>Precedent.</strong> C++26 already gives
-<code class="sourceCode cpp">erase_if<span class="op">(</span>hive<span class="op">&amp;,</span> Pred<span class="op">)</span></code>
-the same restriction in effect: a predicate that inserts into or erases
-from the hive is undefined. <code class="sourceCode cpp">for_each</code>
-states the equivalent precondition explicitly for a function object that
-visits rather than removes.</p>
+<p><strong>Precedent.</strong> The standard already restricts what
+function objects passed to algorithms may do: [algorithms.requirements]
+forbids a predicate from applying non-constant functions through the
+dereferenced iterator. <code class="sourceCode cpp">for_each</code>’s
+function object is deliberately free of that rule, since modifying the
+element is its purpose, and nothing restricts what it does to the
+container. The proposed precondition is narrower than the predicate
+rule: elements may be modified, only the hive’s structure may not. A
+debugging implementation can check it at run time (see <a href="#implementation-experience">Implementation experience</a>), so it
+adds no undiagnosable undefined behaviour in practice.</p>
 <p><strong>What it permits.</strong> With the hive known not to change,
 an implementation may visit each block with the cheapest loop its layout
 allows: a full block as a contiguous array of
@@ -2025,11 +2059,20 @@ a task library.</li>
 gives the same fast path as item 2, per block.</li>
 <li>A full loop through
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
-costs within about 10% of a plain loop, so exposing the structure costs
-nothing when it is not used.</li>
+costs within about 10% of a plain loop, so walking a hive by block costs
+nothing over walking it by element.</li>
 </ul>
+<p>The cost to an implementation is small. O(1)
+<code class="sourceCode cpp">blocks<span class="op">().</span>size<span class="op">()</span></code>
+needs a count of active blocks, which an implementation that does not
+already keep one must maintain on block allocation and release; nothing
+else in the hive’s state changes.</p>
 <p>A block view is invalidated by anything that invalidates its
-iterators, and by insert or erase in its own block or the next one.</p>
+iterators, and by insert or erase in its own block or the next one. The
+second rule lets a view hold its end as the first element of the
+following block, as a plain iterator pair would, and so stay a small
+value; an implementation that stores the end differently is free to
+invalidate less.</p>
 <p>The proposal specifies the block view’s observable behaviour (a sized
 range of the hive’s iterators, with
 <code class="sourceCode cpp">size<span class="op">()</span></code>,
@@ -2278,6 +2321,16 @@ known only one step at a time.</p>
 <p>All figures are from Scalable Containers’ benchmarks: GCC 13.3,
 <code class="sourceCode cpp"><span class="op">-</span>O3</code>, a 4-CPU
 Intel Xeon cloud machine. Differences under about 10–15% are noise.</p>
+<p>The figures have limits a reader should weigh. They come from one
+implementation, one compiler and one machine; the library’s CI builds
+and runs the same benchmarks with Clang and MSVC but does not record
+their timings. The <code class="sourceCode cpp">get_iterator</code> loop
+costs are projected from measured per-call times, not measured end to
+end. The case for item 1 rests on the complexity argument, which no
+benchmark is needed to establish; the case for items 2 and 3 rests on
+what the interface permits, and the figures show only that one
+implementation can use it. A later revision will add measurements from
+other compilers and platforms.</p>
 <h2 data-number="6.1" id="get_iterator"><span class="header-section-number">6.1</span>
 <code class="sourceCode cpp">get_iterator<span class="op">()</span></code><a href="#get_iterator" class="self-link"></a></h2>
 <p>With markers,
@@ -2513,7 +2566,32 @@ on it, <code class="sourceCode cpp">parallel_for_each</code> with a
 cheap body runs at 0.31 ns per element on 4 CPUs against 1.03 ns for
 serial <code class="sourceCode cpp">for_each</code> (bitmap hive, full),
 a 3.3× speed-up.</p>
-<h1 data-number="7" id="feature-test-macros"><span class="header-section-number">7</span> Feature-test macros<a href="#feature-test-macros" class="self-link"></a></h1>
+<h1 data-number="7" id="impact-on-implementations"><span class="header-section-number">7</span> Impact on implementations<a href="#impact-on-implementations" class="self-link"></a></h1>
+<p><strong>Item 1.</strong> The complexity change is the only part of
+this paper that can affect an implementation that has already shipped.
+An implementation that searches its blocks, as plf::hive does, would
+need new state to meet either bound: markers inside its blocks for the
+technique described here, or an index of block addresses for O(log
+<em>B</em>) or for a constant-time radix index (see <a href="#design-alternatives">Design alternatives</a>). An index kept in
+the hive object changes the object’s size, and markers change the block
+layout; either is an ABI break for an implementation that has promised a
+stable ABI. The logarithmic bound is therefore not a way to avoid an ABI
+change, only a way to avoid pointer arithmetic. The practical
+consequence is one of timing: the change is cheapest before
+implementations ship
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>
+with ABI guarantees.</p>
+<p><strong>Items 2 and 3.</strong> Both are additions. A conforming
+<code class="sourceCode cpp">for_each</code> may simply loop over the
+hive’s iterators, so an implementation can provide item 2 at no cost and
+optimise it later. Item 3 needs a count of active blocks and a small
+view type; it does not constrain the block layout beyond what the
+standard already requires, since blocks, their capacities and their
+order are already part of the specification.</p>
+<p><strong>Users.</strong> No existing code changes meaning. Programs
+that keep an iterator table beside a hive can drop it once they can rely
+on the new bound.</p>
+<h1 data-number="8" id="feature-test-macros"><span class="header-section-number">8</span> Feature-test macros<a href="#feature-test-macros" class="self-link"></a></h1>
 <p>Each item gets its own macro so it can be adopted, implemented and
 tested on its own. <code class="sourceCode cpp">__cpp_lib_hive</code> is
 bumped only for the complexity change, which adds no new name to test
@@ -2588,10 +2666,34 @@ prefix, for example
 <code class="sourceCode cpp">MMJ_HIVE_HAS_BLOCKS</code>, alongside its
 existing <code class="sourceCode cpp">MMJ_HIVE_EXTENSIONS</code>
 switch.</p>
-<h1 data-number="8" id="wording"><span class="header-section-number">8</span> Wording<a href="#wording" class="self-link"></a></h1>
+<h1 data-number="9" id="proposed-polls"><span class="header-section-number">9</span> Proposed polls<a href="#proposed-polls" class="self-link"></a></h1>
+<p>The items are independent, so each has its own poll.</p>
+<ol type="1">
+<li>We want
+<code class="sourceCode cpp">std<span class="op">::</span>hive<span class="op">::</span>get_iterator</code>
+to have a complexity better than linear in the number of active
+blocks.</li>
+<li>If (1): the bound should be constant, as proposed. If not constant,
+O(log <em>B</em>).</li>
+<li>We want a member
+<code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>
+on
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>,
+with a precondition that <code class="sourceCode cpp">f</code> does not
+insert into or erase from the hive, and execution-policy overloads.</li>
+<li>We want
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code> to
+expose its active blocks as a range of block views
+(<code class="sourceCode cpp">blocks<span class="op">()</span></code>
+and
+<code class="sourceCode cpp">block<span class="op">(</span>pos<span class="op">)</span></code>).</li>
+<li>Forward items with consensus to LEWG (from SG14) or to LWG (from
+LEWG), in separate papers if the group prefers.</li>
+</ol>
+<h1 data-number="10" id="wording"><span class="header-section-number">10</span> Wording<a href="#wording" class="self-link"></a></h1>
 <p>This is a sketch, relative to the C++26 working draft. Section names
 are those of the hive subclauses.</p>
-<h2 data-number="8.1" id="hive.operations-constant-time-get_iterator"><span class="header-section-number">8.1</span> [hive.operations]:
+<h2 data-number="10.1" id="hive.operations-constant-time-get_iterator"><span class="header-section-number">10.1</span> [hive.operations]:
 constant-time <code class="sourceCode cpp">get_iterator</code><a href="#hive.operations-constant-time-get_iterator" class="self-link"></a></h2>
 <p>Modify the specification of
 <code class="sourceCode cpp">get_iterator</code>:</p>
@@ -2606,7 +2708,7 @@ element as <code class="sourceCode cpp">p</code>.</p>
 <p><em>Complexity</em>: <span class="rm"><del>Linear in the number of
 active blocks in
 <code class="sourceCode default cpp">*this</code>.</del></span> <span class="add"><ins>Constant.</ins></span></p>
-<h2 data-number="8.2" id="hive.overview-synopsis"><span class="header-section-number">8.2</span> [hive.overview]: synopsis<a href="#hive.overview-synopsis" class="self-link"></a></h2>
+<h2 data-number="10.2" id="hive.overview-synopsis"><span class="header-section-number">10.2</span> [hive.overview]: synopsis<a href="#hive.overview-synopsis" class="self-link"></a></h2>
 <p>Add to the class synopsis of
 <code class="sourceCode cpp">hive</code>, after
 <code class="sourceCode cpp">get_iterator</code>:</p>
@@ -2626,7 +2728,7 @@ active blocks in
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>template&lt;class ExecutionPolicy, class F&gt;</span>
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  void for_each(ExecutionPolicy&amp;&amp; policy, F f) const;</span></code></pre></div>
 </div>
-<h2 data-number="8.3" id="hive.operations-for_each"><span class="header-section-number">8.3</span> [hive.operations]:
+<h2 data-number="10.3" id="hive.operations-for_each"><span class="header-section-number">10.3</span> [hive.operations]:
 <code class="sourceCode cpp">for_each</code><a href="#hive.operations-for_each" class="self-link"></a></h2>
 <p>Add at the end of [hive.operations]:</p>
 <div class="add">
@@ -2658,7 +2760,7 @@ from <code class="sourceCode default cpp">*this</code>.</p>
 <p><span class="marginalizedparent"><a href="#pnum-7" id="pnum-7" class="marginalized">7</a></span> <em>Effects</em>: Equivalent to:
 <code class="sourceCode default cpp">std::for_each(std::forward&lt;ExecutionPolicy&gt;(policy), begin(), end(), f);</code></p>
 </div>
-<h2 data-number="8.4" id="hive.blocks-new-subclause"><span class="header-section-number">8.4</span> [hive.blocks]: new subclause<a href="#hive.blocks-new-subclause" class="self-link"></a></h2>
+<h2 data-number="10.4" id="hive.blocks-new-subclause"><span class="header-section-number">10.4</span> [hive.blocks]: new subclause<a href="#hive.blocks-new-subclause" class="self-link"></a></h2>
 <p>Add a new subclause after [hive.operations]:</p>
 <div class="add">
 <p><strong>Block access [hive.blocks]</strong></p>
@@ -2712,22 +2814,48 @@ invalidated by any operation that invalidates its iterators, and by
 insertion into or erasure from the block it refers to or the block that
 follows it.</p>
 </div>
-<h2 data-number="8.5" id="version.syn"><span class="header-section-number">8.5</span> [version.syn]<a href="#version.syn" class="self-link"></a></h2>
+<h2 data-number="10.5" id="version.syn"><span class="header-section-number">10.5</span> [version.syn]<a href="#version.syn" class="self-link"></a></h2>
 <p>Bump <code class="sourceCode cpp">__cpp_lib_hive</code>, and add
 <code class="sourceCode cpp">__cpp_lib_hive_for_each</code> and
 <code class="sourceCode cpp">__cpp_lib_hive_blocks</code>, as listed
 under <a href="#feature-test-macros">Feature-test macros</a>.</p>
-<h1 data-number="9" id="design-alternatives"><span class="header-section-number">9</span> Design alternatives<a href="#design-alternatives" class="self-link"></a></h1>
+<h1 data-number="11" id="design-alternatives"><span class="header-section-number">11</span> Design alternatives<a href="#design-alternatives" class="self-link"></a></h1>
 <ul>
 <li><strong>Logarithmic
-<code class="sourceCode cpp">get_iterator</code>.</strong> Keep a table
-of block address ranges sorted by address and binary-search it. O(log
-<em>B</em>), no markers, works on capability hardware. Fixes the
-quadratic loop, but is several times slower than one read at large
-sizes.</li>
+<code class="sourceCode cpp">get_iterator</code>.</strong> Keep an index
+of block address ranges ordered by address and search it. O(log
+<em>B</em>), no markers, works on capability hardware, and leaves the
+block layout unchanged. Fixes the quadratic loop. The index changes only
+when a block is allocated or freed, not on every insertion or erasure. A
+sorted array would make that change O(<em>B</em>), so the index must be
+a balanced tree (or similar), costing O(log <em>B</em>) per block
+allocated or freed: at most once per <em>C</em> insertions, so O(log
+<em>B</em> / <em>C</em>) amortised per insertion. Container complexity
+requirements count operations on the contained objects
+([container.requirements.general]), and index updates perform none, so
+the existing constant-time bounds for insertion and erasure are not
+violated; the paper would add a note saying so. Each lookup costs a
+search rather than one read; we have not measured it, but expect it to
+be slower at large sizes. This is the main alternative to the proposal,
+and the polls offer it.</li>
+<li><strong>Constant time with an address index.</strong> A radix tree
+keyed by block address (as memory allocators use to find the metadata
+for a pointer) has a fixed depth for a given address width, so lookups
+and updates are constant time, again with no markers and no change to
+the block layout. It costs memory for the tree’s nodes and is harder to
+implement; it shows that the constant bound does not depend on the
+marker technique.</li>
 <li><strong>Leave it to quality of implementation.</strong>
 Implementations may already be faster than linear, but portable code
 cannot rely on it, so clients still keep iterator tables.</li>
+<li><strong>Keep a side table, or use a slot map.</strong> Programs can
+map handles to iterators themselves, or use a container built around
+handles. Both work, but both give up what a hive offers: plain pointers
+as handles, no second structure to keep in step, and no extra memory per
+element. A hive user who needs
+<code class="sourceCode cpp">get_iterator</code> at scale would be
+choosing a hive for its stable addresses and then paying again to use
+them.</li>
 <li><strong>Free function or
 <code class="sourceCode cpp">std<span class="op">::</span>ranges<span class="op">::</span>for_each</code>
 overload.</strong> Generic code could call a free function uniformly
@@ -2758,7 +2886,7 @@ items 2 and 3 with one function, but gives up composition with ranges,
 standard algorithms and task libraries that a range of blocks
 provides.</li>
 </ul>
-<h1 data-number="10" id="open-questions"><span class="header-section-number">10</span> Open questions<a href="#open-questions" class="self-link"></a></h1>
+<h1 data-number="12" id="open-questions"><span class="header-section-number">12</span> Open questions<a href="#open-questions" class="self-link"></a></h1>
 <ul>
 <li>Confirm the exact C++26 complexity wording and the current
 <code class="sourceCode cpp">__cpp_lib_hive</code> value against the
