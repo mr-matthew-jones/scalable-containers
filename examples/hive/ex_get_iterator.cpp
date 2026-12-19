@@ -8,7 +8,7 @@ using namespace mmj::containers;
 struct Particle { double x, v; };
 
 int main() {
-    hive<Particle, hive_layout::bitmap> particles;
+    hive<Particle> particles;
     std::vector<Particle*> handles;        // 8-byte handles instead of 24-byte iterators
     for (int i = 0; i < 1'000'000; ++i)
         handles.push_back(&*particles.insert({double(i), 1.0}));

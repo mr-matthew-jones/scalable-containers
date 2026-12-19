@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // hive_bitmap.hpp — detail::hive_bitmap, the implementation behind
-// hive<T, hive_layout::bitmap>: C++26 std::hive with a bitmap per block and
+// hive<T> (the default layout): C++26 std::hive with a bitmap per block and
 // O(1) get_iterator() (namespace mmj::containers::detail).
 //
 // Use it through hive.hpp, which also explains how it compares with

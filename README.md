@@ -25,7 +25,7 @@ It is tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Stu
 
 Class names are short: `mmj::containers::index_set`,
 `mmj::containers::index_map<std::uint32_t, double, index_map_layout::dense>` and
-`mmj::containers::hive<T, hive_layout::bitmap>`. "Scalable Containers" is the project name only.
+`mmj::containers::hive<T>` (bitmap layout by default, or `hive<T, Allocator, hive_layout::skipfield>`). "Scalable Containers" is the project name only.
 The documentation is online at
 [mr-matthew-jones.github.io/scalable-containers](https://mr-matthew-jones.github.io/scalable-containers/):
 the [overview](https://mr-matthew-jones.github.io/scalable-containers/), the
@@ -133,7 +133,7 @@ them and update every number in the docs, run `python3 tools/bench/run_benchmark
 [benchmarks/README.md](benchmarks/README.md).
 
 CTAD does not work through the alias templates in every compiler, so write the element type:
-`hive<int, hive_layout::bitmap> h{1, 2, 3}`.
+`hive<int> h{1, 2, 3}`.
 
 plf::hive (third-party, zlib licence) is used only to compare against in the hive benchmark and a
 test run. It is not committed: configure with `-DMMJ_PLF_COMPARISON=ON`, or run `make bench-plf` in

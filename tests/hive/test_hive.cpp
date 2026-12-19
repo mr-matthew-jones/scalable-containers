@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// Build with -DHIVE_SKIPFIELD or -DHIVE_BITMAP for hive<T, hive_layout::skipfield> or ::bitmap, or -DHIVE_PLF for plf_hive.h (on the
+// Build with -DHIVE_SKIPFIELD or -DHIVE_BITMAP for hive<T, A, hive_layout::skipfield> or hive<T>, or -DHIVE_PLF for plf_hive.h (on the
 // include path); the default is hive_simple.hpp. With -DMMJ_HIVE_EXTENSIONS=0 it checks the standard
 // interface alone: the tests of extensions (blocks(), for_each, marker spacing) are left out.
 #if defined(HIVE_PLF)

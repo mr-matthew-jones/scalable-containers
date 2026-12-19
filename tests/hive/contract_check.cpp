@@ -55,8 +55,8 @@ void erase_in_erase_if() {
 
 }  // namespace
 
-using bitmap_hive = hive<int, hive_layout::bitmap>;
-using skipfield_hive = hive<int, hive_layout::skipfield>;
+using bitmap_hive = hive<int>;
+using skipfield_hive = hive<int, std::allocator<int>, hive_layout::skipfield>;
 CONTRACT_DEATH_TESTS(Bitmap, bitmap_hive)
 CONTRACT_DEATH_TESTS(Skipfield, skipfield_hive)
 CONTRACT_DEATH_TESTS(Simple, hive_simple<int>)

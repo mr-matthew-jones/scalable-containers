@@ -109,16 +109,18 @@ void run_standard_ops() {
 }
 
 template <class T, class A>
-using bitmap_hive = mc::hive<T, mc::hive_layout::bitmap, A>;
+using bitmap_hive = mc::hive<T, A>;
 template <class T, class A>
-using skipfield_hive = mc::hive<T, mc::hive_layout::skipfield, A>;
+using skipfield_hive = mc::hive<T, A, mc::hive_layout::skipfield>;
 
 TEST(NoExtensions, InterfaceIsStandard) {
     check_no_extensions<bitmap_hive>();
     check_no_extensions<skipfield_hive>();
     check_no_extensions<mc::hive_simple>();
 }
-TEST(NoExtensions, Bitmap) { run_standard_ops<mc::hive<int, mc::hive_layout::bitmap>>(); }
-TEST(NoExtensions, Skipfield) { run_standard_ops<mc::hive<int, mc::hive_layout::skipfield>>(); }
+TEST(NoExtensions, Bitmap) { run_standard_ops<mc::hive<int>>(); }
+TEST(NoExtensions, Skipfield) {
+    run_standard_ops<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>();
+}
 TEST(NoExtensions, Reference) { run_standard_ops<mc::hive_simple<int>>(); }
 TEST(NoExtensions, Pmr) { run_standard_ops<mc::pmr::hive<int, mc::hive_layout::bitmap>>(); }

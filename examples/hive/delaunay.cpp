@@ -53,7 +53,7 @@ bool in_circle(Point a, Point b, Point c, Point p) {
 
 class Delaunay {
 public:
-    using Triangles = hive<Triangle, hive_layout::bitmap>;
+    using Triangles = hive<Triangle>;
 
     // Triangulates the points. Room for three more points is used for the super triangle.
     explicit Delaunay(std::vector<Point> points) : pts_(std::move(points)) {

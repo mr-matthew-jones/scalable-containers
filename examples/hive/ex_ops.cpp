@@ -5,7 +5,7 @@
 using namespace mmj::containers;
 
 int main() {
-    hive<int, hive_layout::skipfield> a{5, 3, 3, 1}, b{4, 2, 2};
+    hive<int, std::allocator<int>, hive_layout::skipfield> a{5, 3, 3, 1}, b{4, 2, 2};
     a.splice(b);                          // moves b's blocks into a, no element is copied
     a.sort();                             // ascending iteration order
     std::size_t removed = a.unique();     // drops consecutive duplicates

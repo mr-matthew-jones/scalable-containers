@@ -94,7 +94,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <div><h3><a href="hive/hive_reference.html#skipfield-hive">hive&lt;T, skipfield&gt;</a></h3><p>The hive for traversal-heavy work. The fastest dense iteration, 16-byte iterators and constant-time <code>get_iterator()</code>.</p></div>
 <div><h3><a href="hive/hive_reference.html#reference-hive">hive_simple&lt;T&gt;</a></h3><p>A simple <code>std::hive</code> written to be read, and the baseline <code>hive</code> is tested and measured against.</p></div>
 </div>
-<p>The layout of <code>index_map</code> and the layout of <code>hive</code> are template arguments with no default (<code>index_map_layout::dense</code> or <code>::packed</code>, <code>hive_layout::bitmap</code> or <code>::skipfield</code>), so the choice is always written down. Each reference page has a comparison to help choose, and the hive page has a short <a href="hive/hive_reference.html#overview">which hive do I want</a> guide.</p>
+<p>The layout of <code>index_map</code> is a template argument with no default (<code>index_map_layout::dense</code> or <code>::packed</code>), so the choice is always written down. The layout of <code>hive</code> defaults to <code>hive_layout::bitmap</code>, the all-round choice; <code>hive_layout::skipfield</code> is chosen on purpose for traversal-heavy code. Each reference page has a comparison to help choose, and the hive page has a short <a href="hive/hive_reference.html#overview">which hive do I want</a> guide.</p>
 
 <h2>Reference pages</h2>
 <table class="stack"><thead><tr><th>Page</th><th>Covers</th></tr></thead><tbody>

@@ -5,7 +5,7 @@
 using namespace mmj::containers;
 
 int main() {
-    hive<int, hive_layout::bitmap> h(hive_limits(64, 1024));   // blocks of 64 to 1,024 slots
+    hive<int> h(hive_limits(64, 1024));   // blocks of 64 to 1,024 slots
     h.reserve(5000);                               // allocate ahead, no elements yet
     std::printf("size %zu, capacity >= 5000: %d\n", h.size(), h.capacity() >= 5000);
 

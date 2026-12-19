@@ -8,9 +8,9 @@ mix C++20 and C++23 translation units in one program. oneTBB only for `hive_para
 
 | Header | What it is |
 |---|---|
-| `include/hive/hive.hpp` | The main header: `hive<T, hive_layout, Allocator>` and `pmr::hive<T, Layout>`. There is no default layout, so the choice is always written down. |
-| `hive_bitmap.hpp` and `hive_bitmap/` (same folder) | `hive<T, hive_layout::bitmap>`: live and free bitmaps per block. Fastest refill, smallest memory. The default choice. |
-| `hive_skipfield.hpp` and `hive_skipfield/` | `hive<T, hive_layout::skipfield>`: jump-counting skipfield. Fastest dense iteration. |
+| `include/hive/hive.hpp` | The main header: `hive<T, Allocator, Layout>` and `pmr::hive<T, Layout>`. The layout comes last and defaults to bitmap, so `hive<T>` and `hive<T, Allocator>` are drop-in replacements for `std::hive`. |
+| `hive_bitmap.hpp` and `hive_bitmap/` (same folder) | `hive<T>`: live and free bitmaps per block. Fastest refill, smallest memory. The default choice. |
+| `hive_skipfield.hpp` and `hive_skipfield/` | `hive<T, Allocator, hive_layout::skipfield>`: jump-counting skipfield. Fastest dense iteration. |
 | `hive_simple.hpp` | `hive_simple<T>`: a simple, readable reference, and the baseline for tests and benchmarks. |
 | `hive_common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
 | `hive_link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |

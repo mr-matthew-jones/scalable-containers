@@ -23,8 +23,9 @@ TEST(AllHeaders, EachTypeOnce) {
     packed[5] = 2;
 
     mc::hive_simple<int> reference{1, 2, 3};
-    mc::hive<int, mc::hive_layout::bitmap> bitmap{1, 2, 3};
-    mc::hive<int, mc::hive_layout::skipfield> skipfield(mc::hive_limits(8, 64));
+    mc::hive<int> bitmap{1, 2, 3};
+    mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield> skipfield(
+        mc::hive_limits(8, 64));
     skipfield.insert(1);
     mc::pmr::hive<int, mc::hive_layout::bitmap> pmrHive;
 

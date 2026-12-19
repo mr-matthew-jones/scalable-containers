@@ -33,7 +33,7 @@ struct Entity {
 };
 
 int main() {
-    hive<Entity, hive_layout::bitmap> world;
+    hive<Entity> world;
     std::mt19937 rng(42);
 
     Entity* ship = &*world.insert({Kind::ship, 50, 0, 0, 0});   // a handle that lasts all game

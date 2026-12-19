@@ -37,6 +37,8 @@ void run() {
     }
 }
 
-TEST(HiveParallelForEach, Bitmap) { run<hive<int, hive_layout::bitmap>>(); }
-TEST(HiveParallelForEach, Skipfield) { run<hive<int, hive_layout::skipfield>>(); }
+TEST(HiveParallelForEach, Bitmap) { run<hive<int>>(); }
+TEST(HiveParallelForEach, Skipfield) {
+    run<hive<int, std::allocator<int>, hive_layout::skipfield>>();
+}
 TEST(HiveParallelForEach, Simple) { run<hive_simple<int>>(); }

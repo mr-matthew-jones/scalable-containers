@@ -96,7 +96,7 @@ void register_vector(int pct) {
     mmj_bench::reg(id(pct, "vector", "plain"), [pct](state& s) {
         using V = std::vector<E>;
         V& v = const_cast<V&>(mmj_bench::shared<V>("vector" + std::to_string(pct), [pct] {
-            auto h = populate<mc::hive<E, mc::hive_layout::bitmap>>(pct);
+            auto h = populate<mc::hive<E>>(pct);
             return V(h.begin(), h.end());
         }));
         for (auto _ : s) {
@@ -110,8 +110,8 @@ void register_vector(int pct) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    using skipfield = mc::hive<E, mc::hive_layout::skipfield>;
-    using bitmap = mc::hive<E, mc::hive_layout::bitmap>;
+    using skipfield = mc::hive<E, std::allocator<E>, mc::hive_layout::skipfield>;
+    using bitmap = mc::hive<E>;
     for (int pct : {5, 10, 25, 50, 75, 90, 100}) {
 #if MMJ_HIVE_CACHE_PREFETCH
         register_plain<skipfield>("skipfield", pct);
