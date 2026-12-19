@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # Builds the proposal papers in this folder with mpark/wg21 (https://github.com/mpark/wg21):
 #
-#   make                       # generated/hive-extensions.html
+#   make                       # hive-extensions.html, beside its source
 #   make hive-extensions.pdf   # PDF (needs a LaTeX installation)
 #
 # The framework is cloned into wg21/ on first use, pinned to the commit below, and downloads
@@ -14,4 +14,6 @@ ifeq ($(wildcard wg21/flat.mk),)
 $(shell git clone -q $(WG21_REPO) wg21 && git -C wg21 checkout -q $(WG21_COMMIT))
 endif
 
+# The HTML is written beside its source and committed, so the docs site can link to it.
+OUTDIR := .
 include wg21/flat.mk

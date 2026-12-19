@@ -22,4 +22,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: proposal-html
-          path: docs/proposal/generated/*.html
+          path: docs/proposal/*.html
