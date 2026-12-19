@@ -241,17 +241,20 @@ set(TS ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 set(EX ${CMAKE_CURRENT_SOURCE_DIR}/examples)
 set(STUB ${TS}/index_set/support/stub)
 
-# index_set
-# (moved_from_test, limits_test and the parallel tests cover index_map too, so they link it.)
-foreach(t index_set_test blocks_test expr_test moved_from_test limits_test)
-    mmj_gtest(index_set.${t} ${TS}/index_set/${t}.cpp LIBS mmj::index_map LABELS index_set)
+# index_set: one GoogleTest program per category (see tests/index_set/README.md)
+foreach(t construction_test capacity_test lookup_test modifiers_test iteration_test blocks_test
+          set_algebra_test concurrency_test integration_test)
+    mmj_gtest(index_set.${t} ${TS}/index_set/${t}.cpp LIBS mmj::index_set LABELS index_set)
 endforeach()
 foreach(e ex_set ex_expr ex_conc sieve)
     mmj_test(index_set.${e} ${EX}/index_set/${e}.cpp LIBS mmj::index_set LABELS "index_set;example")
 endforeach()
 
-# index_map
-mmj_gtest(index_map.map_test ${TS}/index_map/map_test.cpp LIBS mmj::index_map LABELS "index_set;index_map")
+# index_map: one GoogleTest program per category (see tests/index_map/README.md)
+foreach(t construction_test capacity_test lookup_test modifiers_test iteration_test exception_safety_test
+          integration_test)
+    mmj_gtest(index_map.${t} ${TS}/index_map/${t}.cpp LIBS mmj::index_map LABELS "index_set;index_map")
+endforeach()
 foreach(e ex_map ex_packed)
     mmj_test(index_map.${e} ${EX}/index_map/${e}.cpp LIBS mmj::index_map LABELS "index_set;index_map;example")
 endforeach()

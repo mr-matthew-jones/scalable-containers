@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// parallel_for_each and insert<concurrent> on real oneTBB threads. Built only when oneTBB is
-// found. Checks that every member is visited exactly once, for sets and expressions at several
-// grains, that maps get disjoint writes, and that concurrent inserts leave a valid set.
+// Parallel traversal and concurrent insertion on real oneTBB threads. Built only when oneTBB is
+// found (index_set.parallel_tbb_test, CTest label tbb).
+//
+// Sections
+//   1. Maps          parallel_for_each writes disjoint values, both layouts
+//   2. Expressions   every member of a - b and a & b visited exactly once, at several grains
+//   3. Concurrent insert   insert<concurrent> from tbb::parallel_for leaves a valid set
 #include "index_map/index_map_parallel.hpp"  // also the index_set version
 
 #include <gtest/gtest.h>
@@ -16,6 +20,10 @@ using namespace mmj::containers;
 // Short names for the two layouts with 32-bit keys.
 template <class V> using dense_map  = mmj::containers::index_map<std::uint32_t, V, mmj::containers::index_map_layout::dense>;
 template <class V> using packed_map = mmj::containers::index_map<std::uint32_t, V, mmj::containers::index_map_layout::packed>;
+
+// =============================================================================================
+// 1. Maps
+// =============================================================================================
 
 template <class M>
 void map_run() {
@@ -41,6 +49,10 @@ void map_run() {
 
 TEST(ParallelTbb, DenseMap) { map_run<dense_map<double>>(); }
 TEST(ParallelTbb, PackedMap) { map_run<packed_map<double>>(); }
+
+// =============================================================================================
+// 2. Expressions
+// =============================================================================================
 
 TEST(ParallelTbb, Expressions) {
     std::mt19937 rng(1);
@@ -70,6 +82,10 @@ TEST(ParallelTbb, Expressions) {
         }
     }
 }
+
+// =============================================================================================
+// 3. Concurrent insert
+// =============================================================================================
 
 TEST(ParallelTbb, ConcurrentInsert) {
     const std::uint32_t n = 1u << 22;

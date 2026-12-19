@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// parallel_for_each on sets, expressions and both maps. Built against the sequential TBB stand-in
-// (test_support/stub) and, when oneTBB is installed, against real oneTBB on many threads.
+// Parallel traversal: parallel_for_each (index_set_parallel.hpp, index_map_parallel.hpp) on sets,
+// expressions and both map layouts. Built twice: against the sequential TBB stand-in in
+// support/stub (index_set.parallel_stub_test.stub, always), and against real oneTBB on many
+// threads when it is installed (index_set.parallel_stub_test.tbb). The heavier oneTBB-only checks
+// are in parallel_tbb_test.
+//
+// f may run on many threads at once ([res.on.data.races]: different elements may be modified
+// concurrently), so every accumulation below is atomic.
+//
+// Sections
+//   1. Sets and expressions
+//   2. Maps (both layouts): writes through the values, then a const pass that sums them
 #include "index_map/index_map_parallel.hpp"  // also the index_set version
 
 #include <gtest/gtest.h>
@@ -29,6 +39,10 @@ double run() {
     return s.load();
 }
 
+// =============================================================================================
+// 1. Sets and expressions
+// =============================================================================================
+
 TEST(ParallelForEach, SetsAndExpressions) {
     index_set a(10);
     a.insert(3);
@@ -37,6 +51,10 @@ TEST(ParallelForEach, SetsAndExpressions) {
     parallel_for_each(a & a, [&](std::uint32_t) { ++n; });
     EXPECT_EQ(n.load(), 2);
 }
+
+// =============================================================================================
+// 2. Maps
+// =============================================================================================
 
 // Every value is a whole number below 2^53, so the sum is exact in any order.
 TEST(ParallelForEach, DenseMap) { EXPECT_EQ(run<dense_map<double>>(), 499955000.0); }
