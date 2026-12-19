@@ -53,7 +53,7 @@ template <mc::hive_layout L, const char* Name>
 struct mmj_hive {
     static constexpr std::string_view name = Name;
     using handle = elem*;
-    mc::hive<elem, L, wl::counting_allocator<elem>> h;
+    mc::hive<elem, wl::counting_allocator<elem>, L> h;
     handle insert(const elem& e) { return &*h.insert(e); }
     elem& get(handle p) { return *p; }
     template <class Fix> void erase(handle p, Fix&&) { h.erase(h.get_iterator(p)); }
@@ -67,7 +67,7 @@ struct mmj_hive {
 template <mc::hive_layout L, const char* Name>
 struct mmj_hive_iter {
     static constexpr std::string_view name = Name;
-    using C = mc::hive<elem, L, wl::counting_allocator<elem>>;
+    using C = mc::hive<elem, wl::counting_allocator<elem>, L>;
     using handle = typename C::iterator;
     C h;
     handle insert(const elem& e) { return h.insert(e); }

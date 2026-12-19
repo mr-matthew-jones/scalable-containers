@@ -7,10 +7,10 @@
 using namespace mmj::containers;
 
 int main() {
-    hive<long, hive_layout::bitmap> a;               // bitmaps: steady speed, any size
-    hive<long, hive_layout::skipfield> b;            // skipfield: fastest dense iteration
-    hive<int, hive_layout::bitmap> c{1, 2, 3};       // initializer lists work as usual
-    pmr::hive<long, hive_layout::bitmap> d(std::pmr::new_delete_resource());
+    hive<long> a;                                    // the default: bitmap layout
+    hive<long, std::allocator<long>, hive_layout::skipfield> b;  // skipfield: fastest plain loops
+    hive<int> c{1, 2, 3};                            // initializer lists work as usual
+    pmr::hive<long> d(std::pmr::new_delete_resource());
 
     std::printf("bitmap:    largest block %zu slots, marker every %zu bytes\n",
                 a.block_capacity_hard_limits().max, a.marker_spacing());

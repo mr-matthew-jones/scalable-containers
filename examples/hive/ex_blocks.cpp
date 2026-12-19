@@ -6,7 +6,7 @@
 using namespace mmj::containers;
 
 int main() {
-    hive<int, hive_layout::bitmap> h(hive_limits(4, 4));  // small blocks, to show several
+    hive<int> h(hive_limits(4, 4));  // small blocks, to show several
     for (int i = 0; i < 10; ++i) h.insert(i);
     erase_if(h, [](int x) { return x % 3 == 0; });
 

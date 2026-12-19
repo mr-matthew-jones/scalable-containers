@@ -20,8 +20,8 @@
 
 namespace mc = mmj::containers;
 
-static_assert(std::is_same_v<mc::maybe_hive_checked<mc::hive<int, mc::hive_layout::skipfield>>,
-                             mc::hive_checked<mc::hive<int, mc::hive_layout::skipfield>>>);
+static_assert(std::is_same_v<mc::maybe_hive_checked<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>,
+                             mc::hive_checked<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>>);
 
 namespace {
 
@@ -48,8 +48,8 @@ class DebugHiveDeathTest : public ::testing::Test {
 protected:
     void SetUp() override { GTEST_FLAG_SET(death_test_style, "threadsafe"); }
 };
-using Hives = ::testing::Types<mc::hive_checked<mc::hive<int, mc::hive_layout::bitmap>>,
-                               mc::hive_checked<mc::hive<int, mc::hive_layout::skipfield>>,
+using Hives = ::testing::Types<mc::hive_checked<mc::hive<int>>,
+                               mc::hive_checked<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>,
                                mc::hive_checked<mc::hive_simple<int>>>;
 TYPED_TEST_SUITE(DebugHiveDeathTest, Hives);
 
@@ -434,7 +434,7 @@ struct unequal_alloc {
 
 TEST(DebugHiveAllocatorDeathTest, SpliceWithUnequalAllocators) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
-    using D = mc::hive_checked<mc::hive<int, mc::hive_layout::bitmap, unequal_alloc<int>>>;
+    using D = mc::hive_checked<mc::hive<int, unequal_alloc<int>>>;
     EXPECT_DEATH({
         quiet_abort();
         D a{unequal_alloc<int>(1)};
@@ -446,7 +446,7 @@ TEST(DebugHiveAllocatorDeathTest, SpliceWithUnequalAllocators) {
 
 TEST(DebugHiveAllocatorDeathTest, SwapWithUnequalAllocators) {
     GTEST_FLAG_SET(death_test_style, "threadsafe");
-    using D = mc::hive_checked<mc::hive<int, mc::hive_layout::skipfield, unequal_alloc<int>>>;
+    using D = mc::hive_checked<mc::hive<int, unequal_alloc<int>, mc::hive_layout::skipfield>>;
     EXPECT_DEATH({
         quiet_abort();
         D a{unequal_alloc<int>(1)};
@@ -456,7 +456,7 @@ TEST(DebugHiveAllocatorDeathTest, SwapWithUnequalAllocators) {
 }
 
 TEST(DebugHiveAllocator, MoveWithUnequalAllocatorsRenewsIterators) {
-    using D = mc::hive_checked<mc::hive<int, mc::hive_layout::bitmap, unequal_alloc<int>>>;
+    using D = mc::hive_checked<mc::hive<int, unequal_alloc<int>>>;
     D a{unequal_alloc<int>(1)};
     for (int i = 0; i < 10; ++i) a.insert(i);
     D b(std::move(a), unequal_alloc<int>(2));  // elements moved one by one: new iterators

@@ -12,8 +12,8 @@
 // Every container allocates through wl::counting_allocator, so the workloads report the bytes
 // each one asks for. The pools:
 //
-//   hive_bitmap      mmj::containers::hive<T, hive_layout::bitmap>
-//   hive_skipfield   mmj::containers::hive<T, hive_layout::skipfield>
+//   hive_bitmap      mmj::containers::hive<T>
+//   hive_skipfield   mmj::containers::hive<T, std::allocator<T>, hive_layout::skipfield>
 //   hive_simple      mmj::containers::hive_simple<T>, the reference (get_iterator is linear)
 //   plf_hive         plf::hive<T>, third-party, when WL_HAVE_PLF is defined (get_iterator is linear)
 //   deque_freelist   std::deque of slots with an alive flag and an intrusive free list: the
@@ -86,9 +86,10 @@ inline constexpr char kSimple[] = "hive_simple";
 inline constexpr char kPlf[] = "plf_hive";
 
 template <class T>
-using bitmap_pool = hive_pool<mc::hive<T, mc::hive_layout::bitmap, counting_allocator<T>>, true, kBitmap>;
+using bitmap_pool = hive_pool<mc::hive<T, counting_allocator<T>>, true, kBitmap>;
 template <class T>
-using skipfield_pool = hive_pool<mc::hive<T, mc::hive_layout::skipfield, counting_allocator<T>>, true, kSkipfield>;
+using skipfield_pool =
+    hive_pool<mc::hive<T, counting_allocator<T>, mc::hive_layout::skipfield>, true, kSkipfield>;
 template <class T>
 using simple_pool = hive_pool<mc::hive_simple<T, counting_allocator<T>>, true, kSimple>;
 #ifdef WL_HAVE_PLF

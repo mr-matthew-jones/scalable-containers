@@ -43,6 +43,19 @@ template <template <class, class> class H> void run() {
 using PA = std::pmr::polymorphic_allocator<int>;
 static_assert(std::is_same_v<mmj::containers::pmr::hive<int, mmj::containers::hive_layout::bitmap>, mmj::containers::detail::hive_bitmap<int, PA>>);
 static_assert(std::is_same_v<mmj::containers::pmr::hive<int, mmj::containers::hive_layout::skipfield>, mmj::containers::detail::hive_skipfield<int, PA>>);
+// The defaults and the parameter order: hive<T> and hive<T, Allocator> mean what std::hive<T>
+// and std::hive<T, Allocator> do (bitmap layout), and the layout is the optional third argument.
+namespace hive_order {
+namespace mc = mmj::containers;
+using SA = std::allocator<int>;
+static_assert(std::is_same_v<mc::hive<int>, mc::detail::hive_bitmap<int, SA>>);
+static_assert(std::is_same_v<mc::hive<int, PA>, mc::detail::hive_bitmap<int, PA>>);
+static_assert(std::is_same_v<mc::hive<int, PA, mc::hive_layout::bitmap>, mc::detail::hive_bitmap<int, PA>>);
+static_assert(std::is_same_v<mc::hive<int, PA, mc::hive_layout::skipfield>, mc::detail::hive_skipfield<int, PA>>);
+static_assert(std::is_same_v<mc::pmr::hive<int>, mc::hive<int, PA>>);
+template <class T, class A> using std_style_hive = mc::hive<T, A>;  // as std::hive<T, A>
+}  // namespace hive_order
+TEST(PmrAllocator, HiveAliasWithAllocator) { run<hive_order::std_style_hive>(); }
 TEST(PmrAllocator, HiveSimple) { run<mmj::containers::hive_simple>(); }
 TEST(PmrAllocator, HiveBitmap) { run<mmj::containers::detail::hive_bitmap>(); }
 TEST(PmrAllocator, HiveSkipfield) { run<mmj::containers::detail::hive_skipfield>(); }

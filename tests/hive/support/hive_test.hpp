@@ -16,8 +16,8 @@
 //   integration_test.cpp      whole workloads and randomised runs against a reference model
 //
 // Pick the implementation with a definition (the default is hive_simple, the reference):
-//   -DHIVE_BITMAP     detail::hive_bitmap       (hive<T, hive_layout::bitmap>)
-//   -DHIVE_SKIPFIELD  detail::hive_skipfield    (hive<T, hive_layout::skipfield>)
+//   -DHIVE_BITMAP     detail::hive_bitmap       (hive<T>)
+//   -DHIVE_SKIPFIELD  detail::hive_skipfield    (hive<T, std::allocator<T>, hive_layout::skipfield>)
 //   -DHIVE_PLF        plf::hive, plf_hive.h on the include path (a survey: plf fails a few checks)
 // With -DMMJ_HIVE_EXTENSIONS=0 the suite checks the standard interface alone: the tests of
 // extensions are left out.

@@ -99,7 +99,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <div><h3><a href="#i-index-map">index_map&lt;K, V, dense&gt;</a></h3><p>An ordered map from index to value, like <code>std::map&lt;K, V&gt;</code>, with one value slot per possible key. Best for dense data and small values. References to values never move.</p></div>
 <div><h3><a href="#i-packed-index-map">index_map&lt;K, V, packed&gt;</a></h3><p>The same interface, with values packed into a vector of exactly <code>size()</code> entries. Best for sparse data and large values. The fastest traversal is one contiguous pass.</p></div>
 </div>
-<p>The layout of <code>hive</code> and the layout of <code>index_map</code> are template arguments with no default (<code>hive_layout::bitmap</code> or <code>::skipfield</code>, <code>index_map_layout::dense</code> or <code>::packed</code>), so the choice is always written down. Each reference page has a comparison to help choose, and the hive page has a short <a href="#h-overview">which hive do I want</a> guide.</p>
+<p>The layout of <code>hive</code> defaults to <code>hive_layout::bitmap</code>, the all-round choice, and comes after the allocator, so <code>hive&lt;T&gt;</code> and <code>hive&lt;T, Allocator&gt;</code> are drop-in replacements for <code>std::hive</code>; <code>hive_layout::skipfield</code> is chosen on purpose for traversal-heavy code. The layout of <code>index_map</code> is a template argument with no default (<code>index_map_layout::dense</code> or <code>::packed</code>), so the choice is always written down. Each reference page has a comparison to help choose, and the hive page has a short <a href="#h-overview">which hive do I want</a> guide.</p>
 
 <h2>Reference pages</h2>
 <table class="stack"><thead><tr><th>Page</th><th>Covers</th></tr></thead><tbody>
@@ -174,16 +174,16 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <p>All three implement the full <code>std::hive</code> interface, documented once on the <a href="#h-hive"><strong>hive interface</strong></a> page, and pass the same tests. The two layouts of <a href="#h-scalable-hive"><code>hive</code></a> strengthen the C++26 requirements: C++26 specifies <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>, which turns a pointer to an element back into an iterator, as linear in the number of active blocks, and here it is constant time at any size. So a program can keep plain 8-byte element pointers as handles and still erase through them in constant time.</p>
 
 <div class="cmp">
-<div><h3><a href="#h-bitmap-hive">hive&lt;T, hive_layout::bitmap&gt;</a></h3><p>The best all-rounder. Least memory for large hives, fastest refilling of erased slots, constant-time <code>get_iterator()</code>. Blocks of up to 4,096 slots.</p></div>
-<div><h3><a href="#h-skipfield-hive">hive&lt;T, hive_layout::skipfield&gt;</a></h3><p>The fastest dense iteration, about twice the bitmap hive, with 16-byte iterators and constant-time <code>get_iterator()</code>. Slower to refill erased slots and larger in memory.</p></div>
+<div><h3><a href="#h-bitmap-hive">hive&lt;T&gt; (bitmap, the default)</a></h3><p>The best all-rounder. Least memory for large hives, fastest refilling of erased slots, constant-time <code>get_iterator()</code>. Blocks of up to 4,096 slots.</p></div>
+<div><h3><a href="#h-skipfield-hive">hive&lt;T, Allocator, hive_layout::skipfield&gt;</a></h3><p>The fastest dense iteration, about twice the bitmap hive, with 16-byte iterators and constant-time <code>get_iterator()</code>. Slower to refill erased slots and larger in memory.</p></div>
 <div><h3><a href="#h-reference-hive">hive_simple&lt;T&gt;</a></h3><p>The simple reference implementation, written to be read. Least memory for small hives. <code>get_iterator()</code> searches the blocks, as the standard allows.</p></div>
 </div>
-<p>In <a href="#h-scalable-hive"><code>hive&lt;T, Layout&gt;</code></a> the second argument picks how each block indexes its slots. It has no default, so the choice is always written down. See the <a href="#h-comparison">comparison</a> for how the three differ.</p>
+<p>In <a href="#h-scalable-hive"><code>hive&lt;T, Allocator, Layout&gt;</code></a> the third argument picks how each block indexes its slots. It defaults to <code>hive_layout::bitmap</code>, so <code>hive&lt;T&gt;</code> and <code>hive&lt;T, Allocator&gt;</code> are drop-in replacements for <code>std::hive&lt;T&gt;</code> and <code>std::hive&lt;T, Allocator&gt;</code>, and skipfield is chosen on purpose. See the <a href="#h-comparison">comparison</a> for how the three differ.</p>
 
 <h2 id="h-choose">Which hive do I want?</h2>
 <ul>
-<li><strong>Start with</strong> <code>hive&lt;T, hive_layout::bitmap&gt;</code>. It is the best all-rounder: the least memory for large hives (about <!--m:hive.memory.1M_elements.8B.bitmap-->6%<!--/m--> overhead at 1M 8-byte elements), the fastest refilling of erased slots (about <!--m:hive.ops.insert_into_erased_slots.8B.bitmap-->3.4 ns<!--/m-->), and constant-time <code>get_iterator()</code>.</li>
-<li><strong>Choose</strong> <code>hive&lt;T, hive_layout::skipfield&gt;</code> <strong>when traversal dominates</strong> and the hive is large and mostly full: dense iteration takes about <!--m:hive.ops.iterate_dense.8B.skipfield-->0.89 ns<!--/m--> per element against <!--m:hive.ops.iterate_dense.8B.bitmap-->1.5 ns<!--/m-->, and iterators are 16 bytes instead of 24. This holds for every kind of loop: range-for, standard algorithms, and code that keeps and steps iterators. The bitmap layout closes the gap only inside <a href="#h-hive-for-each"><code>for_each()</code></a>, <a href="#h-hive-parallel"><code>parallel_for_each()</code></a> and <a href="#h-hive-erase"><code>erase_if()</code></a>, which walk its bitmap words directly (about <!--m:hive.blocks.bitmap.100pct_occupancy.for_each-->0.76 ns<!--/m--> per element at 10M elements); there it is the faster layout once the hive has holes (see <a href="#h-cmp-occupancy">Iteration against occupancy</a>). So if your hot loops can be written as <code>for_each()</code>, the bitmap layout may serve; if they need iterators, choose skipfield. It pays with slower refilling of erased slots (about <!--m:hive.ops.insert_into_erased_slots.8B.skipfield-->9.6 ns<!--/m-->) and more memory (about <!--m:hive.memory.1M_elements.8B.skipfield-->28%<!--/m--> overhead; hives under about 1,000 elements can take twice the memory).</li>
+<li><strong>Start with</strong> <code>hive&lt;T&gt;</code>, which is <code>hive&lt;T, std::allocator&lt;T&gt;, hive_layout::bitmap&gt;</code>. It is the best all-rounder, and so the default: the least memory for large hives (about <!--m:hive.memory.1M_elements.8B.bitmap-->6%<!--/m--> overhead at 1M 8-byte elements), the fastest refilling of erased slots (about <!--m:hive.ops.insert_into_erased_slots.8B.bitmap-->3.4 ns<!--/m-->), and constant-time <code>get_iterator()</code>.</li>
+<li><strong>Choose</strong> <code>hive&lt;T, std::allocator&lt;T&gt;, hive_layout::skipfield&gt;</code> <strong>when traversal dominates</strong> and the hive is large and mostly full: dense iteration takes about <!--m:hive.ops.iterate_dense.8B.skipfield-->0.89 ns<!--/m--> per element against <!--m:hive.ops.iterate_dense.8B.bitmap-->1.5 ns<!--/m-->, and iterators are 16 bytes instead of 24. This holds for every kind of loop: range-for, standard algorithms, and code that keeps and steps iterators. The bitmap layout closes the gap only inside <a href="#h-hive-for-each"><code>for_each()</code></a>, <a href="#h-hive-parallel"><code>parallel_for_each()</code></a> and <a href="#h-hive-erase"><code>erase_if()</code></a>, which walk its bitmap words directly (about <!--m:hive.blocks.bitmap.100pct_occupancy.for_each-->0.76 ns<!--/m--> per element at 10M elements); there it is the faster layout once the hive has holes (see <a href="#h-cmp-occupancy">Iteration against occupancy</a>). So if your hot loops can be written as <code>for_each()</code>, the bitmap layout may serve; if they need iterators, choose skipfield. It pays with slower refilling of erased slots (about <!--m:hive.ops.insert_into_erased_slots.8B.skipfield-->9.6 ns<!--/m-->) and more memory (about <!--m:hive.memory.1M_elements.8B.skipfield-->28%<!--/m--> overhead; hives under about 1,000 elements can take twice the memory).</li>
 <li><strong>Choose</strong> <code>hive_simple&lt;T&gt;</code> <strong>for many small hives</strong>, where it uses the least memory, or to read how a hive works, or as a baseline in tests and benchmarks. Its <code>get_iterator()</code> searches the blocks, so avoid it when you erase through stored pointers.</li>
 <li><strong>Erasing through stored pointers?</strong> Either layout of <code>hive</code> turns a pointer back into an iterator in constant time at any size.</li>
 <li><strong>Not sure?</strong> All three have the same interface, so switching is one template argument. Measure with your own workload.</li>
@@ -206,7 +206,7 @@ using mmj::containers::hive;
 using mmj::containers::hive_layout;
 
 int main() {
-    hive&lt;int, hive_layout::bitmap&gt; h{10, 20, 30, 40};
+    hive&lt;int&gt; h{10, 20, 30, 40};
     int* p = &amp;*h.begin();                  // a plain pointer to the first element
 
     for (int i = 0; i &lt; 1000; ++i)         // grow the hive: elements never move
@@ -267,14 +267,14 @@ int main() {
 <p>The three share the <a href="#h-hive">interface</a> and the constant-time insert, erase and iteration that <code>std::hive</code> requires. They differ in how each block records which slots hold elements, and in whether a pointer can be turned back into an iterator without searching.</p>
 
 <div class="side">
-<div><h3><a href="#h-bitmap-hive">hive&lt;T, hive_layout::bitmap&gt;</a></h3>
+<div><h3><a href="#h-bitmap-hive">hive&lt;T&gt; (bitmap, the default)</a></h3>
 <ul>
 <li>Least memory for large hives</li>
 <li>Fastest refilling of erased slots, about 3&times; the others</li>
 <li>Constant-time <code>get_iterator()</code></li>
 <li>Best all-rounder, and for churn-heavy use</li>
 </ul></div>
-<div><h3><a href="#h-skipfield-hive">hive&lt;T, hive_layout::skipfield&gt;</a></h3>
+<div><h3><a href="#h-skipfield-hive">hive&lt;T, Allocator, hive_layout::skipfield&gt;</a></h3>
 <ul>
 <li>Fastest dense iteration, about 2&times; the others</li>
 <li>Small 16-byte iterators</li>
@@ -692,7 +692,8 @@ int main() {
 <h1>Hive interface</h1>
 <p class="lead">The three hives have the same interface: the C++26 <code>std::hive</code> interface, plus these additions, biggest first: <a href="#h-hive-get-iterator"><code>get_iterator()</code></a> in constant time on both layouts of <code>hive</code>, a stronger guarantee than C++26, so plain pointers can serve as handles; the free functions <a href="#h-hive-for-each"><code>for_each()</code></a>, a fast loop over every element, and <a href="#h-hive-parallel"><code>parallel_for_each()</code></a>, which runs over the elements on many threads; <a href="#h-hive-blocks"><code>blocks()</code></a>, a loop over the hive one block at a time; a tuning value, <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>, on both layouts of <code>hive</code>; and support for <a href="#h-hive-extensions">fancy-pointer allocators</a> whose memory may move, as shared memory does. This page documents it once; <var>hive</var> stands for any of the three. Each class page lists only what is particular to it.</p>
 <div class="dcl"><div class="hd">Defined in headers <code>"hive/hive.hpp"</code> and <code>"hive/hive_simple.hpp"</code></div>
-<div class="r"><pre>template &lt;class T, hive_layout Layout, class Allocator = std::allocator&lt;T&gt;&gt;
+<div class="r"><pre>template &lt;class T, class Allocator = std::allocator&lt;T&gt;,
+          hive_layout Layout = hive_layout::bitmap&gt;
 using hive = /* see below */;</pre><span class="n">(1)</span></div>
 <div class="r"><pre>template &lt;class T, class Allocator = std::allocator&lt;T&gt;&gt;
 class hive_simple;</pre><span class="n">(2)</span></div></div>
@@ -709,7 +710,7 @@ class hive_simple;</pre><span class="n">(2)</span></div></div>
 <tr><td><a href="#h-hive-parallel"><code>parallel_for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The same, on many threads through oneTBB, in <code>"hive/hive_parallel.hpp"</code>. Same precondition.</td></tr>
 <tr><td><a href="#h-hive-blocks"><code>blocks()</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The active blocks as a sized range of <code>hive_block</code> views, with O(1) <code>size()</code>. Each view is a range of its live elements, with O(1) <code>size()</code> and <code>capacity()</code> and a fast <code>for_each()</code>. <code>block(pos)</code> gives the view of the block holding <code>*pos</code>, O(1).</td></tr>
 <tr><td><a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>, <a href="#h-scalable-hive-spacing"><code>hive_marker_spacing&lt;T&gt;</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The tuning value behind constant-time <code>get_iterator()</code>, and how to change it. <code>hive</code> only.</td></tr>
-<tr><td><a href="#h-scalable-hive-layout"><code>hive_layout</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The <code>Layout</code> template parameter of <code>hive</code>, which picks the bitmap or skipfield layout. Required, with no default.</td></tr>
+<tr><td><a href="#h-scalable-hive-layout"><code>hive_layout</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The <code>Layout</code> template parameter of <code>hive</code>, which picks the bitmap or skipfield layout. Defaults to bitmap.</td></tr>
 <tr><td><a href="#h-hive-params">Fancy-pointer allocators</a>, <code>hive_relocation_granularity&lt;Allocator&gt;</code> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>Allocators whose pointer is a class type, such as offset pointers into shared memory, work in all three hives: a hive can live in shared memory or a mapped file and be used from processes that map it at different addresses, or be saved to a file and loaded elsewhere. With such an allocator the marker spacing is capped at the relocation granularity (4096 by default), and elements over half of it are rejected at compile time. (C++26 allows fancy pointers; the extension is the guarantee that the whole hive may move.)</td></tr>
 </tbody></table>
 <p>Debug builds, without <code>NDEBUG</code>, check the preconditions of <code>for_each()</code> and <code>parallel_for_each()</code> after every call of <var>f</var>, and abort if the hive's size or block count changed. <code>erase_if()</code> gets the same check on <var>pred</var>, since a predicate that modifies the hive is already undefined in the standard. For checked iterators, wrap the hive in <a href="#h-hive-debug"><code>hive_checked</code></a>.</p>
@@ -728,7 +729,7 @@ class hive_simple;</pre><span class="n">(2)</span></div></div>
 
 <h2 id="h-hive-params">Template parameters</h2>
 <dl class="mem" style="border:0;margin:0;padding:0"><dl>
-<dt>Layout <span class="ext" title="Not in C++26 std::hive">Extension</span></dt><dd><code>hive</code> only: <a href="#h-scalable-hive-layout"><code>hive_layout::bitmap</code> or <code>hive_layout::skipfield</code></a>, with no default. <code>std::hive</code> has no layout parameter.</dd>
+<dt>Layout <span class="ext" title="Not in C++26 std::hive">Extension</span></dt><dd><code>hive</code> only: <a href="#h-scalable-hive-layout"><code>hive_layout::bitmap</code> or <code>hive_layout::skipfield</code></a>, defaulting to bitmap. <code>std::hive</code> has no layout parameter.</dd>
 <dt>T</dt><dd>The element type. Must be <em>Erasable</em>; each member function states any further requirements, as for <code>std::hive</code>.</dd>
 <dt>Allocator</dt><dd>An allocator for <code>T</code>. Stateful allocators and <code>std::pmr::polymorphic_allocator</code> work. Fancy-pointer allocators (for example <code>boost::interprocess</code> allocators with offset pointers) work as well: the hive can live in shared memory or a mapped file and be used from processes that map it at different addresses, or be saved to a file and loaded elsewhere. The memory may only move by a multiple of <code>hive_relocation_granularity&lt;Allocator&gt;</code> (4096 by default), and iterators belong to one process: keep element pointers and use <code>get_iterator()</code>. (An extension: see <a href="#h-hive-extensions">Extensions</a>.)</dd>
 </dl></dl>
@@ -775,7 +776,7 @@ class hive_simple;</pre><span class="n">(2)</span></div></div>
 <tr><td><a href="#h-hive-for-each">for_each</a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>calls a function for every element, in order; much faster than a loop for the bitmap layout<small>(function template)</small></td></tr>
 <tr><td><a href="#h-hive-parallel">parallel_for_each</a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>calls a function for every element, on many threads, through oneTBB; in <code>"hive/hive_parallel.hpp"</code><small>(function template)</small></td></tr>
 <tr><td><a href="#h-hive-advance">advance<br>next<br>prev<br>distance</a></td><td>iterator moves that skip whole blocks; found by ADL when called unqualified<small>(function)</small></td></tr>
-<tr><td>deduction guides</td><td>for iterator pairs and <code>from_range</code>, with or without <code>hive_limits</code><small>(not through the <code>hive</code> alias: write the element type, as in <code>hive&lt;int, hive_layout::bitmap&gt; h{1, 2}</code>)</small></td></tr>
+<tr><td>deduction guides</td><td>for iterator pairs and <code>from_range</code>, with or without <code>hive_limits</code><small>(not through the <code>hive</code> alias: write the element type, as in <code>hive&lt;int&gt; h{1, 2}</code>)</small></td></tr>
 </tbody></table>
 <p>All of these live beside their class, in <code>mmj::containers</code> or <code>mmj::containers::detail</code>, so call them unqualified (<code>erase_if(h, pred)</code>) and argument-dependent lookup finds them.</p>
 
@@ -856,7 +857,7 @@ void trim_capacity(size_type n) noexcept;</pre><span class="n">(4)</span></div><
 using namespace mmj::containers;
 
 int main() {
-    hive&lt;int, hive_layout::bitmap&gt; h(hive_limits(64, 1024));   // blocks of 64 to 1,024 slots
+    hive&lt;int&gt; h(hive_limits(64, 1024));   // blocks of 64 to 1,024 slots
     h.reserve(5000);                               // allocate ahead, no elements yet
     std::printf("size %zu, capacity &gt;= 5000: %d\n", h.size(), h.capacity() &gt;= 5000);
 
@@ -939,7 +940,7 @@ size_type unique(BinaryPredicate pred = BinaryPredicate());</pre><span class="n"
 using namespace mmj::containers;
 
 int main() {
-    hive&lt;int, hive_layout::skipfield&gt; a{5, 3, 3, 1}, b{4, 2, 2};
+    hive&lt;int, std::allocator&lt;int&gt;, hive_layout::skipfield&gt; a{5, 3, 3, 1}, b{4, 2, 2};
     a.splice(b);                          // moves b's blocks into a, no element is copied
     a.sort();                             // ascending iteration order
     std::size_t removed = a.unique();     // drops consecutive duplicates
@@ -969,7 +970,7 @@ using namespace mmj::containers;
 struct Particle { double x, v; };
 
 int main() {
-    hive&lt;Particle, hive_layout::bitmap&gt; particles;
+    hive&lt;Particle&gt; particles;
     std::vector&lt;Particle*&gt; handles;        // 8-byte handles instead of 24-byte iterators
     for (int i = 0; i &lt; 1'000'000; ++i)
         handles.push_back(&amp;*particles.insert({double(i), 1.0}));
@@ -1004,7 +1005,7 @@ hive_block&lt;const_iterator&gt; block(const_iterator pos) const noexcept;</pre>
 using namespace mmj::containers;
 
 int main() {
-    hive&lt;int, hive_layout::bitmap&gt; h(hive_limits(4, 4));  // small blocks, to show several
+    hive&lt;int&gt; h(hive_limits(4, 4));  // small blocks, to show several
     for (int i = 0; i &lt; 10; ++i) h.insert(i);
     erase_if(h, [](int x) { return x % 3 == 0; });
 
@@ -1065,7 +1066,7 @@ class hive_checked;</pre><span class="n">(1)</span></div>
 using maybe_hive_checked = std::conditional_t&lt;MMJ_HIVE_CHECKED, hive_checked&lt;H&gt;, H&gt;;</pre><span class="n">(2)</span></div>
 <div class="r"><pre>template &lt;class H&gt;
 concept hive_type = /* H has the std::hive interface */;</pre><span class="n">(3)</span></div></div>
-<p>1) A checked wrapper, for debugging. It holds an <var>H</var>, which must be a hive (<code>hive&lt;T, hive_layout::bitmap&gt;</code>, <code>hive&lt;T, hive_layout::skipfield&gt;</code> or <code>hive_simple&lt;T&gt;</code>; a <code>static_assert</code> says so otherwise), and has the same interface, extensions included, forwarding every call to it. Its iterators wrap <var>H</var>'s iterators, and every operation checks a rule whose breach the standard leaves undefined, printing what went wrong and calling <code>std::abort()</code>. The checks are always on, whatever <code>NDEBUG</code> says: choosing <code>hive_checked</code> is the switch, and the hives themselves carry no debug code. 2) <code>hive_checked&lt;H&gt;</code> when the macro <code>MMJ_HIVE_CHECKED</code> is 1, otherwise <var>H</var> itself, so a whole build opts in with <code>-DMMJ_HIVE_CHECKED=1</code>. Define it the same way in every translation unit. 3) What <code>hive_checked</code> requires of <var>H</var>.</p>
+<p>1) A checked wrapper, for debugging. It holds an <var>H</var>, which must be a hive (<code>hive&lt;T&gt;</code>, <code>hive&lt;T, std::allocator&lt;T&gt;, hive_layout::skipfield&gt;</code> or <code>hive_simple&lt;T&gt;</code>; a <code>static_assert</code> says so otherwise), and has the same interface, extensions included, forwarding every call to it. Its iterators wrap <var>H</var>'s iterators, and every operation checks a rule whose breach the standard leaves undefined, printing what went wrong and calling <code>std::abort()</code>. The checks are always on, whatever <code>NDEBUG</code> says: choosing <code>hive_checked</code> is the switch, and the hives themselves carry no debug code. 2) <code>hive_checked&lt;H&gt;</code> when the macro <code>MMJ_HIVE_CHECKED</code> is 1, otherwise <var>H</var> itself, so a whole build opts in with <code>-DMMJ_HIVE_CHECKED=1</code>. Define it the same way in every translation unit. 3) What <code>hive_checked</code> requires of <var>H</var>.</p>
 <table class="stack"><thead><tr><th>Checked</th><th>Message, after <code>mmj::containers::hive_checked: <var>operation</var>:</code></th></tr></thead><tbody>
 <tr><td>An iterator of another hive passed to <code>erase()</code>, <code>insert(hint, v)</code>, <code>emplace_hint()</code> or <code>block()</code>; iterators of two hives compared, or their distance taken</td><td>the iterator belongs to a different hive</td></tr>
 <tr><td><code>*end()</code>, <code>end()-&gt;</code>, <code>++end()</code>, <code>--begin()</code>, <code>erase(end())</code>, <code>advance()</code> past either end</td><td>dereferencing end(), incrementing end(), decrementing begin(), ...</td></tr>
@@ -1078,7 +1079,7 @@ concept hive_type = /* H has the std::hive interface */;</pre><span class="n">(3
 </tbody></table>
 <p>Iterators keep working where the standard says they do: across inserts, across erasing other elements, and when their elements move to another hive by <code>swap()</code>, a move, or <code>splice()</code>, after which they are iterators of that hive. <code>hive_checked</code> keeps a table from each element's address to a generation number given when the element was inserted; an iterator carries its element's generation, and <code>end()</code> one of its own, renewed whenever the standard invalidates <code>end()</code>. Each costs a hash-table lookup per iterator step, comparison and dereference, and range inserts, <code>unique()</code>, <code>reshape()</code> and <code>shrink_to_fit()</code> cost O(<var>N</var>) more. It is for tests and debugging, not production.</p>
 <p>Not checked: raw pointers and references to erased elements, data races, and <code>parallel_for_each()</code>, which <code>hive_checked</code> does not offer. <code>base()</code> gives read-only access to the wrapped hive. <code>hive_checked</code> is an ordinary object, so it cannot live in shared memory even when <var>H</var> can.</p>
-<pre>using particles = hive_checked&lt;hive&lt;particle, hive_layout::bitmap&gt;&gt;;
+<pre>using particles = hive_checked&lt;hive&lt;particle&gt;&gt;;
 particles ps = {a, b, c};
 auto it = ps.begin();
 ps.erase(it);
@@ -1089,17 +1090,18 @@ it-&gt;advance(dt);   // aborts: "operator-&gt;: invalidated iterator: its eleme
 <section class="page" id="h-scalable-hive">
 <div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
 <h1>mmj::containers::hive</h1>
-<p class="lead"><code>hive</code> is a container for objects that must stay where they are: inserting or erasing never moves other elements, so pointers, references and iterators to them stay valid, and erased slots are reused by later inserts. It implements C++26 <code>std::hive</code> and strengthens it: <code>get_iterator()</code> turns a pointer back into an iterator in constant time at any size, so plain pointers can serve as handles. Use it for large pools of objects that are created and destroyed often and referred to from elsewhere, such as particles, mesh elements or entities. The second template argument picks the layout of each block: bitmap is the best all-round choice, skipfield the fastest to traverse.</p>
+<p class="lead"><code>hive</code> is a container for objects that must stay where they are: inserting or erasing never moves other elements, so pointers, references and iterators to them stay valid, and erased slots are reused by later inserts. It implements C++26 <code>std::hive</code> and strengthens it: <code>get_iterator()</code> turns a pointer back into an iterator in constant time at any size, so plain pointers can serve as handles. Use it for large pools of objects that are created and destroyed often and referred to from elsewhere, such as particles, mesh elements or entities. <code>hive&lt;T&gt;</code> uses the bitmap layout, the best all-round choice; <code>hive&lt;T, Allocator&gt;</code> means what it does for <code>std::hive</code>, and the optional third template argument picks skipfield instead, the fastest to traverse with plain loops over full hives.</p>
 <div class="dcl"><div class="hd">Defined in header <code>"hive/hive.hpp"</code></div>
-<div class="r"><pre>template &lt;class T, hive_layout Layout, class Allocator = std::allocator&lt;T&gt;&gt;
+<div class="r"><pre>template &lt;class T, class Allocator = std::allocator&lt;T&gt;,
+          hive_layout Layout = hive_layout::bitmap&gt;
 using hive = /* detail::hive_bitmap&lt;T, Allocator&gt; or
                 detail::hive_skipfield&lt;T, Allocator&gt; */;</pre><span class="n">(1)</span></div>
 <div class="r"><pre>namespace pmr {
-template &lt;class T, hive_layout Layout&gt;
-using hive = mmj::containers::hive&lt;T, Layout, std::pmr::polymorphic_allocator&lt;T&gt;&gt;;
+template &lt;class T, hive_layout Layout = hive_layout::bitmap&gt;
+using hive = mmj::containers::hive&lt;T, std::pmr::polymorphic_allocator&lt;T&gt;, Layout&gt;;
 }</pre><span class="n">(2)</span></div></div>
-<p>1) A C++26 <code>std::hive</code> with constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. <code>Layout</code> picks how each block indexes its slots: <a href="#h-bitmap-hive"><code>hive_layout::bitmap</code></a> or <a href="#h-skipfield-hive"><code>hive_layout::skipfield</code></a>. There is no default, so the choice is always visible; see <a href="#h-overview">which hive do I want</a>. Both have the same <a href="#h-hive">interface</a>, so switching is one template argument. 2) The same with a polymorphic allocator, as <code>std::pmr::hive</code> is to <code>std::hive</code>.</p>
-<p>Class template argument deduction does not work through an alias template in every compiler, so write the element type: <code>hive&lt;int, hive_layout::bitmap&gt; h{1, 2, 3}</code>.</p>
+<p>1) A C++26 <code>std::hive</code> with constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. <code>Layout</code> picks how each block indexes its slots: <a href="#h-bitmap-hive"><code>hive_layout::bitmap</code></a> or <a href="#h-skipfield-hive"><code>hive_layout::skipfield</code></a>. It defaults to bitmap, which in the large workloads (mesh refinement, particles, mixed churn) is as fast as skipfield or faster and uses less memory; choose skipfield on purpose, as <code>hive&lt;T, std::allocator&lt;T&gt;, hive_layout::skipfield&gt;</code>, for code dominated by plain-loop traversal of full or nearly full hives. The layout comes after the allocator so that <code>hive&lt;T, Allocator&gt;</code> means what <code>std::hive&lt;T, Allocator&gt;</code> does. See <a href="#h-overview">which hive do I want</a>. Both have the same <a href="#h-hive">interface</a>, so switching is one template argument. 2) The same with a polymorphic allocator, as <code>std::pmr::hive</code> is to <code>std::hive</code>.</p>
+<p>Class template argument deduction does not work through an alias template in every compiler, so write the element type: <code>hive&lt;int&gt; h{1, 2, 3}</code>.</p>
 
 <h2 id="h-scalable-hive-layout">hive_layout <span class="ext" title="Not in C++26 std::hive">Extension</span></h2>
 <div class="dcl"><div class="hd">Defined in header <code>"hive/hive_common.hpp"</code>, included by every hive header</div>
@@ -1111,7 +1113,7 @@ using hive = mmj::containers::hive&lt;T, Layout, std::pmr::polymorphic_allocator
 
 <h2 id="h-scalable-hive-pmr">pmr alias</h2>
 <table class="mt stack"><thead><tr><th>Alias</th><th>Definition</th></tr></thead><tbody>
-<tr><td>pmr::hive&lt;T, Layout&gt;</td><td><code>hive&lt;T, Layout, std::pmr::polymorphic_allocator&lt;T&gt;&gt;</code></td></tr>
+<tr><td>pmr::hive&lt;T, Layout&gt;</td><td><code>hive&lt;T, std::pmr::polymorphic_allocator&lt;T&gt;, Layout&gt;</code></td></tr>
 </tbody></table>
 
 <h2 id="h-scalable-hive-spacing">hive_marker_spacing <span class="ext" title="Not in C++26 std::hive">Extension</span></h2>
@@ -1126,10 +1128,10 @@ struct hive_marker_spacing : std::integral_constant&lt;std::size_t, 0&gt; {};</p
 using namespace mmj::containers;
 
 int main() {
-    hive&lt;long, hive_layout::bitmap&gt; a;               // bitmaps: steady speed, any size
-    hive&lt;long, hive_layout::skipfield&gt; b;            // skipfield: fastest dense iteration
-    hive&lt;int, hive_layout::bitmap&gt; c{1, 2, 3};       // initializer lists work as usual
-    pmr::hive&lt;long, hive_layout::bitmap&gt; d(std::pmr::new_delete_resource());
+    hive&lt;long&gt; a;                                    // the default: bitmap layout
+    hive&lt;long, std::allocator&lt;long&gt;, hive_layout::skipfield&gt; b;  // skipfield: fastest plain loops
+    hive&lt;int&gt; c{1, 2, 3};                            // initializer lists work as usual
+    pmr::hive&lt;long&gt; d(std::pmr::new_delete_resource());
 
     std::printf("bitmap:    largest block %zu slots, marker every %zu bytes\n",
                 a.block_capacity_hard_limits().max, a.marker_spacing());
@@ -1185,10 +1187,10 @@ counter  0005???5000220000001003?30</pre>
 <!-- =============================== BITMAP =============================== -->
 <section class="page" id="h-bitmap-hive">
 <div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
-<h1>mmj::containers::hive&lt;T, hive_layout::bitmap&gt;</h1>
+<h1>mmj::containers::hive&lt;T&gt; (bitmap layout)</h1>
 <p class="lead">The bitmap layout, implemented by <code>detail::hive_bitmap</code> (<code>hive/hive_bitmap.hpp</code>). The best all-rounder: compact, with the fastest refilling of erased slots and constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. It has the full <a href="#h-hive">hive interface</a>, including <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>.</p>
 <div class="dcl"><div class="hd">Defined in header <code>"hive/hive.hpp"</code></div>
-<div class="r"><pre>hive&lt;T, hive_layout::bitmap, Allocator&gt;   // names detail::hive_bitmap&lt;T, Allocator&gt;</pre><span class="n"></span></div></div>
+<div class="r"><pre>hive&lt;T, Allocator&gt;   // names detail::hive_bitmap&lt;T, Allocator&gt;</pre><span class="n"></span></div></div>
 
 <h2>How it works</h2>
 <ul>
@@ -1211,10 +1213,10 @@ counter  0005???5000220000001003?30</pre>
 <!-- =============================== SKIPFIELD =============================== -->
 <section class="page" id="h-skipfield-hive">
 <div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
-<h1>mmj::containers::hive&lt;T, hive_layout::skipfield&gt;</h1>
+<h1>mmj::containers::hive&lt;T, Allocator, hive_layout::skipfield&gt;</h1>
 <p class="lead">The skipfield layout, implemented by <code>detail::hive_skipfield</code> (<code>hive/hive_skipfield.hpp</code>), for traversal-heavy work: the fastest dense iteration, 16-byte iterators and constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. It has the full <a href="#h-hive">hive interface</a>, including <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>.</p>
 <div class="dcl"><div class="hd">Defined in header <code>"hive/hive.hpp"</code></div>
-<div class="r"><pre>hive&lt;T, hive_layout::skipfield, Allocator&gt;   // names detail::hive_skipfield&lt;T, Allocator&gt;</pre><span class="n"></span></div></div>
+<div class="r"><pre>hive&lt;T, Allocator, hive_layout::skipfield&gt;   // names detail::hive_skipfield&lt;T, Allocator&gt;</pre><span class="n"></span></div></div>
 
 <h2>How it works</h2>
 <ul>

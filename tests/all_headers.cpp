@@ -24,11 +24,12 @@ TEST(AllHeaders, EachTypeOnce) {
     packed[5] = 2;
 
     mc::hive_simple<int> reference{1, 2, 3};
-    mc::hive<int, mc::hive_layout::bitmap> bitmap{1, 2, 3};
-    mc::hive<int, mc::hive_layout::skipfield> skipfield(mc::hive_limits(8, 64));
+    mc::hive<int> bitmap{1, 2, 3};
+    mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield> skipfield(
+        mc::hive_limits(8, 64));
     skipfield.insert(1);
     mc::pmr::hive<int, mc::hive_layout::bitmap> pmrHive;
-    mc::hive_checked<mc::hive<int, mc::hive_layout::skipfield>> checked{4, 5};
+    mc::hive_checked<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>> checked{4, 5};
 
     // Both parallel_for_each overload sets together: each picks its own container.
     int setSum = 0, mapSum = 0, hiveSum = 0;

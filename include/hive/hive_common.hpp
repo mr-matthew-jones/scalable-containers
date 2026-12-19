@@ -29,7 +29,7 @@
 //                                             with the default granularity)
 //
 //   Two things stay whatever the setting, because a hive cannot be named
-//   without them: the Layout parameter of hive<T, Layout, Allocator> and the
+//   without them: the Layout parameter of hive<T, Allocator, Layout> and the
 //   hive_layout enum. hive_simple<T, Allocator> has no layout parameter.
 //   Behaviour is the same either way: get_iterator() is constant time and
 //   fancy-pointer allocators work.

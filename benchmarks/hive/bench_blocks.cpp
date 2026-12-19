@@ -93,8 +93,9 @@ void register_layout(const char* key, int pct) {
 
 const bool registered = [] {
     for (int pct : {0, 50, 90}) {
-        register_layout<hive<double, hive_layout::bitmap>>("bitmap", pct);
-        register_layout<hive<double, hive_layout::skipfield>>("skipfield", pct);
+        register_layout<hive<double>>("bitmap", pct);
+        using skipfield = hive<double, std::allocator<double>, hive_layout::skipfield>;
+        register_layout<skipfield>("skipfield", pct);
         register_layout<hive_simple<double>>("simple", pct);
     }
     return true;

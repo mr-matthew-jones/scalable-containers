@@ -8,9 +8,9 @@ mix C++20 and C++23 translation units in one program. oneTBB only for `hive_para
 
 | Header | What it is |
 |---|---|
-| `include/hive/hive.hpp` | The main header: `hive<T, hive_layout, Allocator>` and `pmr::hive<T, Layout>`. There is no default layout, so the choice is always written down. |
-| `hive_bitmap.hpp` and `hive_bitmap/` (same folder) | `hive<T, hive_layout::bitmap>`: live and free bitmaps per block. Fastest refill, smallest memory. The default choice. |
-| `hive_skipfield.hpp` and `hive_skipfield/` | `hive<T, hive_layout::skipfield>`: jump-counting skipfield. Fastest dense iteration. |
+| `include/hive/hive.hpp` | The main header: `hive<T, Allocator, Layout>` and `pmr::hive<T, Layout>`. The layout comes last and defaults to bitmap, so `hive<T>` and `hive<T, Allocator>` are drop-in replacements for `std::hive`. |
+| `hive_bitmap.hpp` and `hive_bitmap/` (same folder) | `hive<T>`: live and free bitmaps per block. Fastest refill, smallest memory. The default choice. |
+| `hive_skipfield.hpp` and `hive_skipfield/` | `hive<T, Allocator, hive_layout::skipfield>`: jump-counting skipfield. Fastest dense iteration. |
 | `hive_simple.hpp` | `hive_simple<T>`: a simple, readable reference, and the baseline for tests and benchmarks. |
 | `hive_checked.hpp` | `hive_checked<H>`: an opt-in checked wrapper around any of the hives, for debugging (see below). |
 | `hive_common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
@@ -36,7 +36,7 @@ extension is gone, and the `hive.std.*` tests run the main suite that way.
 insert into or erase from the hive; debug builds check this (`tests/hive/contract_check.cpp`).
 
 For checked iterators, wrap a hive in `hive_checked<H>` from `hive_checked.hpp`, for example
-`hive_checked<hive<particle, hive_layout::bitmap>>`, or use `maybe_hive_checked<H>`, which is `H` unless
+`hive_checked<hive<particle>>`, or use `maybe_hive_checked<H>`, which is `H` unless
 `MMJ_HIVE_CHECKED` is 1. It forwards every call to the hive and aborts with a message when an iterator
 of another hive is passed to `erase` or `insert(hint, v)`, when `end()` is dereferenced or stepped
 past (or `begin()` stepped before), when an iterator is used after its element was erased (even if

@@ -93,7 +93,7 @@ void check(const char* hive_name) {
 }
 
 TEST(HiveTiming, IncrementConstantSimple) { check<mc::hive_simple<std::int64_t>>("simple"); }
-TEST(HiveTiming, IncrementConstantBitmap) { check<mc::hive<std::int64_t, mc::hive_layout::bitmap>>("bitmap"); }
-TEST(HiveTiming, IncrementConstantSkipfield) { check<mc::hive<std::int64_t, mc::hive_layout::skipfield>>("skipfield"); }
+TEST(HiveTiming, IncrementConstantBitmap) { check<mc::hive<std::int64_t>>("bitmap"); }
+TEST(HiveTiming, IncrementConstantSkipfield) { check<mc::hive<std::int64_t, std::allocator<std::int64_t>, mc::hive_layout::skipfield>>("skipfield"); }
 
 }  // namespace

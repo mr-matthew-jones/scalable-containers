@@ -6,7 +6,7 @@ using mmj::containers::hive;
 using mmj::containers::hive_layout;
 
 int main() {
-    hive<int, hive_layout::bitmap> h{10, 20, 30, 40};
+    hive<int> h{10, 20, 30, 40};
     int* p = &*h.begin();                  // a plain pointer to the first element
 
     for (int i = 0; i < 1000; ++i)         // grow the hive: elements never move

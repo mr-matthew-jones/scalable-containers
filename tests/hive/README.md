@@ -35,8 +35,8 @@ The same sources build against each hive (`CMakeLists.txt`, `HIVE_SUITE`):
 | Program | Hive |
 |---|---|
 | `hive.test_reference` | `hive_simple`, the reference |
-| `hive.test_bitmap` | `hive<T, hive_layout::bitmap>` |
-| `hive.test_skipfield`, `_force1`, `_force2` | `hive<T, hive_layout::skipfield>`, natural, lower and upper block layout |
+| `hive.test_bitmap` | `hive<T>` (bitmap layout) |
+| `hive.test_skipfield`, `_force1`, `_force2` | `hive<T, std::allocator<T>, hive_layout::skipfield>`, natural, lower and upper block layout |
 | `hive.test_skipfield_portable` | skipfield, `for_each` without SSE2 or NEON |
 | `hive.test_bitmap_noprefetch`, `hive.test_skipfield_noprefetch` | `for_each` without software prefetch |
 | `hive.std.test_*` | the three hives with `MMJ_HIVE_EXTENSIONS=0`: `extensions_test.cpp` compiles to nothing |

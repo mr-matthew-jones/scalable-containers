@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // hive_skipfield.hpp — detail::hive_skipfield, the implementation behind
-// hive<T, hive_layout::skipfield>: C++26 std::hive tuned for iteration and
-// pointer lookup (namespace mmj::containers::detail). Use it through hive.hpp,
+// hive<T, Allocator, hive_layout::skipfield>: C++26 std::hive tuned for iteration
+// and pointer lookup (namespace mmj::containers::detail). Use it through hive.hpp,
 // which explains how it compares with hive_bitmap; hive_simple.hpp is the
 // simple reference.
 //
@@ -80,7 +80,8 @@
 //   * Call advance(), next(), prev() and distance() unqualified (found by ADL) to skip
 //     whole blocks at once.
 //
-// Synopsis (namespace mmj::containers::detail; use it as hive<T, hive_layout::skipfield>)
+// Synopsis (namespace mmj::containers::detail; use it as
+// hive<T, Allocator, hive_layout::skipfield>)
 //
 //   struct hive_limits { std::size_t min, max; };  // block capacity limits
 //   template <class T> struct hive_marker_spacing;  // EXTENSION: marker spacing in

@@ -3,7 +3,7 @@
 // hive_checked.hpp — mmj::containers::hive_checked<H>: an opt-in checked wrapper around any hive,
 // for debugging. Part of Scalable Containers.
 //
-// hive_checked<H> holds an H (hive<T, hive_layout::bitmap>, hive<T, hive_layout::skipfield> or
+// hive_checked<H> holds an H (hive<T>, hive<T, std::allocator<T>, hive_layout::skipfield> or
 // hive_simple<T>) and forwards every call to it. Its iterators wrap H's iterators, and every
 // operation checks what the standard leaves undefined, and aborts with a message on stderr if
 // it is broken:
@@ -24,12 +24,12 @@
 // The checks are always on, whatever NDEBUG says: choosing hive_checked is the switch. The hive
 // code itself has no debug paths. Opt in per type:
 //
-//   using particles = hive_checked<hive<particle, hive_layout::bitmap>>;
+//   using particles = hive_checked<hive<particle>>;
 //
 // or for a whole build, with a macro, through maybe_hive_checked, which is H itself unless
 // MMJ_HIVE_CHECKED is 1:
 //
-//   using particles = maybe_hive_checked<hive<particle, hive_layout::bitmap>>;   // -DMMJ_HIVE_CHECKED=1
+//   using particles = maybe_hive_checked<hive<particle>>;   // -DMMJ_HIVE_CHECKED=1
 //
 // How it knows (none of this touches H): hive_checked keeps a table from each element's address
 // to a generation number, unique across the program, given when the element is inserted. An
@@ -127,8 +127,8 @@ template <class H>
 class hive_checked {
     static_assert(!is_hive_checked_v<H>, "hive_checked<hive_checked<H>>: H is already checked");
     static_assert(hive_type<H>,
-                  "hive_checked<H>: H must be a hive, such as hive<T, hive_layout::bitmap>, "
-                  "hive<T, hive_layout::skipfield> or hive_simple<T>");
+                  "hive_checked<H>: H must be a hive, such as hive<T>, "
+                  "hive<T, std::allocator<T>, hive_layout::skipfield> or hive_simple<T>");
 
     template <bool C>
     using base_iter = std::conditional_t<C, typename H::const_iterator, typename H::iterator>;

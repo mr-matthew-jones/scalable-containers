@@ -23,8 +23,9 @@ libc++ but `index_set` needs libc++ 19 or later there.
 
 [//]: # (/gen:intro)
 
-Class names are short: `mmj::containers::hive<T, hive_layout::bitmap>`, `mmj::containers::index_set`
-and `mmj::containers::index_map<std::uint32_t, double, index_map_layout::dense>`. "Scalable
+Class names are short: `mmj::containers::hive<T>` (bitmap layout by default, or
+`hive<T, Allocator, hive_layout::skipfield>`), `mmj::containers::index_set` and
+`mmj::containers::index_map<std::uint32_t, double, index_map_layout::dense>`. "Scalable
 Containers" is the project name only.
 The documentation is online at
 [mr-matthew-jones.github.io/scalable-containers](https://mr-matthew-jones.github.io/scalable-containers/):
@@ -133,7 +134,7 @@ them and update every number in the docs, run `python3 tools/bench/run_benchmark
 [benchmarks/README.md](benchmarks/README.md).
 
 CTAD does not work through the alias templates in every compiler, so write the element type:
-`hive<int, hive_layout::bitmap> h{1, 2, 3}`.
+`hive<int> h{1, 2, 3}`.
 
 plf::hive (third-party, zlib licence) is used only to compare against in the hive benchmark and a
 test run. It is not committed: configure with `-DMMJ_PLF_COMPARISON=ON`, or run `make bench-plf` in

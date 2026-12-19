@@ -19,17 +19,17 @@
 namespace mc = mmj::containers;
 
 // Without MMJ_HIVE_CHECKED, maybe_hive_checked is the hive itself.
-static_assert(std::is_same_v<mc::maybe_hive_checked<mc::hive<int, mc::hive_layout::bitmap>>,
-                             mc::hive<int, mc::hive_layout::bitmap>>);
-static_assert(mc::hive_type<mc::hive<int, mc::hive_layout::bitmap>>);
-static_assert(mc::hive_type<mc::hive<int, mc::hive_layout::skipfield>>);
+static_assert(std::is_same_v<mc::maybe_hive_checked<mc::hive<int>>,
+                             mc::hive<int>>);
+static_assert(mc::hive_type<mc::hive<int>>);
+static_assert(mc::hive_type<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>);
 static_assert(mc::hive_type<mc::hive_simple<int>>);
 static_assert(!mc::hive_type<std::vector<int>>);
 
 template <class H>
 class DebugHive : public ::testing::Test {};
-using Hives = ::testing::Types<mc::hive_checked<mc::hive<int, mc::hive_layout::bitmap>>,
-                               mc::hive_checked<mc::hive<int, mc::hive_layout::skipfield>>,
+using Hives = ::testing::Types<mc::hive_checked<mc::hive<int>>,
+                               mc::hive_checked<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>>,
                                mc::hive_checked<mc::hive_simple<int>>>;
 TYPED_TEST_SUITE(DebugHive, Hives);
 
@@ -260,7 +260,7 @@ TYPED_TEST(DebugHive, Extensions) {
 }
 
 TEST(DebugHiveExtensions, MarkerSpacingForwarded) {
-    using H = mc::hive<int, mc::hive_layout::bitmap>;
+    using H = mc::hive<int>;
     EXPECT_EQ(mc::hive_checked<H>::marker_spacing(), H::marker_spacing());
 }
 #endif
