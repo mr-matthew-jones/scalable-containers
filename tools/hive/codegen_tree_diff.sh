@@ -25,8 +25,12 @@ check() {  # name, source, flags
   printf '%-40s ' "$1 $3"
   python3 "$here/codegen_compare_objects.py" "$dir/old.o" "$dir/new.o" | head -1
 }
+# The main suite: one file per [hive] subclause (tests/hive/README.md), each in every mode.
+suite="construction iterators capacity modifiers operations erasure exception_safety extensions integration"
 for m in "" -DHIVE_SKIPFIELD -DHIVE_BITMAP "-DHIVE_SKIPFIELD -DMMJ_HIVE_SKIPFIELD_FORCE=1" "-DHIVE_SKIPFIELD -DMMJ_HIVE_SKIPFIELD_FORCE=2"; do
-  check test_hive "$new/tests/hive/test_hive.cpp" "$m"
+  for t in $suite; do
+    check ${t}_test "$new/tests/hive/${t}_test.cpp" "$m"
+  done
 done
 for t in allocator_check cached_iterator_check order_check; do
   [ -f "$new/tests/hive/$t.cpp" ] && check $t "$new/tests/hive/$t.cpp" ""

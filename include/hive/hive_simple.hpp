@@ -526,6 +526,7 @@ public:
             steal(o);
         } else {
             insert(std::make_move_iterator(o.begin()), std::make_move_iterator(o.end()));
+            o.clear();   // [hive.cons]: x.empty() is true afterwards
         }
     }
 
