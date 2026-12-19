@@ -468,15 +468,15 @@ public:
         using pointer           = void;
         using difference_type   = std::ptrdiff_t;
         const_iterator() = default;
-        reference operator*() const { assert(cur_ != npos); return static_cast<value_type>(cur_); }
-        const_iterator& operator++() { assert(cur_ != npos); cur_ = set_->next(cur_ + 1); return *this; }
+        reference operator*() const { assert(position_ != npos); return static_cast<value_type>(position_); }
+        const_iterator& operator++() { assert(position_ != npos); position_ = set_->next(position_ + 1); return *this; }
         const_iterator operator++(int) { auto t = *this; ++*this; return t; }
-        friend bool operator==(const const_iterator& a, const const_iterator& b) { return a.cur_ == b.cur_; }
+        friend bool operator==(const const_iterator& a, const const_iterator& b) { return a.position_ == b.position_; }
     private:
         friend class index_set;
-        const_iterator(const index_set* s, std::size_t cur) : set_(s), cur_(cur) {}
+        const_iterator(const index_set* s, std::size_t cur) : set_(s), position_(cur) {}
         const index_set* set_ = nullptr;
-        std::size_t     cur_ = npos;                         // the position: a member index, or npos for end()
+        std::size_t     position_ = npos;                         // the position: a member index, or npos for end()
     };
     const_iterator begin() const { return {this, next(0)}; }
     const_iterator end()   const { return {this, npos}; }
@@ -511,14 +511,14 @@ public:
             using pointer           = void;
             using difference_type   = std::ptrdiff_t;
             iterator() = default;
-            reference operator*() const { assert(m_); return value_type(base_ + std::countr_zero(m_)); }
-            iterator& operator++() { assert(m_); m_ &= m_ - 1; return *this; }
+            reference operator*() const { assert(remaining_); return value_type(base_ + std::countr_zero(remaining_)); }
+            iterator& operator++() { assert(remaining_); remaining_ &= remaining_ - 1; return *this; }
             iterator operator++(int) { auto t = *this; ++*this; return t; }
-            friend bool operator==(const iterator& a, const iterator& b) { return a.m_ == b.m_; }
+            friend bool operator==(const iterator& a, const iterator& b) { return a.remaining_ == b.remaining_; }
         private:
             friend class block_t;
-            iterator(std::uint64_t m, std::size_t base) : m_(m), base_(base) {}
-            std::uint64_t m_ = 0;        // members not yet visited; 0 is end()
+            iterator(std::uint64_t m, std::size_t base) : remaining_(m), base_(base) {}
+            std::uint64_t remaining_ = 0;        // members not yet visited; 0 is end()
             std::size_t   base_ = 0;
         };
         iterator begin() const { return {bits_, base_}; }
@@ -572,27 +572,27 @@ private:
     template <class E>
     class Range {
     public:
-        bool empty() const { return lo_ >= hi_; }
+        bool empty() const { return begin_word_ >= end_word_; }
         bool is_divisible() const {
-            return !empty() && hi_ - lo_ > grain_ && Access::next(e_, lo_ + 1) < hi_;
+            return !empty() && end_word_ - begin_word_ > grain_ && Access::next(expr_, begin_word_ + 1) < end_word_;
         }
         template <class Split>
-        Range(Range& r, Split) : e_(r.e_), hi_(r.hi_), grain_(r.grain_) {
+        Range(Range& r, Split) : expr_(r.expr_), end_word_(r.end_word_), grain_(r.grain_) {
             assert(r.is_divisible());
-            const std::size_t mid = r.lo_ + (r.hi_ - r.lo_) / 2;   // > r.lo_, so r keeps a candidate
-            lo_   = Access::next(e_, mid);
-            r.hi_ = mid;
+            const std::size_t mid = r.begin_word_ + (r.end_word_ - r.begin_word_) / 2;   // > r.begin_word_, so r keeps a candidate
+            begin_word_   = Access::next(expr_, mid);
+            r.end_word_ = mid;
         }
         template <class F>
         void for_each(F&& f) const {
-            for (std::size_t w = lo_; w < hi_; w = Access::next(e_, w + 1))
-                for (std::uint64_t m = Access::word(e_, w); m; m &= m - 1)
+            for (std::size_t w = begin_word_; w < end_word_; w = Access::next(expr_, w + 1))
+                for (std::uint64_t m = Access::word(expr_, w); m; m &= m - 1)
                     f(value_type(index_of(w, std::countr_zero(m))));
         }
         template <class F>
         void for_each_block(F&& f) const {
-            for (std::size_t w = lo_; w < hi_; w = Access::next(e_, w + 1))
-                if (const std::uint64_t m = Access::word(e_, w)) f(block_t(m, index_of(w, 0)));
+            for (std::size_t w = begin_word_; w < end_word_; w = Access::next(expr_, w + 1))
+                if (const std::uint64_t m = Access::word(expr_, w)) f(block_t(m, index_of(w, 0)));
         }
 
         // The range is also a forward range of its blocks, as block_t values, ascending:
@@ -608,34 +608,34 @@ private:
             using reference         = block_t;
             using difference_type   = std::ptrdiff_t;
             iterator() = default;
-            block_t operator*() const { return block_t(m_, index_of(w_, 0)); }
-            iterator& operator++() { w_ = Access::next(r_->e_, w_ + 1); settle(); return *this; }
+            block_t operator*() const { return block_t(word_bits_, index_of(word_, 0)); }
+            iterator& operator++() { word_ = Access::next(range_->expr_, word_ + 1); settle(); return *this; }
             iterator operator++(int) { iterator t = *this; ++*this; return t; }
-            friend bool operator==(const iterator& a, const iterator& b) { return a.w_ == b.w_; }
+            friend bool operator==(const iterator& a, const iterator& b) { return a.word_ == b.word_; }
         private:
             friend class Range;
-            iterator(const Range* r, std::size_t w) : r_(r), w_(w) { settle(); }
-            // Moves forward to the first block at or after w_, or to the end (w_ == hi_).
+            iterator(const Range* r, std::size_t w) : range_(r), word_(w) { settle(); }
+            // Moves forward to the first block at or after word_, or to the end (word_ == end_word_).
             void settle() {
-                for (; w_ < r_->hi_; w_ = Access::next(r_->e_, w_ + 1))
-                    if ((m_ = Access::word(r_->e_, w_)) != 0) return;
-                w_ = r_->hi_;
+                for (; word_ < range_->end_word_; word_ = Access::next(range_->expr_, word_ + 1))
+                    if ((word_bits_ = Access::word(range_->expr_, word_)) != 0) return;
+                word_ = range_->end_word_;
             }
-            const Range*  r_ = nullptr;
-            std::size_t   w_ = 0;
-            std::uint64_t m_ = 0;
+            const Range*  range_ = nullptr;
+            std::size_t   word_ = 0;
+            std::uint64_t word_bits_ = 0;
         };
-        iterator begin() const { return iterator(this, lo_); }
-        iterator end()   const { iterator e; e.r_ = this; e.w_ = hi_; return e; }
+        iterator begin() const { return iterator(this, begin_word_); }
+        iterator end()   const { iterator e; e.range_ = this; e.word_ = end_word_; return e; }
     private:
         friend class index_set;
         template <class> friend class Expr;
         Range(const E& e, std::size_t grain)
-            : e_(e), lo_(Access::next(e, 0)), hi_(words_for(Access::cap(e))),
+            : expr_(e), begin_word_(Access::next(e, 0)), end_word_(words_for(Access::cap(e))),
               grain_(std::max<std::size_t>(1, grain)) {}
-        E           e_;
-        std::size_t lo_;      // a candidate word, or >= hi_ (npos) when the range is empty
-        std::size_t hi_;      // one past the last word of the range
+        E           expr_;
+        std::size_t begin_word_;      // a candidate word, or >= end_word_ (npos) when the range is empty
+        std::size_t end_word_;      // one past the last word of the range
         std::size_t grain_;   // do not split ranges of `grain` words or fewer
     };
 
@@ -709,13 +709,13 @@ private:
     // A set as an expression operand. Holds a pointer, so expressions are copyable and assignable.
     class Leaf : public Expr<Leaf> {
     public:
-        explicit Leaf(const index_set& s) : s_(&s) {}
+        explicit Leaf(const index_set& s) : set_(&s) {}
     private:
         friend struct Access;
-        std::size_t   next(std::size_t w) const { return s_->next_word(w); }
-        std::uint64_t word(std::size_t w) const { return w < s_->bits_.size() ? s_->bits_[w] : 0; }
-        std::size_t   cap() const { return s_->capacity_; }
-        const index_set* s_;
+        std::size_t   next(std::size_t w) const { return set_->next_word(w); }
+        std::uint64_t word(std::size_t w) const { return w < set_->bits_.size() ? set_->bits_[w] : 0; }
+        std::size_t   cap() const { return set_->capacity_; }
+        const index_set* set_;
     };
 
     // a & b. Candidates: words used by both, found by leapfrogging the two operands' next().

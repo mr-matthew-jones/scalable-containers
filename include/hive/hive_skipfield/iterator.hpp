@@ -81,22 +81,22 @@ class hive_iterator : private block<T, Storage> {
     using block<T, Storage>::live_before;
     using block<T, Storage>::index_of_rank;
 
-    // The container builds iterators from (block, index) and reads p_ and q_.
+    // The container builds iterators from (block, index) and reads slot_ and skip_.
     template <class, class>
     friend class mmj::containers::detail::hive_skipfield;
     template <class, class, bool, class>
     friend class hive_iterator;
 
-    std::uintptr_t p_ = 0;  // slot address | sparse hint
-    skip_t* q_ = nullptr;
+    std::uintptr_t slot_ = 0;  // slot address | sparse hint
+    skip_t* skip_ = nullptr;
 
     hive_iterator(slot* p, skip_t* q) noexcept
-        : p_(reinterpret_cast<std::uintptr_t>(p)), q_(q) {}
-    hive_iterator(std::uintptr_t p, skip_t* q) noexcept : p_(p), q_(q) {}  // keeps a hint bit
+        : slot_(reinterpret_cast<std::uintptr_t>(p)), skip_(q) {}
+    hive_iterator(std::uintptr_t p, skip_t* q) noexcept : slot_(p), skip_(q) {}  // keeps a hint bit
     hive_iterator(group* g, std::size_t i) noexcept { set(g, i); }
 
-    slot* ptr() const noexcept { return reinterpret_cast<slot*>(p_ & ~std::uintptr_t(1)); }
-    bool sparse_hint() const noexcept { return p_ & 1; }
+    slot* ptr() const noexcept { return reinterpret_cast<slot*>(slot_ & ~std::uintptr_t(1)); }
+    bool sparse_hint() const noexcept { return slot_ & 1; }
 
     // ------------------------------------------------- finding BASE again
     //
@@ -172,8 +172,8 @@ class hive_iterator : private block<T, Storage> {
 
     // e, the element's position in slots from BASE (negative in layout L).
     std::ptrdiff_t pos() const noexcept {
-        const auto p = static_cast<std::intptr_t>(p_ & ~std::uintptr_t(1));  // drop the hint
-        const auto q = reinterpret_cast<std::intptr_t>(q_);
+        const auto p = static_cast<std::intptr_t>(slot_ & ~std::uintptr_t(1));  // drop the hint
+        const auto q = reinterpret_cast<std::intptr_t>(skip_);
         const std::intptr_t multiple = p - q - 2;      // e * D, exactly
         const std::intptr_t shifted = multiple >> DZ;  // e * d (the shift keeps the sign)
         return static_cast<std::ptrdiff_t>(static_cast<std::uint64_t>(shifted) * DINV);
@@ -199,8 +199,8 @@ class hive_iterator : private block<T, Storage> {
     // a few long runs are as predictable as none.
     static bool sparse(const group* g) noexcept { return 8 * std::size_t(g->runs) > g->size; }
     void set(group* g, std::size_t i) noexcept {
-        p_ = reinterpret_cast<std::uintptr_t>(g->slots + i) | std::uintptr_t(sparse(g));
-        q_ = &g->skip[i];
+        slot_ = reinterpret_cast<std::uintptr_t>(g->slots + i) | std::uintptr_t(sparse(g));
+        skip_ = &g->skip[i];
     }
     void enter(group* g) noexcept { set(g, g->skip[0]); }
 
@@ -372,7 +372,7 @@ public:
     template <bool C>
         requires(Const && !C)
     hive_iterator(const hive_iterator<T, Difference, C, Storage>& o) noexcept
-        : p_(o.p_), q_(o.q_) {}  // keeps the hint
+        : slot_(o.slot_), skip_(o.skip_) {}  // keeps the hint
 
     reference operator*() const noexcept { return *operator->(); }
     pointer operator->() const noexcept { return std::launder(reinterpret_cast<T*>(ptr())); }
@@ -380,10 +380,10 @@ public:
     // ++: move to the next live element, in this block or the next one.
     //
     // The iterator holds two pointers.
-    // p_ is the address of the current element's slot, with the sparse hint
+    // slot_ is the address of the current element's slot, with the sparse hint
     // in bit 0.
-    // q_ is the address of the current element's skip counter.
-    // Counters run downward in memory, so the next slot's counter is q_[-1].
+    // skip_ is the address of the current element's skip counter.
+    // Counters run downward in memory, so the next slot's counter is skip_[-1].
     //
     // The next slot's counter v is always 0 or the length of a gap, never a
     // flag.
@@ -397,8 +397,8 @@ public:
     // the tail or onto the guard.
     // In that case the iterator moves to the next block.
     //
-    // p_ always moves by a whole number of slots, k * S bytes.
-    // S is a multiple of 4, so adding k * S never changes bit 0 of p_.
+    // slot_ always moves by a whole number of slots, k * S bytes.
+    // S is a multiple of 4, so adding k * S never changes bit 0 of slot_.
     // That is how the sparse hint carries along unchanged within a block.
     // The 1 + v below is ordinary arithmetic, the slot count, not a bit
     // operation.
@@ -407,28 +407,28 @@ public:
     // The hint is the same for every step in a block, so the branch on it
     // predicts well.
     hive_iterator& operator++() noexcept {
-        const skip_t v = q_[-1];  // the next slot's counter
+        const skip_t v = skip_[-1];  // the next slot's counter
 
         if (!sparse_hint()) {
             // Dense block: most next slots hold elements, so test that first.
             // This branch is nearly always taken, and its step does not wait
             // for any further load.
             if (v == 0) {
-                p_ += S;
-                --q_;
+                slot_ += S;
+                --skip_;
                 return *this;
             }
 
             // The next slot starts a gap.
             // f is the counter of the slot just past the gap.
-            skip_t* f = q_ - 1 - v;
+            skip_t* f = skip_ - 1 - v;
 
             // If that slot holds an element, jump over the gap to it.
-            // The cast widens the 16-bit v to the type of p_ before the
+            // The cast widens the 16-bit v to the type of slot_ before the
             // multiply.
             if (*f == 0) {
-                q_ = f;
-                p_ += (1 + std::uintptr_t(v)) * S;
+                skip_ = f;
+                slot_ += (1 + std::uintptr_t(v)) * S;
                 return *this;
             }
         } else {
@@ -439,11 +439,11 @@ public:
             // Each step waits for its counter load, but no branch
             // mispredicts.
             const std::size_t k = 1 + std::size_t(v);
-            skip_t* f = q_ - k;  // the counter of the slot we land on
+            skip_t* f = skip_ - k;  // the counter of the slot we land on
 
             if (*f == 0) [[likely]] {
-                q_ = f;
-                p_ += k * S;
+                skip_ = f;
+                slot_ += k * S;
                 return *this;
             }
         }
@@ -460,7 +460,7 @@ public:
     // before.
     //
     // Counters run downward in memory, so the previous slot's counter is
-    // q_[1].
+    // skip_[1].
     // Its value v is one of three things.
     // 0 means the previous slot holds an element.
     // BEGIN means the current slot is the block's first.
@@ -468,23 +468,23 @@ public:
     // so the slot before the gap is 1 + v slots back.
     // That slot's counter holds BEGIN when the gap reaches the start of the
     // block.
-    // As in ++, p_ moves by whole slots, so the hint in bit 0 is kept.
+    // As in ++, slot_ moves by whole slots, so the hint in bit 0 is kept.
     hive_iterator& operator--() noexcept {
-        const skip_t v = q_[1];  // the previous slot's counter
+        const skip_t v = skip_[1];  // the previous slot's counter
 
         if (v == 0) {
-            p_ -= S;
-            ++q_;
+            slot_ -= S;
+            ++skip_;
             return *this;
         }
 
         if (v != BEGIN) {
             // f is the counter of the slot just before the gap.
-            skip_t* f = q_ + 1 + v;
+            skip_t* f = skip_ + 1 + v;
 
             if (*f != BEGIN) {
-                q_ = f;
-                p_ -= (1 + std::uintptr_t(v)) * S;
+                skip_ = f;
+                slot_ -= (1 + std::uintptr_t(v)) * S;
                 return *this;
             }
         }
@@ -657,7 +657,7 @@ public:
 #endif
 
     friend bool operator==(const hive_iterator& a, const hive_iterator& b) noexcept {
-        return a.q_ == b.q_;  // the hint bit lives in p, so compare q
+        return a.skip_ == b.skip_;  // the hint bit lives in p, so compare q
     }
     // Ordering follows iteration order.
     // Two iterators in the same block share a BASE.
@@ -673,7 +673,7 @@ public:
         const slot* b_base = b.base();
 
         if (a_base == b_base) {
-            return std::compare_three_way{}(b.q_, a.q_);
+            return std::compare_three_way{}(b.skip_, a.skip_);
         }
         return number_of(a_base, a.upper_layout()) <=> number_of(b_base, b.upper_layout());
     }

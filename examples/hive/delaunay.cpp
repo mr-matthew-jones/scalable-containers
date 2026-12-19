@@ -56,30 +56,30 @@ public:
     using Triangles = hive<Triangle, hive_layout::bitmap>;
 
     // Triangulates the points. Room for three more points is used for the super triangle.
-    explicit Delaunay(std::vector<Point> points) : pts_(std::move(points)) {
-        const int n = int(pts_.size());
-        pts_.push_back({-1e3, -1e3});                        // 1. a super triangle far around
-        pts_.push_back({+1e3, -1e3});                        //    the unit square
-        pts_.push_back({0, +1e3});
-        last_ = &*tris_.insert(Triangle{{n, n + 1, n + 2}, {nullptr, nullptr, nullptr}});
+    explicit Delaunay(std::vector<Point> points) : points_(std::move(points)) {
+        const int n = int(points_.size());
+        points_.push_back({-1e3, -1e3});                        // 1. a super triangle far around
+        points_.push_back({+1e3, -1e3});                        //    the unit square
+        points_.push_back({0, +1e3});
+        last_ = &*triangles_.insert(Triangle{{n, n + 1, n + 2}, {nullptr, nullptr, nullptr}});
 
         for (int p = 0; p < n; ++p)
             insert(p);
 
         // 4. Drop the triangles that touch the super triangle, and the links to them.
         auto touchesSuper = [n](const Triangle& t) { return t.v[0] >= n || t.v[1] >= n || t.v[2] >= n; };
-        for (Triangle& t : tris_)
+        for (Triangle& t : triangles_)
             for (Triangle*& nb : t.nb)
                 if (nb && touchesSuper(*nb)) nb = nullptr;
-        erase_if(tris_, touchesSuper);
-        pts_.resize(n);
+        erase_if(triangles_, touchesSuper);
+        points_.resize(n);
     }
 
-    const Triangles& triangles() const { return tris_; }
-    const std::vector<Point>& points() const { return pts_; }
+    const Triangles& triangles() const { return triangles_; }
+    const std::vector<Point>& points() const { return points_; }
 
 private:
-    Point at(int v) const { return pts_[v]; }
+    Point at(int v) const { return points_[v]; }
     bool in_circumcircle(const Triangle& t, Point p) const {
         return in_circle(at(t.v[0]), at(t.v[1]), at(t.v[2]), p);
     }
@@ -118,7 +118,7 @@ private:
                 Triangle* outside = old->nb[i];
                 if (outside && outside->inCavity) continue;  // an inner edge, not the boundary
                 const int a = old->v[(i + 1) % 3], b = old->v[(i + 2) % 3];
-                Triangle* t = &*tris_.insert(Triangle{{p, a, b}, {outside, nullptr, nullptr}});
+                Triangle* t = &*triangles_.insert(Triangle{{p, a, b}, {outside, nullptr, nullptr}});
                 if (outside)                                 // point the outside back at t
                     for (Triangle*& back : outside->nb)
                         if (back == old) back = t;
@@ -133,12 +133,12 @@ private:
 
         // Erase the cavity through the pointers we hold: get_iterator() is O(1).
         for (Triangle* old : cavity)
-            tris_.erase(tris_.get_iterator(old));
+            triangles_.erase(triangles_.get_iterator(old));
         last_ = startingAt.begin()->second;
     }
 
-    std::vector<Point> pts_;
-    Triangles tris_;
+    std::vector<Point> points_;
+    Triangles triangles_;
     Triangle* last_ = nullptr;
 };
 

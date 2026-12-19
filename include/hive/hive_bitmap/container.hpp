@@ -289,10 +289,10 @@ public:
     // Extension: the view of the block holding *pos, O(1); the same view blocks() gives for it.
     // Precondition: pos is dereferenceable (not end()).
     hive_block<iterator> block(const_iterator pos) noexcept {  // EXTENSION
-        return detail::hive_block_range<hive_bitmap, false>::make(this, pos.g_);
+        return detail::hive_block_range<hive_bitmap, false>::make(this, pos.group_);
     }
     hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
-        return detail::hive_block_range<hive_bitmap, true>::make(this, pos.g_);
+        return detail::hive_block_range<hive_bitmap, true>::make(this, pos.group_);
     }
     // Extension: f(x) for every element, in iteration order. The same as
     // for (auto& x : *this) f(x), but each block is visited directly: the bitmap layout walks
@@ -429,14 +429,14 @@ public:
     }
 
     iterator erase(const_iterator pos) {
-        group* g = pos.g_;
+        group* g = pos.group_;
         const std::size_t i = pos.index();
         if (g->size == 1) {  // erasing retires the block: the successor is the next block's first
             group* next = g->next;
             erase_slot(g, i);
             return next ? iterator(next->slots + first_live(next), next) : end();
         }
-        iterator next(pos.p_, g);
+        iterator next(pos.slot_, g);
         ++next;  // bit i is still set here, so this is the ordinary successor
         erase_slot(g, i);
         return next;
@@ -609,7 +609,7 @@ private:
         return {tail_->slots + tail_->n, tail_};
     }
     static iterator mutable_iter(const_iterator it) noexcept {
-        return {it.p_, it.g_};
+        return {it.slot_, it.group_};
     }  // empty cache
 
     template <bool C>

@@ -167,15 +167,15 @@ class hive_block {  // EXTENSION
 public:
     hive_block() = default;
     hive_block(It first, It last, std::size_t n, std::size_t cap) noexcept
-        : first_(first), last_(last), n_(n), cap_(cap) {}
+        : first_(first), last_(last), size_(n), capacity_(cap) {}
     It begin() const noexcept { return first_; }
     It end() const noexcept { return last_; }
-    std::size_t size() const noexcept { return n_; }
-    bool empty() const noexcept { return n_ == 0; }
+    std::size_t size() const noexcept { return size_; }
+    bool empty() const noexcept { return size_ == 0; }
     // How many elements the block can hold: size() plus its free slots (slots the bitmap layout
     // gives up to its markers are not counted). Summed over blocks() this is h.capacity() less
     // the capacity of reserved blocks, which are empty and so not in blocks().
-    std::size_t capacity() const noexcept { return cap_; }
+    std::size_t capacity() const noexcept { return capacity_; }
 
     // f(x) for every element of the block, in order: the same as for (auto& x : *this) f(x),
     // but the bitmap layout walks its bitmap words directly, about two to three times faster,
@@ -186,7 +186,7 @@ public:
     template <class F>
     void for_each(F&& f) const {  // EXTENSION
         if constexpr (requires { hive_visit_block(first_, f); }) {
-            if (n_ != 0) hive_visit_block(first_, f);
+            if (size_ != 0) hive_visit_block(first_, f);
         } else {
             for (It it = first_; it != last_; ++it) f(*it);
         }
@@ -194,7 +194,7 @@ public:
 
 private:
     It first_{}, last_{};
-    std::size_t n_ = 0, cap_ = 0;
+    std::size_t size_ = 0, capacity_ = 0;
 };
 
 template <class T> inline constexpr bool is_hive_block_v = false;  // EXTENSION
@@ -248,19 +248,19 @@ public:
         using difference_type   = std::ptrdiff_t;
 
         iterator() = default;
-        value_type operator*() const noexcept { return hive_block_range::make(h_, g_); }
-        iterator& operator++() noexcept { g_ = g_->next; return *this; }
-        iterator operator++(int) noexcept { iterator t = *this; g_ = g_->next; return t; }
-        friend bool operator==(const iterator& a, const iterator& b) noexcept { return a.g_ == b.g_; }
+        value_type operator*() const noexcept { return hive_block_range::make(hive_, group_); }
+        iterator& operator++() noexcept { group_ = group_->next; return *this; }
+        iterator operator++(int) noexcept { iterator t = *this; group_ = group_->next; return t; }
+        friend bool operator==(const iterator& a, const iterator& b) noexcept { return a.group_ == b.group_; }
 
     private:
         friend class hive_block_range;
-        iterator(const Hive* h, group_ptr g) noexcept : h_(h), g_(g) {}
-        const Hive* h_ = nullptr;
-        group_ptr g_ = nullptr;
+        iterator(const Hive* h, group_ptr g) noexcept : hive_(h), group_(g) {}
+        const Hive* hive_ = nullptr;
+        group_ptr group_ = nullptr;
     };
 
-    explicit hive_block_range(const Hive* h) noexcept : h_(h) {}
+    explicit hive_block_range(const Hive* h) noexcept : hive_(h) {}
     // The view of active block g of h: what both *it and h.block(pos) return.
     static value_type make(const Hive* h, group_ptr g) noexcept {
         return value_type(h->template block_begin<Const>(g),
@@ -268,14 +268,14 @@ public:
                                   : h->template past_end<Const>(),
                           g->size, g->capacity);
     }
-    iterator begin() const noexcept { return iterator(h_, h_->head_); }
-    iterator end() const noexcept { return iterator(h_, nullptr); }
-    bool empty() const noexcept { return h_->head_ == nullptr; }
+    iterator begin() const noexcept { return iterator(hive_, hive_->head_); }
+    iterator end() const noexcept { return iterator(hive_, nullptr); }
+    bool empty() const noexcept { return hive_->head_ == nullptr; }
     // The number of active blocks, O(1): each hive keeps the count as blocks join and leave.
-    std::size_t size() const noexcept { return h_->blocks_; }
+    std::size_t size() const noexcept { return hive_->blocks_; }
 
 private:
-    const Hive* h_;
+    const Hive* hive_;
 };
 }  // namespace detail
 #endif  // MMJ_HIVE_EXTENSIONS

@@ -62,7 +62,7 @@ namespace mmj::containers::detail {
 template <class P>
 class fancy_link {
     using U = typename std::pointer_traits<P>::element_type;
-    P p_ = nullptr;
+    P ptr_ = nullptr;
 
 public:
     using element_type = U;
@@ -76,33 +76,33 @@ public:
         return *this;
     }
     fancy_link& operator=(std::nullptr_t) noexcept {
-        p_ = nullptr;
+        ptr_ = nullptr;
         return *this;
     }
     // Keep exactly the pointer the allocator returned.
     fancy_link& operator=(const P& p) noexcept {
-        p_ = p;
+        ptr_ = p;
         return *this;
     }
 
     operator U*() const noexcept { return get(); }
     U* operator->() const noexcept { return get(); }
     U* get() const noexcept {
-        if (!p_) {
+        if (!ptr_) {
             return nullptr;
         }
-        return std::to_address(p_);
+        return std::to_address(ptr_);
     }
 
     // The allocator's own pointer: handed back to deallocate unchanged.
-    const P& fancy() const noexcept { return p_; }
+    const P& fancy() const noexcept { return ptr_; }
 
 private:
     void assign(U* r) noexcept {
         if (r == nullptr) {
-            p_ = nullptr;
+            ptr_ = nullptr;
         } else {
-            p_ = std::pointer_traits<P>::pointer_to(*r);
+            ptr_ = std::pointer_traits<P>::pointer_to(*r);
         }
     }
 };
@@ -115,10 +115,10 @@ private:
 // words make.
 template <class U>
 class self_relative {
-    std::intptr_t off_ = 0;
+    std::intptr_t offset_ = 0;
 
     void set(const U* p) noexcept {
-        off_ = std::intptr_t(reinterpret_cast<std::uintptr_t>(p) -
+        offset_ = std::intptr_t(reinterpret_cast<std::uintptr_t>(p) -
                              reinterpret_cast<std::uintptr_t>(this));
     }
 
@@ -136,7 +136,7 @@ public:
         return *this;
     }
     operator U*() const noexcept {
-        return reinterpret_cast<U*>(reinterpret_cast<std::uintptr_t>(this) + std::uintptr_t(off_));
+        return reinterpret_cast<U*>(reinterpret_cast<std::uintptr_t>(this) + std::uintptr_t(offset_));
     }
     U* operator->() const noexcept { return *this; }
 };
