@@ -70,7 +70,7 @@ Each result has a stable dotted name, its benchmark's name, such as
 - `index_set.insert.sequential`, `index_set.iterate.worst`
 - `hive.ops.iterate_dense.8B.skipfield`: group, measurement, element size, layout
 - `hive.get_iterator.10M_elements.8B.bitmap`, `hive.memory.1M_elements.8B.simple`
-- `hive.blocks.bitmap.50pct_erased.for_each`
+- `hive.blocks.bitmap.50pct_occupancy.for_each`
 - `hive.occupancy.50pct.8B.skipfield.for_each`
 - `index_map.find_hit.4M_keys_50pct.packed`
 
