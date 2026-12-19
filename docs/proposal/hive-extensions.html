@@ -1673,10 +1673,11 @@ that returns the active blocks as a sized range of block views, with
 to find the block holding an element.</li>
 </ol>
 <p>Item 1 tightens an existing bound and changes no interface. Items 2
-and 3 are pure additions. Each permits implementation techniques that
-the current interface rules out, and each can be adopted on its own. All
-three are implemented, tested and measured in two hive layouts in the
-Scalable Containers library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>),
+and 3 are pure additions; item 3 completes the block model that the
+standard already specifies in detail. Each permits implementation
+techniques that the current interface rules out, and each can be adopted
+on its own. All three are implemented, tested and measured in two hive
+layouts in the Scalable Containers library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>),
 whose
 <code class="sourceCode cpp">mmj<span class="op">::</span>containers<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span></code>
 is a drop-in replacement for
@@ -1973,11 +1974,11 @@ of the hive’s own iterators. Together the blocks visit exactly what
 <code class="sourceCode cpp">begin<span class="op">()</span></code>..<code class="sourceCode cpp">end<span class="op">()</span></code>
 visits, in the same order; empty reserved blocks are never visited.</p>
 <p><strong>Why the current interface cannot provide this.</strong>
-Blocks are already part of
+Blocks are central to
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>’s
-specification. The wording describes elements as stored in blocks,
-states complexities in terms of the number of active blocks, and lets
-the user control block sizes through
+specification, which describes them in detail. The wording describes
+elements as stored in blocks, states complexities in terms of the number
+of active blocks, and lets the user control block sizes through
 <code class="sourceCode cpp">hive_limits</code>,
 <code class="sourceCode cpp">block_capacity_limits<span class="op">()</span></code>,
 <code class="sourceCode cpp">block_capacity_hard_limits<span class="op">()</span></code>,
@@ -1994,10 +1995,11 @@ or
 and the pieces it produces cut across blocks, so neighbouring tasks
 contend for the same block’s memory. Nothing in the iterator interface
 lets an implementation offer block boundaries without a new member.</p>
-<p>This proposal makes the block a first-class part of the interface: a
-block view that can be obtained from the hive or from any element,
-measured with
-<code class="sourceCode cpp">size<span class="op">()</span></code> and
+<p>This proposal completes that interface rather than adding a new
+concept. It makes the block a first-class part of the interface: a block
+view that can be obtained from the hive or from any element, measured
+with <code class="sourceCode cpp">size<span class="op">()</span></code>
+and
 <code class="sourceCode cpp">capacity<span class="op">()</span></code>,
 and traversed with its own
 <code class="sourceCode cpp">begin<span class="op">()</span></code>,
