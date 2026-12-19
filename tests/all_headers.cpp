@@ -7,6 +7,7 @@
 #include "hive/hive_simple.hpp"
 #include "hive/hive.hpp"
 #include "hive/hive_parallel.hpp"
+#include "hive/hive_debug.hpp"
 
 #include <gtest/gtest.h>
 
@@ -28,6 +29,7 @@ TEST(AllHeaders, EachTypeOnce) {
         mc::hive_limits(8, 64));
     skipfield.insert(1);
     mc::pmr::hive<int, mc::hive_layout::bitmap> pmrHive;
+    mc::debug_hive<mc::hive<int, std::allocator<int>, mc::hive_layout::skipfield>> checked{4, 5};
 
     // Both parallel_for_each overload sets together: each picks its own container.
     int setSum = 0, mapSum = 0, hiveSum = 0;
@@ -48,4 +50,5 @@ TEST(AllHeaders, EachTypeOnce) {
     EXPECT_EQ(bitmap.size(), 3u);
     EXPECT_EQ(skipfield.size(), 1u);
     EXPECT_TRUE(pmrHive.empty());
+    EXPECT_EQ(checked.size(), 2u);
 }

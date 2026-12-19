@@ -8,24 +8,25 @@ amortised, and that constant is small: compact bit-level storage and cache-frien
 operations to a few nanoseconds typically and rarely more than about 100, tens of millions per
 second on one thread, whether a container holds a thousand elements or a billion.
 
-The library has two families. The **index containers** hold sets and maps of unsigned indices of up
-to 32 bits, such as vertex, element or particle numbers, in compact bit-level storage with ordered
-traversal and parallel loops. The **hives** are implementations of C++26 `std::hive` for objects
+The library has two families. The **hives** are implementations of C++26 `std::hive` for objects
 that must never move, and they strengthen the C++26 requirements: turning a pointer back into an
 iterator (`get_iterator()`) takes constant time, where C++26 allows time linear in the number of
-active blocks. So plain element pointers can serve as handles.
+active blocks. So plain element pointers can serve as handles. The **index containers** hold sets
+and maps of unsigned indices of up to 32 bits, such as vertex, element or particle numbers, in
+compact bit-level storage with ordered traversal and parallel loops.
 
 Everything is header-only C++20 in namespace `mmj::containers` (C++23 library features are used
 where available), and depends only on the standard library, with optional oneTBB for parallel loops.
 It is tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. libc++ has
-`std::atomic_ref` only from version 19 (Xcode 16.3 or later on macOS), so `index_set` needs libc++
-19 or later there; the hives work with older libc++.
+`std::atomic_ref` only from version 19 (Xcode 16.3 or later on macOS), so the hives work with older
+libc++ but `index_set` needs libc++ 19 or later there.
 
 [//]: # (/gen:intro)
 
-Class names are short: `mmj::containers::index_set`,
-`mmj::containers::index_map<std::uint32_t, double, index_map_layout::dense>` and
-`mmj::containers::hive<T>` (bitmap layout by default, or `hive<T, Allocator, hive_layout::skipfield>`). "Scalable Containers" is the project name only.
+Class names are short: `mmj::containers::hive<T>` (bitmap layout by default, or
+`hive<T, Allocator, hive_layout::skipfield>`), `mmj::containers::index_set` and
+`mmj::containers::index_map<std::uint32_t, double, index_map_layout::dense>`. "Scalable
+Containers" is the project name only.
 The documentation is online at
 [mr-matthew-jones.github.io/scalable-containers](https://mr-matthew-jones.github.io/scalable-containers/):
 the [overview](https://mr-matthew-jones.github.io/scalable-containers/), the
@@ -38,17 +39,17 @@ one file: [docs/scalable_containers.html](docs/scalable_containers.html).
 
 - **Constant time at any size.** Insert, erase, lookup and stepping stay constant time, actual or
   amortised, from thousands of elements to billions.
-- **Two tuned layouts each.** `index_map` comes dense or packed, and `hive` comes bitmap or
-  skipfield. Each suits a different workload, and switching is one template argument.
+- **Two tuned layouts each.** `hive` comes bitmap or skipfield, and `index_map` comes dense or
+  packed. Each suits a different workload, and switching is one template argument.
 - **Pointers make good handles.** A hive turns an element pointer back into an iterator in
   constant time, a stronger guarantee than C++26 asks for.
 - **Fast whole-container loops.** Loop block by block, use a `for_each()` that can beat an ordinary
-  loop, or spread the work over threads with oneTBB, for both the index containers and the hives.
-- **Compact.** An `index_set` takes about one bit per possible index, so 100 million indices fit in
-  12.7 MB.
+  loop, or spread the work over threads with oneTBB, for both the hives and the index containers.
 - **Standard where it can be.** The hives follow C++26 `std::hive`, and every extension is clearly
   marked, in the code and in the docs. Define `MMJ_HIVE_EXTENSIONS=0` (CMake:
   `-DMMJ_HIVE_EXTENSIONS=OFF`) to compile the extensions out and keep to the standard interface.
+- **Compact.** An `index_set` takes about one bit per possible index, so 100 million indices fit in
+  12.7 MB.
 
 ## Layout
 

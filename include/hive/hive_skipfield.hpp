@@ -114,6 +114,7 @@
 //       // iterators
 //       begin, end, cbegin, cend, rbegin, rend, crbegin, crend
 //       block_range blocks() noexcept;  block_range blocks() const noexcept;  // EXTENSION
+//       template <class F> F for_each(F f);  template <class F> F for_each(F f) const;  // EXTENSION
 //       hive_block<iterator> block(const_iterator);  // EXTENSION, O(1); also const
 //
 //       // size and capacity
@@ -148,7 +149,6 @@
 //   // free functions
 //   void swap(hive&, hive&);
 //   size_type erase(hive&, const U& value);  size_type erase_if(hive&, Pred);
-//   F for_each(hive&, F f);                                  // EXTENSION
 //   void parallel_for_each(hive&, F&& f);  // EXTENSION, in "hive_parallel.hpp" (oneTBB)
 //
 //   // iterator functions, found by ADL when called unqualified;

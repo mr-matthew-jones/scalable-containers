@@ -17,7 +17,7 @@
 //   these hives also builds against std::hive:
 //
 //     hive_block, is_hive_block_v, blocks()   block-by-block access
-//     for_each(h, f), parallel_for_each(h, f) whole-hive visits (the second
+//     h.for_each(f), parallel_for_each(h, f) whole-hive visits (the second
 //                                             in hive_parallel.hpp)
 //     advance, next, prev, distance           found by ADL on the iterators,
 //                                             skipping whole blocks at once;
@@ -200,23 +200,19 @@ private:
 template <class T> inline constexpr bool is_hive_block_v = false;  // EXTENSION
 template <class It> inline constexpr bool is_hive_block_v<hive_block<It>> = true;
 
-// for_each(h, f): f(x) for every element of a hive (either layout, or hive_simple), in
-// iteration order. The same as for (auto& x : h) f(x), but faster for the bitmap layout, which
-// walks its bitmap words directly (about 0.8 ns per element instead of about 3), and for the
-// skipfield layout, which visits blocks with no erased slots as contiguous stretches. Returns f,
-// like std::for_each.
-// Precondition: f may modify the element it is given, but must not insert into or erase from
-// h. (A hand-written loop may, which is why it cannot walk the words.) Debug builds, without
-// NDEBUG, check after each call that h's size and block count are unchanged.
+namespace detail {
+// What h.for_each(f) does, for every hive (either layout, hive_simple): each hive's for_each
+// member forwards here. f(x) for every element of h, in iteration order, a block at a time.
+// Debug builds, without NDEBUG, check after each call that h's size and block count are
+// unchanged.
 template <class H, class F>
-    requires is_hive_block_v<std::remove_cvref_t<decltype(*std::declval<H&>().blocks().begin())>>
-F for_each(H& h, F f) {  // EXTENSION
+F hive_for_each(H& h, F f) {
 #ifndef NDEBUG
     const std::size_t n0 = h.size(), b0 = h.blocks().size();
     auto checked = [&](auto& x) {
         f(x);
         assert(h.size() == n0 && h.blocks().size() == b0 &&
-               "for_each(h, f): f must not insert into or erase from h");
+               "h.for_each(f): f must not insert into or erase from h");
     };
     for (auto b : h.blocks()) b.for_each(checked);
 #else
@@ -224,6 +220,7 @@ F for_each(H& h, F f) {  // EXTENSION
 #endif
     return f;
 }
+}  // namespace detail
 
 namespace detail {
 // What h.blocks() returns, and what makes h.block(pos): a sized forward range over the active blocks of a hive, in iteration order,

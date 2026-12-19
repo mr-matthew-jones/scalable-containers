@@ -12,18 +12,19 @@ mix C++20 and C++23 translation units in one program. oneTBB only for `hive_para
 | `hive_bitmap.hpp` and `hive_bitmap/` (same folder) | `hive<T>`: live and free bitmaps per block. Fastest refill, smallest memory. The default choice. |
 | `hive_skipfield.hpp` and `hive_skipfield/` | `hive<T, Allocator, hive_layout::skipfield>`: jump-counting skipfield. Fastest dense iteration. |
 | `hive_simple.hpp` | `hive_simple<T>`: a simple, readable reference, and the baseline for tests and benchmarks. |
+| `hive_debug.hpp` | `debug_hive<H>`: an opt-in checked wrapper around any of the hives, for debugging (see below). |
 | `hive_common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
 | `hive_link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |
 
 Everything is C++26 `std::hive` except what the headers mark `// STRONGER` or `// EXTENSION`.
-Biggest first: O(1) `get_iterator()` (`// STRONGER`), `for_each(h, f)` and `parallel_for_each(h, f)`
+Biggest first: O(1) `get_iterator()` (`// STRONGER`), `h.for_each(f)` and `parallel_for_each(h, f)`
 (in `hive_parallel.hpp`), `blocks()`, then the marker-spacing tuning, the `hive_layout` parameter,
 fancy-pointer support and `hive_relocation_granularity`. The reference page lists them in one table.
 
 The extensions compile only when `MMJ_HIVE_EXTENSIONS` is 1, the default. Define it as 0 (in
 CMake, `-DMMJ_HIVE_EXTENSIONS=OFF`, which sets it for everything that links `mmj::hive`) to get the
 standard interface alone, so that code written against these hives also builds against
-`std::hive`. That removes `blocks()`, `hive_block`, `for_each(h, f)`, `parallel_for_each(h, f)`,
+`std::hive`. That removes `blocks()`, `hive_block`, `h.for_each(f)`, `parallel_for_each(h, f)`,
 the ADL `advance`/`next`/`prev`/`distance` (`std::advance` and the rest still work),
 `marker_spacing()`, `hive_marker_spacing` and `hive_relocation_granularity`. The `hive_layout`
 parameter stays, since `hive<T, Layout>` cannot be named without it, and behaviour does not change:
@@ -33,6 +34,16 @@ extension is gone, and the `hive.std.*` tests run the main suite that way.
 
 `for_each`, `parallel_for_each` and `erase_if` require that `f` or `pred` does not
 insert into or erase from the hive; debug builds check this (`tests/hive/contract_check.cpp`).
+
+For checked iterators, wrap a hive in `debug_hive<H>` from `hive_debug.hpp`, for example
+`debug_hive<hive<particle>>`, or use `maybe_debug_hive<H>`, which is `H` unless
+`MMJ_HIVE_DEBUG` is 1. It forwards every call to the hive and aborts with a message when an iterator
+of another hive is passed to `erase` or `insert(hint, v)`, when `end()` is dereferenced or stepped
+past (or `begin()` stepped before), when an iterator is used after its element was erased (even if
+the slot was reused) or an `end()` after it was invalidated, when `get_iterator(p)` gets a foreign
+pointer, and when the hive is changed inside `for_each`, `erase_if`, `unique` or `sort`. The checks
+are always on, whatever `NDEBUG` says, and the hive code itself has no debug paths. Each check costs
+a hash-table lookup, so it is for tests and debugging. Tests are in `tests/hive_debug/`.
 
 `for_each` on a skipfield hive uses SSE2 (x86-64) or NEON (ARM64) where the target has them, to
 build masks of live slots from the skipfield. Define `MMJ_HIVE_NATIVE_VECTORISED=0` (CMake:
@@ -131,7 +142,7 @@ make stress      # white-box stress test of the bitmap hive, about half a minute
 make bench       # benchmark -> benchmarks/hive/results.csv (the docs are not updated;
                  # for that, run tools/bench/run_benchmarks.py: see benchmarks/README.md)
 make bench-plf   # adds plf::hive (downloads the pinned version first if needed)
-make test-plf    # runs test_hive against plf::hive, reporting every failure
+make test-plf    # runs the main hive suite against plf::hive, reporting every failure
 ```
 
 plf::hive is third-party (zlib) and not committed: `make bench-plf` and `make test-plf` download
@@ -139,8 +150,9 @@ the pinned version into `third_party/plf_hive/` first (`make fetch-plf`), or set
 local copy. In CMake, configure with `-DMMJ_PLF_COMPARISON=ON`. See
 `third_party/plf_hive/README.md`.
 
-`tests/hive/test_hive.cpp` tests `hive_simple` by default; `-DHIVE_SKIPFIELD`, `-DHIVE_BITMAP` (optionally
-with `-DHIVE_CAPPED`) or `-DHIVE_PLF` select another. For the skipfield hive,
+The main suite is one file per C++26 `[hive]` subclause, plus exception safety, extensions and
+integration tests; [`tests/hive/README.md`](../../tests/hive/README.md) lists them. It tests
+`hive_simple` by default; `-DHIVE_SKIPFIELD`, `-DHIVE_BITMAP` or `-DHIVE_PLF` select another. For the skipfield hive,
 `MMJ_HIVE_SKIPFIELD_FORCE=1` or `2` forces the lower or upper block layout, and
 `MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT` makes block numbers wrap early.
 

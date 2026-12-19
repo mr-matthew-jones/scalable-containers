@@ -126,8 +126,8 @@ if(MMJ_PLF_COMPARISON)
     else()
         include(FetchContent)
         FetchContent_Declare(plf_hive
-            URL https://raw.githubusercontent.com/mattreecebentley/plf_hive/24256d0b9a19cc46c11ef99b710eb40de3aebd0c/plf_hive.h
-            URL_HASH SHA256=fc61cd74c934a5d924d54e67dec87f520afee78bf4d06aba234d0e1f91eb5c43
+            URL https://raw.githubusercontent.com/mattreecebentley/plf_hive/1378d52731c57b22c842cab03beef080c23d6278/plf_hive.h
+            URL_HASH SHA256=89d187ca526341fa99f91a3e8642e64af7e59993519a8efe690ba30f77e61ee0
             DOWNLOAD_NO_EXTRACT TRUE)
         FetchContent_MakeAvailable(plf_hive)
         set(plf_dir "${plf_hive_SOURCE_DIR}")
@@ -195,6 +195,7 @@ endif()
 #   A plain program (the examples): one CTest test that passes when it exits with 0.
 # mmj_gtest(<name> <source> [LIBS ...] [DEFS ...] [LABELS ...] [NO_SAN])
 #   A GoogleTest program: each of its tests becomes a CTest test named <name>.<Suite>.<Test>.
+# <source> may be a list of sources, passed quoted: mmj_gtest(name "${SOURCES}" ...).
 function(mmj_target name source)
     cmake_parse_arguments(T "NO_SAN" "" "LIBS;DEFS;LABELS" ${ARGN})
     add_executable(${name} ${source})
@@ -210,14 +211,14 @@ function(mmj_target name source)
 endfunction()
 function(mmj_test name source)
     cmake_parse_arguments(T "NO_SAN" "" "LIBS;DEFS;LABELS" ${ARGN})
-    mmj_target(${name} ${source} ${ARGN})
+    mmj_target(${name} "${source}" ${ARGN})
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES LABELS "${T_LABELS}"
         ENVIRONMENT "ASAN_OPTIONS=max_malloc_fill_size=0")
 endfunction()
 function(mmj_gtest name source)
     cmake_parse_arguments(T "NO_SAN" "" "LIBS;DEFS;LABELS" ${ARGN})
-    mmj_target(${name} ${source} ${ARGN})
+    mmj_target(${name} "${source}" ${ARGN})
     target_link_libraries(${name} PRIVATE GTest::gtest_main)
     # PRE_TEST: the tests are listed when CTest runs, so a build never runs a test program.
     gtest_discover_tests(${name}
@@ -241,17 +242,20 @@ set(TS ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 set(EX ${CMAKE_CURRENT_SOURCE_DIR}/examples)
 set(STUB ${TS}/index_set/support/stub)
 
-# index_set
-# (moved_from_test, limits_test and the parallel tests cover index_map too, so they link it.)
-foreach(t index_set_test blocks_test expr_test moved_from_test limits_test)
-    mmj_gtest(index_set.${t} ${TS}/index_set/${t}.cpp LIBS mmj::index_map LABELS index_set)
+# index_set: one GoogleTest program per category (see tests/index_set/README.md)
+foreach(t construction_test capacity_test lookup_test modifiers_test iteration_test blocks_test
+          set_algebra_test concurrency_test integration_test)
+    mmj_gtest(index_set.${t} ${TS}/index_set/${t}.cpp LIBS mmj::index_set LABELS index_set)
 endforeach()
 foreach(e ex_set ex_expr ex_conc sieve)
     mmj_test(index_set.${e} ${EX}/index_set/${e}.cpp LIBS mmj::index_set LABELS "index_set;example")
 endforeach()
 
-# index_map
-mmj_gtest(index_map.map_test ${TS}/index_map/map_test.cpp LIBS mmj::index_map LABELS "index_set;index_map")
+# index_map: one GoogleTest program per category (see tests/index_map/README.md)
+foreach(t construction_test capacity_test lookup_test modifiers_test iteration_test exception_safety_test
+          integration_test)
+    mmj_gtest(index_map.${t} ${TS}/index_map/${t}.cpp LIBS mmj::index_map LABELS "index_set;index_map")
+endforeach()
 foreach(e ex_map ex_packed)
     mmj_test(index_map.${e} ${EX}/index_map/${e}.cpp LIBS mmj::index_map LABELS "index_set;index_map;example")
 endforeach()
@@ -274,9 +278,16 @@ if(TBB_FOUND)
              LIBS mmj::index_set_tbb LABELS "index_set;parallel;tbb;example")
 endif()
 
-# hive: the main suite against each implementation
-mmj_gtest(hive.test_reference ${TS}/hive/test_hive.cpp LIBS mmj::hive LABELS hive)
-mmj_gtest(hive.test_bitmap ${TS}/hive/test_hive.cpp LIBS mmj::hive DEFS HIVE_BITMAP LABELS hive)
+# hive: the main suite against each implementation. One program per implementation, built from
+# one file per C++26 [hive] subclause plus exception safety, extensions and integration tests
+# (tests/hive/README.md); its tests are named <program>.<Category>.<Contract>.
+set(HIVE_SUITE)
+foreach(f construction iterators capacity modifiers operations erasure exception_safety
+          extensions integration)
+    list(APPEND HIVE_SUITE ${TS}/hive/${f}_test.cpp)
+endforeach()
+mmj_gtest(hive.test_reference "${HIVE_SUITE}" LIBS mmj::hive LABELS hive)
+mmj_gtest(hive.test_bitmap "${HIVE_SUITE}" LIBS mmj::hive DEFS HIVE_BITMAP LABELS hive)
 foreach(force 0 1 2)
     if(force EQUAL 0)
         set(defs "")
@@ -285,29 +296,29 @@ foreach(force 0 1 2)
         set(defs MMJ_HIVE_SKIPFIELD_FORCE=${force})
         set(sfx _force${force})
     endif()
-    mmj_gtest(hive.test_skipfield${sfx} ${TS}/hive/test_hive.cpp LIBS mmj::hive
+    mmj_gtest(hive.test_skipfield${sfx} "${HIVE_SUITE}" LIBS mmj::hive
              DEFS HIVE_SKIPFIELD ${defs} LABELS hive)
     mmj_gtest(hive.order_check${sfx} ${TS}/hive/order_check.cpp LIBS mmj::hive
              DEFS MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT=100 ${defs} LABELS hive)
 endforeach()
 # The skipfield suite with its for_each kept to portable code (no SSE2 or NEON live-slot masks).
-mmj_gtest(hive.test_skipfield_portable ${TS}/hive/test_hive.cpp LIBS mmj::hive
+mmj_gtest(hive.test_skipfield_portable "${HIVE_SUITE}" LIBS mmj::hive
          DEFS HIVE_SKIPFIELD MMJ_HIVE_NATIVE_VECTORISED=0 LABELS hive)
 # Both layouts with for_each's software prefetches turned off.
-mmj_gtest(hive.test_bitmap_noprefetch ${TS}/hive/test_hive.cpp LIBS mmj::hive
+mmj_gtest(hive.test_bitmap_noprefetch "${HIVE_SUITE}" LIBS mmj::hive
          DEFS HIVE_BITMAP MMJ_HIVE_CACHE_PREFETCH=0 LABELS hive)
-mmj_gtest(hive.test_skipfield_noprefetch ${TS}/hive/test_hive.cpp LIBS mmj::hive
+mmj_gtest(hive.test_skipfield_noprefetch "${HIVE_SUITE}" LIBS mmj::hive
          DEFS HIVE_SKIPFIELD MMJ_HIVE_CACHE_PREFETCH=0 LABELS hive)
 # The standard interface alone (MMJ_HIVE_EXTENSIONS=0): the main suite without its tests of
 # extensions, and a check that every extension is gone. (With the option OFF, everything is built
 # that way already.)
 if(MMJ_HIVE_EXTENSIONS)
     set(hive_std_defs MMJ_HIVE_EXTENSIONS=0)
-    mmj_gtest(hive.std.test_reference ${TS}/hive/test_hive.cpp LIBS mmj::hive
+    mmj_gtest(hive.std.test_reference "${HIVE_SUITE}" LIBS mmj::hive
              DEFS ${hive_std_defs} LABELS hive)
-    mmj_gtest(hive.std.test_bitmap ${TS}/hive/test_hive.cpp LIBS mmj::hive
+    mmj_gtest(hive.std.test_bitmap "${HIVE_SUITE}" LIBS mmj::hive
              DEFS HIVE_BITMAP ${hive_std_defs} LABELS hive)
-    mmj_gtest(hive.std.test_skipfield ${TS}/hive/test_hive.cpp LIBS mmj::hive
+    mmj_gtest(hive.std.test_skipfield "${HIVE_SUITE}" LIBS mmj::hive
              DEFS HIVE_SKIPFIELD ${hive_std_defs} LABELS hive)
 else()
     set(hive_std_defs "")
@@ -319,6 +330,14 @@ foreach(e ex_hive ex_get_iterator ex_limits delaunay)
 endforeach()
 mmj_gtest(hive.allocator_check ${TS}/hive/allocator_check.cpp LIBS mmj::hive LABELS hive)
 mmj_gtest(hive.cached_iterator_check ${TS}/hive/cached_iterator_check.cpp LIBS mmj::hive LABELS hive)
+
+# debug_hive<H> (hive_debug.hpp), the opt-in checked wrapper: correct use raises no alarms, and
+# each misuse aborts with its message (death tests). Also with the standard interface alone.
+mmj_gtest(hive_debug.test ${TS}/hive_debug/debug_hive_test.cpp LIBS mmj::hive LABELS "hive;hive_debug")
+mmj_gtest(hive_debug.death_test ${TS}/hive_debug/debug_hive_death_test.cpp LIBS mmj::hive
+         LABELS "hive;hive_debug")
+mmj_gtest(hive_debug.std.test ${TS}/hive_debug/debug_hive_test.cpp LIBS mmj::hive
+         DEFS ${hive_std_defs} LABELS "hive;hive_debug")
 
 # Everything below uses the hive extensions.
 if(MMJ_HIVE_EXTENSIONS)
@@ -380,11 +399,14 @@ endif()  # MMJ_HIVE_EXTENSIONS
 
 if(MMJ_PLF_COMPARISON)
     # Our hive test suite run against plf::hive (not a CTest test: plf fails a few checks).
-    mmj_target(hive_test_plf ${TS}/hive/test_hive.cpp
+    mmj_target(hive_test_plf "${HIVE_SUITE}"
                LIBS mmj_plf_hive GTest::gtest_main DEFS HIVE_PLF)
     set_target_properties(hive_test_plf PROPERTIES EXCLUDE_FROM_ALL TRUE)
     target_include_directories(hive_test_plf PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 endif()
+
+# Complexity tests (tests/complexity/): work counted from outside at n, 2n and 4n.
+add_subdirectory(tests/complexity)
 
 # ---- benchmark results in the docs -------------------------------------------------------
 # Every benchmark number in the docs matches benchmarks/results/metrics.json. (The benchmarks

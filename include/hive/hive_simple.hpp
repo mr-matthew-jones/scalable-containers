@@ -70,6 +70,7 @@
 //       // iterators
 //       begin, end, cbegin, cend, rbegin, rend, crbegin, crend
 //       block_range blocks() noexcept;  block_range blocks() const noexcept;  // EXTENSION
+//       template <class F> F for_each(F f);  template <class F> F for_each(F f) const;  // EXTENSION
 //       hive_block<iterator> block(const_iterator);  // EXTENSION, O(1); also const
 //
 //       // size and capacity
@@ -103,7 +104,6 @@
 //   // free functions
 //   void swap(hive&, hive&);
 //   size_type erase(hive&, const U& value);  size_type erase_if(hive&, Pred);
-//   F for_each(hive&, F f);                                  // EXTENSION
 //   void parallel_for_each(hive&, F&& f);  // EXTENSION, in "hive_parallel.hpp" (oneTBB)
 //
 //   // iterator functions, found by ADL when called unqualified;
@@ -417,7 +417,7 @@ class hive_simple {
                 return difference_type(count(first.g_, first.i_, last.i_));
             }
             std::size_t n = count(first.g_, first.i_, first.g_->last);
-            for (auto* g = first.g_->next; g != last.g_; g = g->next) {
+            for (decltype(first.g_) g = first.g_->next; g != last.g_; g = g->next) {
                 n += g->size;
             }
             return difference_type(n + count(last.g_, last.g_->skip[0], last.i_));
@@ -526,6 +526,7 @@ public:
             steal(o);
         } else {
             insert(std::make_move_iterator(o.begin()), std::make_move_iterator(o.end()));
+            o.clear();   // [hive.cons]: x.empty() is true afterwards
         }
     }
 
@@ -616,6 +617,20 @@ public:
     }
     hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_simple, true>::make(this, pos.g_);
+    }
+    // Extension: f(x) for every element, in iteration order. The same as
+    // for (auto& x : *this) f(x), here simply a loop over each block (the scalable
+    // layouts visit each block directly). Returns f, like std::for_each.
+    // A member, as in index_set, since std::ranges::for_each never finds a free overload.
+    // Precondition: f may modify the element it is given, but must not insert into or erase
+    // from the hive.
+    template <class F>
+    F for_each(F f) {  // EXTENSION
+        return detail::hive_for_each(*this, std::move(f));
+    }
+    template <class F>
+    F for_each(F f) const {  // EXTENSION
+        return detail::hive_for_each(*this, std::move(f));
     }
 #endif
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }

@@ -67,7 +67,7 @@ struct hive_pool {
     value_type* insert(const value_type& v) { return &*h.insert(v); }
     void erase(value_type* p) { h.erase(h.get_iterator(p)); }
     template <class F> void for_each(F&& f) {
-        if constexpr (HasBlocks) mc::for_each(h, f);
+        if constexpr (HasBlocks) h.for_each(f);
         else for (auto& x : h) f(x);
     }
     template <class P> std::size_t erase_if(P&& p) { return detail::erase_if_adl(h, p); }

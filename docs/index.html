@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scalable Containers</title>
-<meta name="claude:search" content="Overview of Scalable Containers, header-only C++20 containers for large, densely used data: index_set, index_map with dense or packed storage, and C++26 std::hive with constant-time get_iterator(). Links to the reference pages, a complexity table with measured timings, and memory notes.">
+<meta name="claude:search" content="Overview of Scalable Containers, header-only C++20 containers for large, densely used data: C++26 std::hive with constant-time get_iterator(), index_set, and index_map with dense or packed storage. Links to the reference pages, a complexity table with measured timings, and memory notes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 </style>
 
 <header><div class="in"><b>Scalable Containers</b><nav id="nav">
-<a href="#overview">Overview</a><a href="index_set/index_containers_reference.html#index-set">index_set</a><a href="index_set/index_containers_reference.html#index-map">index_map</a><a href="hive/hive_reference.html#overview">hive</a>
+<a href="#overview">Overview</a><a href="hive/hive_reference.html#overview">hive</a><a href="index_set/index_containers_reference.html#index-set">index_set</a><a href="index_set/index_containers_reference.html#index-map">index_map</a>
 </nav></div></header>
 
 <main>
@@ -73,33 +73,33 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <div class="crumb">mmj::containers</div>
 <h1>Scalable Containers</h1>
 <p>C++ containers for large, dense datasets of up to billions of elements, with fast, predictable insertion, erasure, lookup and iteration. Every common operation takes constant time, actual or amortised, and that constant is small: compact bit-level storage and cache-friendly layouts keep operations to a few nanoseconds typically and rarely more than about 100, tens of millions per second on one thread, whether a container holds a thousand elements or a billion.</p>
-<p>The library has two families. The <strong>index containers</strong> hold sets and maps of unsigned indices of up to 32 bits, such as vertex, element or particle numbers, in compact bit-level storage with ordered traversal and parallel loops. The <strong>hives</strong> are implementations of C++26 <code>std::hive</code> for objects that must never move, and they strengthen the C++26 requirements: turning a pointer back into an iterator (<code>get_iterator()</code>) takes constant time, where C++26 allows time linear in the number of active blocks. So plain element pointers can serve as handles.</p>
-<p>Everything is header-only C++20 in namespace <code>mmj::containers</code> (C++23 library features are used where available), and depends only on the standard library, with optional oneTBB for parallel loops. It is tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. libc++ has <code>std::atomic_ref</code> only from version 19 (Xcode 16.3 or later on macOS), so <code>index_set</code> needs libc++ 19 or later there; the hives work with older libc++.</p>
+<p>The library has two families. The <strong>hives</strong> are implementations of C++26 <code>std::hive</code> for objects that must never move, and they strengthen the C++26 requirements: turning a pointer back into an iterator (<code>get_iterator()</code>) takes constant time, where C++26 allows time linear in the number of active blocks. So plain element pointers can serve as handles. The <strong>index containers</strong> hold sets and maps of unsigned indices of up to 32 bits, such as vertex, element or particle numbers, in compact bit-level storage with ordered traversal and parallel loops.</p>
+<p>Everything is header-only C++20 in namespace <code>mmj::containers</code> (C++23 library features are used where available), and depends only on the standard library, with optional oneTBB for parallel loops. It is tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. libc++ has <code>std::atomic_ref</code> only from version 19 (Xcode 16.3 or later on macOS), so the hives work with older libc++ but <code>index_set</code> needs libc++ 19 or later there.</p>
 
 <h2 id="highlights">Highlights</h2>
 <ul>
 <li><strong>Constant time at any size.</strong> Insert, erase, lookup and stepping stay constant time, actual or amortised, from thousands of elements to billions.</li>
-<li><strong>Two tuned layouts each.</strong> <code>index_map</code> comes dense or packed, and <code>hive</code> comes bitmap or skipfield. Each suits a different workload, and switching is one template argument.</li>
+<li><strong>Two tuned layouts each.</strong> <code>hive</code> comes bitmap or skipfield, and <code>index_map</code> comes dense or packed. Each suits a different workload, and switching is one template argument.</li>
 <li><strong>Pointers make good handles.</strong> A hive turns an element pointer back into an iterator in constant time, a stronger guarantee than C++26 asks for.</li>
-<li><strong>Fast whole-container loops.</strong> Loop block by block, use a <code>for_each()</code> that can beat an ordinary loop, or spread the work over threads with oneTBB, for both the index containers and the hives.</li>
-<li><strong>Compact.</strong> An <code>index_set</code> takes about one bit per possible index, so 100 million indices fit in 12.7 MB.</li>
+<li><strong>Fast whole-container loops.</strong> Loop block by block, use a <code>for_each()</code> that can beat an ordinary loop, or spread the work over threads with oneTBB, for both the hives and the index containers.</li>
 <li><strong>Standard where it can be.</strong> The hives follow C++26 <code>std::hive</code>, and every extension is clearly marked, in the code and in these pages.</li>
+<li><strong>Compact.</strong> An <code>index_set</code> takes about one bit per possible index, so 100 million indices fit in 12.7 MB.</li>
 </ul>
 
 <div class="cmp">
-<div><h3><a href="index_set/index_containers_reference.html#index-set">index_set</a></h3><p>An ordered set of indices, like <code>std::set&lt;std::uint32_t&gt;</code> over a fixed range. One bit per index plus 1.6%: 100 million indices take 12.7 MB. Lazy set algebra, parallel traversal and lock-free concurrent insert.</p></div>
-<div><h3><a href="index_set/index_containers_reference.html#index-map">index_map&lt;K, V, dense&gt;</a></h3><p>An ordered map from index to value, like <code>std::map&lt;K, V&gt;</code>, with one value slot per possible key. Best for dense data and small values. References to values never move.</p></div>
-<div><h3><a href="index_set/index_containers_reference.html#packed-index-map">index_map&lt;K, V, packed&gt;</a></h3><p>The same interface, with values packed into a vector of exactly <code>size()</code> entries. Best for sparse data and large values. The fastest traversal is one contiguous pass.</p></div>
 <div><h3><a href="hive/hive_reference.html#bitmap-hive">hive&lt;T, bitmap&gt;</a></h3><p>The all-round hive. Least memory for large hives, the fastest refilling of erased slots and constant-time <code>get_iterator()</code>.</p></div>
 <div><h3><a href="hive/hive_reference.html#skipfield-hive">hive&lt;T, skipfield&gt;</a></h3><p>The hive for traversal-heavy work. The fastest dense iteration, 16-byte iterators and constant-time <code>get_iterator()</code>.</p></div>
 <div><h3><a href="hive/hive_reference.html#reference-hive">hive_simple&lt;T&gt;</a></h3><p>A simple <code>std::hive</code> written to be read, and the baseline <code>hive</code> is tested and measured against.</p></div>
+<div><h3><a href="index_set/index_containers_reference.html#index-set">index_set</a></h3><p>An ordered set of indices, like <code>std::set&lt;std::uint32_t&gt;</code> over a fixed range. One bit per index plus 1.6%: 100 million indices take 12.7 MB. Lazy set algebra, parallel traversal and lock-free concurrent insert.</p></div>
+<div><h3><a href="index_set/index_containers_reference.html#index-map">index_map&lt;K, V, dense&gt;</a></h3><p>An ordered map from index to value, like <code>std::map&lt;K, V&gt;</code>, with one value slot per possible key. Best for dense data and small values. References to values never move.</p></div>
+<div><h3><a href="index_set/index_containers_reference.html#packed-index-map">index_map&lt;K, V, packed&gt;</a></h3><p>The same interface, with values packed into a vector of exactly <code>size()</code> entries. Best for sparse data and large values. The fastest traversal is one contiguous pass.</p></div>
 </div>
-<p>The layout of <code>index_map</code> is a template argument with no default (<code>index_map_layout::dense</code> or <code>::packed</code>), so the choice is always written down. The layout of <code>hive</code> defaults to <code>hive_layout::bitmap</code>, the all-round choice; <code>hive_layout::skipfield</code> is chosen on purpose for traversal-heavy code. Each reference page has a comparison to help choose, and the hive page has a short <a href="hive/hive_reference.html#overview">which hive do I want</a> guide.</p>
+<p>The layout of <code>hive</code> defaults to <code>hive_layout::bitmap</code>, the all-round choice, and comes after the allocator, so <code>hive&lt;T&gt;</code> and <code>hive&lt;T, Allocator&gt;</code> are drop-in replacements for <code>std::hive</code>; <code>hive_layout::skipfield</code> is chosen on purpose for traversal-heavy code. The layout of <code>index_map</code> is a template argument with no default (<code>index_map_layout::dense</code> or <code>::packed</code>), so the choice is always written down. Each reference page has a comparison to help choose, and the hive page has a short <a href="hive/hive_reference.html#overview">which hive do I want</a> guide.</p>
 
 <h2>Reference pages</h2>
 <table class="stack"><thead><tr><th>Page</th><th>Covers</th></tr></thead><tbody>
-<tr><td><a href="index_set/index_containers_reference.html">Index containers reference</a></td><td><code>index_set</code>, set expressions, <code>index_map</code> with dense and packed layout, <code>parallel_for_each()</code>, and <a href="index_set/index_containers_reference.html#map-comparison">the two layouts side by side</a></td></tr>
 <tr><td><a href="hive/hive_reference.html">Hive reference</a></td><td>Which hive to choose, the shared hive interface, <code>hive</code> with both layouts, <code>hive_simple</code>, and <a href="hive/hive_reference.html#comparison">the three side by side</a></td></tr>
+<tr><td><a href="index_set/index_containers_reference.html">Index containers reference</a></td><td><code>index_set</code>, set expressions, <code>index_map</code> with dense and packed layout, <code>parallel_for_each()</code>, and <a href="index_set/index_containers_reference.html#map-comparison">the two layouts side by side</a></td></tr>
 </tbody></table>
 
 <h2 id="complexity">Common operations</h2>
@@ -109,19 +109,19 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 @media(max-width:600px){.cx.stack td{padding-inline-start:10.5em}.cx.stack td::before{width:10em;margin-inline-start:-10.5em}}
 </style>
 <p>Constant time throughout, except where marked. <span class="bad">Red</span> marks an operation that is not constant time, and amortised means an occasional growth step is spread over many calls. Bulk operations such as <code>clear()</code>, copying and destruction are linear, as in the standard containers.</p>
-<table class="cx stack"><thead><tr><th>Operation</th><th>index_set</th><th>index_map dense</th><th>index_map packed</th><th>hive</th><th>hive_simple</th></tr></thead><tbody>
-<tr><td>Insert</td><td>O(1)</td><td>O(1)</td><td>O(1) amortised</td><td>O(1) amortised</td><td>O(1) amortised</td></tr>
+<table class="cx stack"><thead><tr><th>Operation</th><th>hive</th><th>hive_simple</th><th>index_set</th><th>index_map dense</th><th>index_map packed</th></tr></thead><tbody>
+<tr><td>Insert</td><td>O(1) amortised</td><td>O(1) amortised</td><td>O(1)</td><td>O(1)</td><td>O(1) amortised</td></tr>
 <tr><td>Erase</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
-<tr><td>Lookup</td><td>O(1) <code>contains()</code></td><td>O(1) <code>find()</code>, <code>at()</code></td><td>O(1) <code>find()</code>, <code>at()</code></td><td>O(1) <code>get_iterator()</code> from a pointer</td><td class="bad">O(blocks) <code>get_iterator()</code></td></tr>
+<tr><td>Lookup</td><td>O(1) <code>get_iterator()</code> from a pointer</td><td class="bad">O(blocks) <code>get_iterator()</code></td><td>O(1) <code>contains()</code></td><td>O(1) <code>find()</code>, <code>at()</code></td><td>O(1) <code>find()</code>, <code>at()</code></td></tr>
 <tr><td>Iteration step (<code>begin()</code>, <code>++</code>)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
 <tr><td><code>empty()</code></td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
-<tr><td><code>size()</code></td><td class="bad">O(used words): linear</td><td class="bad">O(used words): linear</td><td>O(1)</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td><code>size()</code></td><td>O(1)</td><td>O(1)</td><td class="bad">O(used words): linear</td><td class="bad">O(used words): linear</td><td>O(1)</td></tr>
 <tr class="g"><td colspan="6">Bulk and less common operations</td></tr>
-<tr><td>Full traversal</td><td>O(members)</td><td>O(entries)</td><td>O(entries)</td><td>O(elements)</td><td>O(elements)</td></tr>
-<tr><td><code>clear()</code></td><td>O(used words)</td><td>O(entries)</td><td>O(entries)</td><td>O(elements)</td><td>O(elements)</td></tr>
-<tr><td>Construct with a capacity</td><td>O(capacity / 64)</td><td>O(capacity / 64)</td><td>O(capacity / 64)</td><td>O(1)</td><td>O(1)</td></tr>
-<tr><td><code>advance()</code>, <code>distance()</code></td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>O(blocks crossed)</td><td>O(blocks crossed)</td></tr>
-<tr><td><code>reserve()</code>, <code>shrink_to_fit()</code></td><td>O(capacity / 64)</td><td colspan="2">O(capacity / 64 + entries)</td><td colspan="2">Linear in the blocks or elements moved</td></tr>
+<tr><td>Full traversal</td><td>O(elements)</td><td>O(elements)</td><td>O(members)</td><td>O(entries)</td><td>O(entries)</td></tr>
+<tr><td><code>clear()</code></td><td>O(elements)</td><td>O(elements)</td><td>O(used words)</td><td>O(entries)</td><td>O(entries)</td></tr>
+<tr><td>Construct with a capacity</td><td>O(1)</td><td>O(1)</td><td>O(capacity / 64)</td><td>O(capacity / 64)</td><td>O(capacity / 64)</td></tr>
+<tr><td><code>advance()</code>, <code>distance()</code></td><td>O(blocks crossed)</td><td>O(blocks crossed)</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+<tr><td><code>reserve()</code>, <code>shrink_to_fit()</code></td><td colspan="2">Linear in the blocks or elements moved</td><td>O(capacity / 64)</td><td colspan="2">O(capacity / 64 + entries)</td></tr>
 </tbody></table>
 <p>Constant here means the cost has a fixed upper bound that does not grow with the container, and typical operations cost much less than that bound. In the index containers an insert writes at most 6 memory words and an iteration step reads at most 11, because the summary hierarchy has at most 6 levels for 2<sup>32</sup> keys. Most operations touch a single word, and even the worst case stays fast:</p>
 <table class="stack"><thead><tr><th><code>index_set</code>, capacity 2<sup>32</sup></th><th>Typical</th><th>Worst case</th></tr></thead><tbody>
@@ -132,28 +132,28 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <p>The worst cases are set mostly by cache misses, not by the number of levels. An expensive iteration step happens only where members are far apart, so a full traversal of densely used keys runs at the typical rate. Measured with <code>benchmarks/index_set/bench_index_set.cpp</code> on <!--m:meta.index_set.date-->13 Dec 2026<!--/m-->: <!--m:meta.index_set.compiler-->GCC 13.3<!--/m-->, <code>-O3</code> (CMake Release), <!--m:meta.index_set.machine-->4 logical CPUs, Intel Xeon Processor @ 2.10GHz<!--/m-->, best of 5 runs.</p>
 <p>The exceptions, in full:</p>
 <ul>
-<li><code>index_set::size()</code> and <code>index_map::size()</code> count the members, in time proportional to the 64-index words in use. Use <code>empty()</code> to test for no members, which is O(1). With packed layout, <code>size()</code> is O(1).</li>
 <li><code>hive_simple::get_iterator()</code> searches the blocks: linear in the number of active blocks, which is what C++26 requires. <code>hive</code> strengthens this to constant time with either layout.</li>
-<li>Insertion into a packed <code>index_map</code> is amortised because its value vector grows. A hive insert that needs a new block pays for allocating it, which is spread over the block's slots.</li>
+<li><code>index_set::size()</code> and <code>index_map::size()</code> count the members, in time proportional to the 64-index words in use. Use <code>empty()</code> to test for no members, which is O(1). With packed layout, <code>size()</code> is O(1).</li>
+<li>A hive insert that needs a new block pays for allocating it, which is spread over the block's slots. Insertion into a packed <code>index_map</code> is amortised because its value vector grows.</li>
 </ul>
 
 <h2>Built for large, dense data</h2>
 <table class="stack"><thead><tr><th>Container</th><th>Memory</th><th>Scale</th></tr></thead><tbody>
+<tr><td><code>hive</code></td><td>About <!--m:hive.memory.1M_elements.8B.bitmap-->6%<!--/m--> (bitmap) or <!--m:hive.memory.1M_elements.8B.skipfield-->28%<!--/m--> (skipfield) over the elements at 1M 8-byte elements</td><td>Measured to 100M elements: pointer to iterator takes <!--m:hive.get_iterator.10M_elements.8B.skipfield,hive.get_iterator.10M_elements.8B.bitmap-->38&ndash;49 ns<!--/m--> at 10M elements, and <!--m:hive.get_iterator.100M_elements.8B.skipfield,hive.get_iterator.100M_elements.8B.bitmap-->70&ndash;82 ns<!--/m--> at 100M as cache misses grow</td></tr>
 <tr><td><code>index_set</code></td><td>1 bit per possible index, plus 1.6%, whatever the number of members</td><td>Up to 2<sup>32</sup> indices. Smaller than <code>std::set</code> once more than 1 index in 380 is a member</td></tr>
 <tr><td><code>index_map</code>, dense</td><td>The key set plus one value slot per possible key</td><td>Best when many keys are used, or values are 4 bytes or less</td></tr>
 <tr><td><code>index_map</code>, packed</td><td>The key set, 4 bytes per possible key, plus the stored values and their keys</td><td>Best when fewer keys are used, or values are large</td></tr>
-<tr><td><code>hive</code></td><td>About <!--m:hive.memory.1M_elements.8B.bitmap-->6%<!--/m--> (bitmap) or <!--m:hive.memory.1M_elements.8B.skipfield-->28%<!--/m--> (skipfield) over the elements at 1M 8-byte elements</td><td>Measured to 100M elements: pointer to iterator takes <!--m:hive.get_iterator.10M_elements.8B.skipfield,hive.get_iterator.10M_elements.8B.bitmap-->38&ndash;49 ns<!--/m--> at 10M elements, and <!--m:hive.get_iterator.100M_elements.8B.skipfield,hive.get_iterator.100M_elements.8B.bitmap-->70&ndash;82 ns<!--/m--> at 100M as cache misses grow</td></tr>
 </tbody></table>
 <p>The index containers suit dense key ranges: memory follows the capacity, not the number of entries. A few members scattered over a huge range are cheaper in a <code>std::set</code> or a sorted vector.</p>
 
 <h2>Headers</h2>
 <table class="stack"><thead><tr><th>Header</th><th>Provides</th></tr></thead><tbody>
+<tr><td><code>hive/hive.hpp</code></td><td><code>hive</code> with both layouts, <code>hive_layout</code> and <code>pmr::hive</code></td></tr>
+<tr><td><code>hive/hive_simple.hpp</code></td><td><code>hive_simple</code></td></tr>
 <tr><td><code>index_set/index_set.hpp</code></td><td><code>index_set</code>, insert modes and set expressions</td></tr>
 <tr><td><code>index_set/index_set_parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_set</code> and set expressions (needs oneTBB)</td></tr>
 <tr><td><code>index_map/index_map.hpp</code></td><td><code>index_map</code> with both layouts</td></tr>
 <tr><td><code>index_map/index_map_parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_map</code>, and for sets too (needs oneTBB)</td></tr>
-<tr><td><code>hive/hive.hpp</code></td><td><code>hive</code> with both layouts, <code>hive_layout</code> and <code>pmr::hive</code></td></tr>
-<tr><td><code>hive/hive_simple.hpp</code></td><td><code>hive_simple</code></td></tr>
 </tbody></table>
 <p>Build and test with CMake from the workspace root: <code>cmake --preset asan &amp;&amp; cmake --build --preset asan &amp;&amp; ctest --preset asan</code>. See <code>README.md</code> there.</p>
 </section>

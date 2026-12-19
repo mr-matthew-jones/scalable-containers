@@ -45,38 +45,36 @@ def points(metrics):
 
 
 def svg(metrics, meta=None):
+    # Sized to stay legible on a phone: a narrow canvas, large type and a key below the plot,
+    # rather than labels crowded at the line ends.
     data = points(metrics)
-    W, H = 800, 470
-    L, R, T, B = 52, 230, 92, 50
+    W, H = 600, 560
+    L, R, T, B = 58, 18, 78, 150
     pw, ph = W - L - R, H - T - B
     vals = [v for pts in data.values() for _, v in pts]
     lo = 10 ** math.floor(math.log10(min(vals)))
     hi = 10 ** math.ceil(math.log10(max(vals)))
     X = lambda v: L + v / 100 * pw
     Y = lambda v: T + ph - (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * ph
-    colour = {c: col for c, _, col, _ in CONTAINERS}
     label_of = {c: name for c, name, _, _ in CONTAINERS}
     loop_of = {loop: (name, dash) for loop, name, dash in LOOPS}
 
     o = [f'<svg class="lrg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" '
          f'style="max-width:100%;height:auto" role="img" aria-labelledby="lrg-title">',
-         '<style>.lrg text{font:12px "Noto Sans",system-ui,sans-serif;fill:var(--mute,#62656b)}'
+         '<style>.lrg text{font:15px "Noto Sans",system-ui,sans-serif;fill:var(--mute,#62656b)}'
          '.lrg .ink{fill:var(--ink,#1b1b1b)}.lrg .bg{fill:var(--bg,#fff)}'
          '.lrg .grid{stroke:var(--line,#d7d9de);stroke-width:1}'
          + ''.join(f'.lrg .l-{c}{{stroke:{col};fill:none}}.lrg .d-{c}{{stroke:{col};fill:{col}}}'
                    for c, _, col, _ in CONTAINERS)
-         + '.lrg polyline{stroke-width:2;stroke-linejoin:round;stroke-linecap:round}</style>',
+         + '.lrg polyline{stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}</style>',
          '<title id="lrg-title">Iteration cost per live element against occupancy at 100M slots: '
          'hive_skipfield and hive_bitmap through for_each with and without prefetching and a plain '
          'loop, plf::hive, and a vector of the live elements</title>',
          f'<rect class="bg" width="{W}" height="{H}"/>',
-         f'<text class="ink" x="{L}" y="24" style="font-size:16px;font-weight:600">'
+         f'<text class="ink" x="{L}" y="28" style="font-size:20px;font-weight:600">'
          'Iteration at scale: 100M slots</text>',
-         f'<text x="{L}" y="42">ns per live element, log scale, lower is better. 100M 16-byte '
-         'elements inserted, then erased at</text>',
-         f'<text x="{L}" y="57">random down to the occupancy shown. The visitor clears one member. '
-         'The vector holds only the live</text>',
-         f'<text x="{L}" y="72">elements, walked by a plain loop: the packed-array reference.</text>']
+         f'<text x="{L}" y="50">ns per live element, log scale, lower is better.</text>',
+         f'<text x="{L}" y="68">16-byte elements; the visitor clears one member.</text>']
     v = lo
     while v <= hi * 1.0001:
         for m in (1, 2, 5):
@@ -86,16 +84,15 @@ def svg(metrics, meta=None):
             y = Y(t)
             o.append(f'<line class="grid" x1="{L}" x2="{L + pw}" y1="{y:.1f}" y2="{y:.1f}"'
                      + ('' if m == 1 else ' style="stroke-dasharray:2 3"') + '/>')
-            o.append(f'<text x="{L - 8}" y="{y + 4:.1f}" text-anchor="end">{t:g}</text>')
+            o.append(f'<text x="{L - 8}" y="{y + 5:.1f}" text-anchor="end">{t:g}</text>')
         v *= 10
-    for p in range(0, 101, 10):
-        o.append(f'<text x="{X(p):.1f}" y="{T + ph + 20}" text-anchor="middle">{p}%</text>')
-    o.append(f'<text x="{L + pw / 2:.0f}" y="{H - 8}" text-anchor="middle">'
-             'occupancy (live elements as a share of slots)</text>')
-    o.append(f'<text x="14" y="{T + ph / 2:.0f}" text-anchor="middle" '
-             f'transform="rotate(-90 14 {T + ph / 2:.0f})">ns / live element</text>')
+    for p in range(0, 101, 20):
+        o.append(f'<text x="{X(p):.1f}" y="{T + ph + 22}" text-anchor="middle">{p}%</text>')
+    o.append(f'<text x="{L + pw / 2:.0f}" y="{T + ph + 44}" text-anchor="middle">'
+             'occupancy (live share of slots)</text>')
+    o.append(f'<text x="16" y="{T + ph / 2:.0f}" text-anchor="middle" '
+             f'transform="rotate(-90 16 {T + ph / 2:.0f})">ns / live element</text>')
 
-    ends = []
     for c, loop in SERIES:
         if (c, loop) not in data:
             continue
@@ -107,24 +104,22 @@ def svg(metrics, meta=None):
                  + f'"{d}/>')
         label = label_of[c] if c in ('plf', 'vector') else f'{label_of[c]}, {name}'
         for (x, y), (p, val) in zip(xy, pts):
-            o.append(f'<circle class="d-{c}" cx="{x:.1f}" cy="{y:.1f}" r="3">'
+            o.append(f'<circle class="d-{c}" cx="{x:.1f}" cy="{y:.1f}" r="3.5">'
                      f'<title>{html.escape(label)} at {p}% occupancy: {val:.2f} ns</title></circle>')
-        ends.append([xy[-1][1], label])
-    ends.sort()  # end labels, spread at least 15 px apart, kept inside the plot
-    for i in range(1, len(ends)):
-        ends[i][0] = max(ends[i][0], ends[i - 1][0] + 15)
-    ends[-1][0] = min(ends[-1][0], T + ph - 4)
-    for i in range(len(ends) - 2, -1, -1):
-        ends[i][0] = min(ends[i][0], ends[i + 1][0] - 15)
-    for y, label in ends:
-        o.append(f'<text class="ink" x="{X(100) + 10:.1f}" y="{y + 4:.1f}">{html.escape(label)}</text>')
 
-    lx, ly = L + pw - 440, T + 4  # legend, top right: line style is how the container is walked
+    # Key below the plot: colour is the container, line style how it is walked.
+    ky = T + ph + 72
+    for i, (c, name, _, _) in enumerate(CONTAINERS):
+        if c == 'plf' and not any(k[0] == 'plf' for k in data):
+            continue
+        x, y = L + (i % 2) * 260, ky + (i // 2) * 24
+        o.append(f'<rect class="d-{c}" x="{x}" y="{y - 11}" width="22" height="12" rx="2"/>'
+                 f'<text class="ink" x="{x + 30}" y="{y}">{html.escape(name)}</text>')
     for i, (_, name, dash) in enumerate(LOOPS):
-        x = lx + i * 165
+        x, y = L + (i % 2) * 260, ky + 54 + (i // 2) * 24
         d = f' stroke-dasharray="{dash}"' if dash else ''
-        o.append(f'<line style="stroke:var(--mute,#62656b);stroke-width:2" x1="{x}" x2="{x + 22}" '
-                 f'y1="{ly + 6}" y2="{ly + 6}"{d}/><text class="ink" x="{x + 28}" y="{ly + 10}">'
+        o.append(f'<line style="stroke:var(--ink,#1b1b1b);stroke-width:2.5" x1="{x}" x2="{x + 22}" '
+                 f'y1="{y - 5}" y2="{y - 5}"{d}/><text class="ink" x="{x + 30}" y="{y}">'
                  f'{html.escape(name)}</text>')
     o.append('</svg>')
     return '\n'.join(o)

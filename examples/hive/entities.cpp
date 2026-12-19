@@ -58,9 +58,9 @@ int main() {
             }
         }
 
-        // Move: rocks fall, missiles steer towards their rock. for_each(world, f) visits every
+        // Move: rocks fall, missiles steer towards their rock. world.for_each(f) visits every
         // entity, block by block; f may change entities but not insert or erase them.
-        for_each(world, [](Entity& e) {
+        world.for_each([](Entity& e) {
             if (e.kind == Kind::missile && e.target) {
                 const float dx = e.target->x - e.x, dy = e.target->y - e.y;
                 const float d = std::hypot(dx, dy);

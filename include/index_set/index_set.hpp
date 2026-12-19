@@ -1088,7 +1088,15 @@ private:
     }
 
     std::size_t capacity_;
+    // Test hook: tests/complexity/ defines MMJ_INDEX_SET_WORD_STORAGE as a std::vector<uint64_t>
+    // whose operator[] counts calls, to check the word bounds in COMPLEXITY. Every word access
+    // goes through operator[]. Not for other use: it changes the class, so the whole program
+    // must agree on it.
+#ifdef MMJ_INDEX_SET_WORD_STORAGE
+    MMJ_INDEX_SET_WORD_STORAGE bits_;
+#else
     std::vector<std::uint64_t> bits_;           // plain words; insert() uses std::atomic_ref
+#endif
     std::unique_ptr<index_set> summary_;         // members = indices of non-empty words of bits_
 };
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// Plain iteration against h.blocks(), for_each(h, f), erase_if(h, pred) and
+// Plain iteration against h.blocks(), h.for_each(f), erase_if(h, pred) and
 // parallel_for_each(h, f), for each hive layout, at 10M elements with 0%, 50% or 90% erased.
 // Times are ns per live element.
 //
@@ -75,11 +75,11 @@ void register_layout(const char* key, int pct) {
         keep(sum);
     });
     // Cheap work per element: shows the overhead of handing out blocks. The free
-    // for_each(h, f), and erase_if(h, pred) with a predicate that erases nothing: the bitmap
+    // h.for_each(f), and erase_if(h, pred) with a predicate that erases nothing: the bitmap
     // layout walks its bitmap words in both.
     add("for_each", [](state&, H& h) {
         double sum = 0;
-        for_each(h, [&](double x) { sum += x; });
+        h.for_each([&](double x) { sum += x; });
         keep(sum);
     });
     add("erase_if_scan", [](state&, H& h) { erase_if(h, [](double x) { return x < -1.0; }); });
