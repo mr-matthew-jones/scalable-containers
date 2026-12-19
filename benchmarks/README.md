@@ -41,6 +41,7 @@ build/bench/benchmarks/index_map_bench --benchmark_format=json
 | `index_set` | `index_set_bench` | `index_set/bench_index_set.cpp` | typical and worst-case insert, `contains()`, `lower_bound()` and iteration at capacity 2<sup>32</sup>; `insert<concurrent>`; set algebra; small, cache-resident sets |
 | `index_map` | `index_map_bench` | `index_map/bench_index_map.cpp` | insert, find (hit and miss), erase and iteration, both layouts, next to `std::unordered_map` and `vector<optional>` |
 | `hive_fancy` (opt-in) | `hive_bench_fancy` | `hive/bench_fancy.cpp` | each hive layout with an offset-pointer (fancy pointer) allocator against the same arena handing out raw pointers; run with `--only hive_fancy` |
+| `hive_large`, `hive_large_noprefetch` (opt-in) | `hive_bench_large`, `hive_bench_large_noprefetch` | `hive/bench_large.cpp` | iteration at 100M slots, 5 to 100% occupancy: both layouts through `for_each()` with and without prefetching and a plain loop, plf::hive, and a vector of the live elements, drawn as `docs/hive/hive_large.svg`; run with `--only hive_large --only hive_large_noprefetch`, needs about 2 GB and 15 minutes |
 | `examples` (opt-in) | `examples_bench` | `examples/bench_examples.cpp` | the `index_set` tutorials (sieve, independent set) at 100M and 10M, next to a `vector<bool>` version; run with `--only examples` |
 | `workloads` (opt-in) | (`run.sh`) | `workloads/` | large-scale workloads up to 100M elements, metrics named `workloads.*`; run with `--workloads` (and `--scales="1M 10M"`), needs about 10 GB and over an hour |
 
@@ -92,7 +93,8 @@ range (`<!--m:A,B-->` gives "35–47 ns"), a ratio (`<!--m:A/B-->` gives "2.3×"
 between `<!--gen:NAME-->` and `<!--/gen:NAME-->` and are defined in `fill_docs.py`; one of
 them, `hive-occupancy` and `hive-occupancy-ops`, are charts (`tools/bench/occupancy_chart.py`),
 which `fill_docs.py` also writes as `docs/hive/hive_occupancy.svg` and
-`docs/hive/hive_occupancy_ops.svg` for the Markdown pages. See the top of `fill_docs.py` for
+`docs/hive/hive_occupancy_ops.svg` for the Markdown pages; `hive-large` is drawn by
+`tools/bench/large_chart.py` and written as `docs/hive/hive_large.svg`. See the top of `fill_docs.py` for
 the full syntax.
 
 The CTest test `docs.benchmark_numbers` runs `fill_docs.py --check`, which fails if any number

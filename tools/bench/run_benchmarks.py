@@ -45,9 +45,13 @@ HIVE_CSV = os.path.join(ROOT, 'benchmarks', 'hive', 'results.csv')
 
 # Each benchmark, the executable it runs, and the metric names it owns (replaced on a rerun).
 BENCHES = {
-    'hive': ('hive_bench', lambda i: i.startswith('hive.') and not i.startswith(('hive.blocks.', 'hive.fancy.', 'hive.occupancy.'))),
+    'hive': ('hive_bench', lambda i: i.startswith('hive.') and not i.startswith(('hive.blocks.', 'hive.fancy.', 'hive.occupancy.', 'hive.large.'))),
     # Plain loop and for_each against occupancy: drawn as a chart in the docs.
     'hive_occupancy': ('hive_bench_occupancy', lambda i: i.startswith('hive.occupancy.')),
+    # Iteration at 100M slots, with and without for_each's prefetching: drawn as a chart in the
+    # docs. Opt-in (--only hive_large --only hive_large_noprefetch): about 2 GB and 15 minutes.
+    'hive_large': ('hive_bench_large', lambda i: i.startswith('hive.large.') and not i.endswith('.for_each_noprefetch')),
+    'hive_large_noprefetch': ('hive_bench_large_noprefetch', lambda i: i.startswith('hive.large.') and i.endswith('.for_each_noprefetch')),
     'hive_blocks': ('hive_bench_blocks', lambda i: i.startswith('hive.blocks.')),
     'index_set': ('index_set_bench', lambda i: i.startswith('index_set.')),
     'index_map': ('index_map_bench', lambda i: i.startswith('index_map.')),

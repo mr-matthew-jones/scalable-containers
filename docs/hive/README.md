@@ -15,10 +15,10 @@ mix C++20 and C++23 translation units in one program. oneTBB only for `hive_para
 | `hive_common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
 | `hive_link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |
 
-Everything is C++26 `std::hive` except what the headers mark `// EXTENSION` (the `hive_layout`
-parameter, `blocks()`, `for_each(h, f)`, `parallel_for_each(h, f)` in `hive_parallel.hpp`, and the
-marker-spacing tuning, fancy-pointer support and `hive_relocation_granularity`) or `// STRONGER` (O(1) `get_iterator()`). The reference page lists them in
-one table.
+Everything is C++26 `std::hive` except what the headers mark `// STRONGER` or `// EXTENSION`.
+Biggest first: O(1) `get_iterator()` (`// STRONGER`), `for_each(h, f)` and `parallel_for_each(h, f)`
+(in `hive_parallel.hpp`), `blocks()`, then the marker-spacing tuning, the `hive_layout` parameter,
+fancy-pointer support and `hive_relocation_granularity`. The reference page lists them in one table.
 
 The extensions compile only when `MMJ_HIVE_EXTENSIONS` is 1, the default. Define it as 0 (in
 CMake, `-DMMJ_HIVE_EXTENSIONS=OFF`, which sets it for everything that links `mmj::hive`) to get the
@@ -39,6 +39,11 @@ build masks of live slots from the skipfield. Define `MMJ_HIVE_NATIVE_VECTORISED
 `-DMMJ_HIVE_NATIVE_VECTORISED=OFF`) to keep to portable code; results are the same, only slower
 inside `for_each` on hives with holes.
 
+`for_each` on either layout also prefetches about 2 KiB ahead while it visits a block that is more
+than half full, which makes a light visitor about 1.5 times faster on large, dense hives that do not
+fit in cache. Define `MMJ_HIVE_CACHE_PREFETCH=0` (CMake: `-DMMJ_HIVE_CACHE_PREFETCH=OFF`) to turn
+it off; results are the same.
+
 Both scalable hives turn an element pointer back into an iterator in constant time
 (`get_iterator`), using a marker every M bytes that leads from any element address to its block.
 
@@ -48,6 +53,16 @@ Iteration cost against occupancy, as a plain loop and through `for_each` (genera
 ![Iteration cost against occupancy for hive_skipfield and hive_bitmap, plain loop and for_each](hive_occupancy.svg)
 
 ![Erase and insert cost against occupancy for hive_skipfield and hive_bitmap](hive_occupancy_ops.svg)
+
+At 100M slots the hive no longer fits in cache, and `for_each` with its prefetching is where the
+design pays off: on a full hive a light visitor runs about 1.4 times faster than a plain loop and
+1.6 times faster than `plf::hive`, and even ahead of a plain loop over a `std::vector` of the live
+elements, which has no software prefetching. Without
+prefetching `for_each` is no faster than the loop. Below about half occupancy all the hives cost the
+same. Measured on a shared cloud machine, so differences under about 10% are noise (details in
+[the reference](hive_reference.html#cmp-large)):
+
+![Iteration cost per live element against occupancy at 100M slots: both hive layouts through for_each with and without prefetching and a plain loop, plf::hive, and a vector of the live elements](hive_large.svg)
 
 Headers are in `include/hive/`; include them as `"hive/hive.hpp"`. Documentation, beside this README
 in `docs/hive/`: `hive_reference.html` (reference, choosing a hive, comparison), and the design

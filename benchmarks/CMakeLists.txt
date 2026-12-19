@@ -14,6 +14,8 @@
 #   hive_bench_blocks   benchmarks/hive/bench_blocks.cpp    (needs oneTBB)
 #   hive_bench_fancy    benchmarks/hive/bench_fancy.cpp
 #   hive_bench_occupancy  benchmarks/hive/bench_occupancy.cpp
+#   hive_bench_large    benchmarks/hive/bench_large.cpp     (100M slots; with plf::hive if MMJ_PLF_COMPARISON)
+#   hive_bench_large_noprefetch  the same, built with MMJ_HIVE_CACHE_PREFETCH=0
 #   index_set_bench     benchmarks/index_set/bench_index_set.cpp
 #   index_map_bench     benchmarks/index_map/bench_index_map.cpp
 #   examples_bench      benchmarks/examples/bench_examples.cpp
@@ -72,6 +74,14 @@ if(MMJ_PLF_COMPARISON)
 endif()
 mmj_bench(hive_bench_fancy ${BM}/hive/bench_fancy.cpp LIBS mmj::hive)
 mmj_bench(hive_bench_occupancy ${BM}/hive/bench_occupancy.cpp LIBS mmj::hive)
+# Iteration at 100M slots (opt-in: run_benchmarks.py --only hive_large --only hive_large_noprefetch).
+mmj_bench(hive_bench_large ${BM}/hive/bench_large.cpp LIBS mmj::hive)
+if(MMJ_PLF_COMPARISON)
+    target_compile_definitions(hive_bench_large PRIVATE WITH_PLF)
+    target_link_libraries(hive_bench_large PRIVATE mmj_plf_hive)
+endif()
+mmj_bench(hive_bench_large_noprefetch ${BM}/hive/bench_large.cpp LIBS mmj::hive)
+target_compile_definitions(hive_bench_large_noprefetch PRIVATE MMJ_HIVE_CACHE_PREFETCH=0)
 mmj_bench(index_set_bench ${BM}/index_set/bench_index_set.cpp LIBS mmj::index_set)
 mmj_bench(index_map_bench ${BM}/index_map/bench_index_map.cpp LIBS mmj::index_map)
 # The index_set tutorial examples, timed at a larger size (opt-in: run_benchmarks.py --only examples).

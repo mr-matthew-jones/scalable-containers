@@ -26,6 +26,8 @@
 #                           for_each; OFF: the standard interface alone (hive_common.hpp)
 #   MMJ_HIVE_NATIVE_VECTORISED  ON (default): for_each on a skipfield hive may use SSE2 or NEON
 #                           where the target has them; OFF: portable code only
+#   MMJ_HIVE_CACHE_PREFETCH ON (default): for_each prefetches ahead in blocks over half full;
+#                           OFF: no software prefetches
 cmake_minimum_required(VERSION 3.21)
 # Licence: Apache-2.0 WITH LLVM-exception (LICENSE.txt). CMake's project() has no licence field
 # before 4.x, and the minimum here is 3.21, so it is recorded in DESCRIPTION.
@@ -58,6 +60,9 @@ option(MMJ_HIVE_EXTENSIONS "Compile the hives' extensions beyond C++26 std::hive
 # Vector instructions (SSE2 on x86-64, NEON on ARM64) in for_each on a skipfield hive. OFF defines
 # MMJ_HIVE_NATIVE_VECTORISED=0 for everything that links mmj::hive: portable code only.
 option(MMJ_HIVE_NATIVE_VECTORISED "Let hive for_each use SSE2 or NEON where available" ON)
+# Software prefetches in for_each, in blocks more than half full. OFF defines
+# MMJ_HIVE_CACHE_PREFETCH=0 for everything that links mmj::hive.
+option(MMJ_HIVE_CACHE_PREFETCH "Let hive for_each prefetch ahead in dense blocks" ON)
 
 # ---- Libraries ---------------------------------------------------------------
 
@@ -82,6 +87,9 @@ if(NOT MMJ_HIVE_EXTENSIONS)
 endif()
 if(NOT MMJ_HIVE_NATIVE_VECTORISED)
     target_compile_definitions(mmj_hive INTERFACE MMJ_HIVE_NATIVE_VECTORISED=0)
+endif()
+if(NOT MMJ_HIVE_CACHE_PREFETCH)
+    target_compile_definitions(mmj_hive INTERFACE MMJ_HIVE_CACHE_PREFETCH=0)
 endif()
 
 add_library(mmj_containers INTERFACE)
@@ -285,6 +293,11 @@ endforeach()
 # The skipfield suite with its for_each kept to portable code (no SSE2 or NEON live-slot masks).
 mmj_gtest(hive.test_skipfield_portable ${TS}/hive/test_hive.cpp LIBS mmj::hive
          DEFS HIVE_SKIPFIELD MMJ_HIVE_NATIVE_VECTORISED=0 LABELS hive)
+# Both layouts with for_each's software prefetches turned off.
+mmj_gtest(hive.test_bitmap_noprefetch ${TS}/hive/test_hive.cpp LIBS mmj::hive
+         DEFS HIVE_BITMAP MMJ_HIVE_CACHE_PREFETCH=0 LABELS hive)
+mmj_gtest(hive.test_skipfield_noprefetch ${TS}/hive/test_hive.cpp LIBS mmj::hive
+         DEFS HIVE_SKIPFIELD MMJ_HIVE_CACHE_PREFETCH=0 LABELS hive)
 # The standard interface alone (MMJ_HIVE_EXTENSIONS=0): the main suite without its tests of
 # extensions, and a check that every extension is gone. (With the option OFF, everything is built
 # that way already.)

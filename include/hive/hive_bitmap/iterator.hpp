@@ -265,12 +265,15 @@ public:
     template <class F>
     friend void hive_visit_block(const hive_iterator& first, F& f) {
         const group* g = first.g_;
+        // More than half full: prefetch ahead of each word's slots (MMJ_HIVE_CACHE_PREFETCH).
+        const bool ahead = MMJ_HIVE_CACHE_PREFETCH && 2 * std::size_t(g->size) > g->capacity;
         word_t sum = g->live_summary;
         while (sum != 0) {
             const std::size_t w = std::countr_zero(sum);
             sum &= sum - 1;
             word_t bits = g->words[w];
             slot* base = g->slots + w * WORD_BITS;
+            if (ahead) detail::prefetch_ahead(base, WORD_BITS * sizeof(slot));
             while (bits != 0) {
                 f(*std::launder(reinterpret_cast<pointer>(base + std::countr_zero(bits))));
                 bits &= bits - 1;

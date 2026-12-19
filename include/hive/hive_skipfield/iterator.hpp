@@ -579,12 +579,20 @@ public:
             return std::launder(reinterpret_cast<pointer>(s + i));
         };
 
+        // More than half full: prefetch ahead of each run of up to 64 slots visited
+        // (MMJ_HIVE_CACHE_PREFETCH).
+        const bool ahead = MMJ_HIVE_CACHE_PREFETCH && 2 * std::size_t(g->size) > last;
+
         if (dense(g)) {
             for (std::size_t i = 0; i < last;) {
                 const std::size_t d = block<T, Storage>::next_dead_from(g, i);  // n if none
                 const std::size_t e = d < last ? d : last;
-                for (; i < e; ++i) {
-                    f(*at(i));
+                while (i < e) {
+                    const std::size_t c = e - i < 64 ? e : i + 64;
+                    if (ahead) detail::prefetch_ahead(s + i, (c - i) * sizeof(slot));
+                    for (; i < c; ++i) {
+                        f(*at(i));
+                    }
                 }
                 i = e + 1;  // past the marker slot
             }
@@ -609,6 +617,7 @@ public:
         if (g->sealed_from >= last && 4 * std::size_t(g->size) >= last) {
             std::size_t i = 0;
             for (; i + 64 <= last; i += 64) {
+                if (ahead) detail::prefetch_ahead(s + i, 64 * sizeof(slot));
                 visit_mask(f, at, i, live_mask64(q - (i + 63)));
             }
             if (i < last) {
