@@ -113,6 +113,7 @@
 //       // iterators
 //       begin, end, cbegin, cend, rbegin, rend, crbegin, crend
 //       block_range blocks() noexcept;  block_range blocks() const noexcept;  // EXTENSION
+//       hive_block<iterator> block(const_iterator);  // EXTENSION, O(1); also const
 //
 //       // size and capacity
 //       bool empty() const noexcept;  size_type size() const noexcept;

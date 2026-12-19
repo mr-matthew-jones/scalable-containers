@@ -70,6 +70,7 @@
 //       // iterators
 //       begin, end, cbegin, cend, rbegin, rend, crbegin, crend
 //       block_range blocks() noexcept;  block_range blocks() const noexcept;  // EXTENSION
+//       hive_block<iterator> block(const_iterator);  // EXTENSION, O(1); also const
 //
 //       // size and capacity
 //       bool empty() const noexcept;  size_type size() const noexcept;
@@ -607,6 +608,14 @@ public:
     }
     detail::hive_block_range<hive_simple, true> blocks() const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_simple, true>(this);
+    }
+    // Extension: the view of the block holding *pos, O(1); the same view blocks() gives for it.
+    // Precondition: pos is dereferenceable (not end()).
+    hive_block<iterator> block(const_iterator pos) noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_simple, false>::make(this, pos.g_);
+    }
+    hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
+        return detail::hive_block_range<hive_simple, true>::make(this, pos.g_);
     }
 #endif
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }

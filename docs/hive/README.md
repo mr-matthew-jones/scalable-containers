@@ -52,6 +52,8 @@ Iteration cost against occupancy, as a plain loop and through `for_each` (genera
 
 ![Iteration cost against occupancy for hive_skipfield and hive_bitmap, plain loop and for_each](hive_occupancy.svg)
 
+![Erase and insert cost against occupancy for hive_skipfield and hive_bitmap](hive_occupancy_ops.svg)
+
 Headers are in `include/hive/`; include them as `"hive/hive.hpp"`. Documentation, beside this README
 in `docs/hive/`: `hive_reference.html` (reference, choosing a hive, comparison), and the design
 notes `hive_variants_and_features.md` and `storage_layout_skipfield_hive.md`. Tests are in

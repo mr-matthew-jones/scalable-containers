@@ -267,12 +267,20 @@ def hive_occupancy(metrics, meta):
         raise Unknown(str(e))
 
 
-TABLES = {'intro': overview_intro, 'hive-occupancy': hive_occupancy, 'hive-measured': hive_measured, 'hive-measured-md': hive_measured_md,
+def hive_occupancy_ops(metrics, meta):
+    try:
+        return occupancy_chart.ops_svg(metrics, meta)
+    except occupancy_chart.Missing as e:
+        raise Unknown(str(e))
+
+
+TABLES = {'intro': overview_intro, 'hive-occupancy': hive_occupancy, 'hive-occupancy-ops': hive_occupancy_ops, 'hive-measured': hive_measured, 'hive-measured-md': hive_measured_md,
           'workloads-hive': workload_verdicts('hive'), 'workloads-index-set': workload_verdicts('index_set')}
 
 
-# Whole files generated from metrics.json (the occupancy chart, for the Markdown pages).
-GENERATED_FILES = {'docs/hive/hive_occupancy.svg': lambda m, meta: occupancy_chart.svg(m, meta) + '\n'}
+# Whole files generated from metrics.json (the occupancy charts, for the Markdown pages).
+GENERATED_FILES = {'docs/hive/hive_occupancy.svg': lambda m, meta: occupancy_chart.svg(m, meta) + '\n',
+                   'docs/hive/hive_occupancy_ops.svg': lambda m, meta: occupancy_chart.ops_svg(m, meta) + '\n'}
 
 
 # ---- driver ------------------------------------------------------------------------------
