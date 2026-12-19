@@ -48,7 +48,7 @@ cards = "\n".join([
     card("card-lookup-100m", "Pointer to iterator, 100M", "get_iterator then ++, 100M 8-byte elements", "get_iterator scaling | 8B | get_iterator then ++, 100000000 elements", "ns per lookup; lower is better"),
     card("card-lookup-sparse", "Pointer to iterator, sparse hive", "10M slots, 10% still occupied", "get_iterator occupancy | 8B | get_iterator then ++, 10M slots, 10%25 occupied", "ns per lookup; lower is better"),
     card("card-dense", "Dense iteration", "8-byte elements, 1M, no erasures", "operations (1M elements) | 8B | iterate: dense", "ns per element; lower is better"),
-    card("card-scattered", "Iteration, half erased at random", "8-byte elements, 1M, 50% erased", "operations (1M elements) | 8B | iterate: 50%25 erased (scattered)", "ns per element; lower is better"),
+    card("card-scattered", "Iteration, half erased at random", "8-byte elements, 1M, 50% occupancy", "operations (1M elements) | 8B | iterate: 50%25 occupancy (scattered)", "ns per element; lower is better"),
     card("card-refill", "Insert into erased slots", "8-byte elements, refilling the 50% just erased", "operations (1M elements) | 8B | insert into erased slots", "ns per element; lower is better"),
     card("card-pool", "Erase through a held pointer", "pool of 1M objects: get_iterator, erase, insert", "workloads | 32B | handle pool: 1M objects, erase by pointer + insert", "ns per operation; lower is better"),
     card("card-memory-large", "Memory for a large hive", "1M 8-byte elements, mean of 40 heap states", "memory (mean of 40 heap states) | 8B | overhead at 1000000 elements", "% over the elements' own size; lower is better"),
@@ -95,7 +95,7 @@ html = f'''<meta name="dash-one-writer">
   </section>
 
   <section class="hb-section" id="iteration">
-    <h2 class="hb-h2">Iteration time by erasure pattern</h2>
+    <h2 class="hb-h2">Iteration time by occupancy</h2>
     <p class="hb-note">Time per live element to visit a 1M-element hive after erasing a share of its elements, scattered at random or in runs of 32. Lower is better. hive_bitmap steps through a block by testing whether the next slot's bit is set; where holes are scattered at random that test is hard for the processor to predict, which is what makes it slow there. A skipfield jumps over each hole without such a guess.</p>
 {legend("legend")}
     <h3 class="hb-note" id="iter8-label">8-byte elements</h3>

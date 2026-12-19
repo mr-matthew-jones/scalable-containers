@@ -253,30 +253,30 @@ void register_ops(const char* el) {
         struct erased_case {
             const char* metric;
             const char* key;
-            int pct;
+            int pct;  // erased, so the occupancy in the name is 100 - pct
             bool clustered;
         };
-        for (auto c : {erased_case{"iterate: 10% erased (scattered)",
-                                   "iterate_10pct_erased_scattered", 10, false},
-                       erased_case{"iterate: 25% erased (scattered)",
-                                   "iterate_25pct_erased_scattered", 25, false},
-                       erased_case{"iterate: 50% erased (scattered)",
-                                   "iterate_50pct_erased_scattered", 50, false},
-                       erased_case{"iterate: 50% erased (clustered runs of 32)",
-                                   "iterate_50pct_erased_clustered_runs_of_32", 50, true}}) {
+        for (auto c : {erased_case{"iterate: 90% occupancy (scattered)",
+                                   "iterate_90pct_occupancy_scattered", 10, false},
+                       erased_case{"iterate: 75% occupancy (scattered)",
+                                   "iterate_75pct_occupancy_scattered", 25, false},
+                       erased_case{"iterate: 50% occupancy (scattered)",
+                                   "iterate_50pct_occupancy_scattered", 50, false},
+                       erased_case{"iterate: 50% occupancy (clustered runs of 32)",
+                                   "iterate_50pct_occupancy_clustered_runs_of_32", 50, true}}) {
             reg(op(c.metric, c.key, "ns/element"), v, vk,
                 [c](state& s) { iterate(s, make_erased<H>(OPS_N, c.pct, c.clustered)); });
         }
         reg(op("for_each: dense", "for_each_dense", "ns/element"), v, vk,
             [](state& s) { visit(s, filled<H>(OPS_N)); });
-        for (auto c : {erased_case{"for_each: 1% erased (scattered)",
-                                   "for_each_1pct_erased_scattered", 1, false},
-                       erased_case{"for_each: 10% erased (scattered)",
-                                   "for_each_10pct_erased_scattered", 10, false},
-                       erased_case{"for_each: 50% erased (scattered)",
-                                   "for_each_50pct_erased_scattered", 50, false},
-                       erased_case{"for_each: 50% erased (clustered runs of 32)",
-                                   "for_each_50pct_erased_clustered_runs_of_32", 50, true}}) {
+        for (auto c : {erased_case{"for_each: 99% occupancy (scattered)",
+                                   "for_each_99pct_occupancy_scattered", 1, false},
+                       erased_case{"for_each: 90% occupancy (scattered)",
+                                   "for_each_90pct_occupancy_scattered", 10, false},
+                       erased_case{"for_each: 50% occupancy (scattered)",
+                                   "for_each_50pct_occupancy_scattered", 50, false},
+                       erased_case{"for_each: 50% occupancy (clustered runs of 32)",
+                                   "for_each_50pct_occupancy_clustered_runs_of_32", 50, true}}) {
             reg(op(c.metric, c.key, "ns/element"), v, vk,
                 [c](state& s) { visit(s, make_erased<H>(OPS_N, c.pct, c.clustered)); });
         }
