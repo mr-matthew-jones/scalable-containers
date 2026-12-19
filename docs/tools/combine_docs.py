@@ -21,6 +21,10 @@ def retarget(body, k):
         for key, f in FILE.items():
             if path.endswith(f.split('/')[-1]):
                 return f'href="#{key}-{anchor or "overview"}"'
+        # Pages kept separate (the proposal drafts) stay links; the combined page sits in docs/,
+        # beside index.html, so the overview's relative links still resolve.
+        if k == 'o' and path.startswith('proposal/'):
+            return m.group(0)
         raise SystemExit(f'unknown link {path}')
     # Relative links to another page (not http:, not an in-page #anchor).
     body = re.sub(r'href="((?!https?:)[^"#:]+\.html)(?:#([^"]*))?"', cross, body)

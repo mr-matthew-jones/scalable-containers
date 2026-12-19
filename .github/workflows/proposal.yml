@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Renders the WG21 proposal papers in docs/proposal/ with mpark/wg21 (see docs/proposal/Makefile)
+# and uploads the HTML as a workflow artifact.
+name: Proposal
+on:
+  push:
+    paths: ["docs/proposal/**", ".github/workflows/proposal.yml"]
+  pull_request:
+    paths: ["docs/proposal/**", ".github/workflows/proposal.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  html:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render
+        run: make -C docs/proposal html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposal-html
+          path: docs/proposal/*.html
