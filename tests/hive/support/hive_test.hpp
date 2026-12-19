@@ -104,6 +104,7 @@ namespace impl = reference_impl;
 #include <set>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 using impl::hive;
@@ -255,6 +256,62 @@ hive_limits clamp_to_hard(hive_limits lim) {
     const auto hard = hive<T>::block_capacity_hard_limits();
     return hive_limits(std::clamp<std::size_t>(lim.min, hard.min, hard.max),
                        std::clamp<std::size_t>(lim.max, hard.min, hard.max));
+}
+
+// Hives of int whose iteration order differs from allocation order in every way the
+// implementations allow, for the ordering tests: holes in every block; front blocks emptied and
+// refilled, so reserved blocks are reused at the tail; whole middle blocks erased; holey donors
+// spliced in (before and after further inserts); a reallocating reshape; and sort plus unique.
+// Each comes with a name for failure messages.
+inline std::vector<std::pair<const char*, hive<int>>> ordering_scenarios() {
+    std::vector<std::pair<const char*, hive<int>>> out;
+    const hive_limits lim(4, 16);
+    auto filled = [&](int n) { hive<int> h(lim); for (int i = 0; i < n; ++i) h.insert(i); return h; };
+    {
+        hive<int> h = filled(300);
+        for (auto it = h.begin(); it != h.end();) it = (*it % 3 == 0) ? h.erase(it) : std::next(it);
+        out.emplace_back("holes in every block", std::move(h));
+    }
+    {
+        hive<int> h = filled(200);
+        for (int round = 0; round < 6; ++round) {
+            for (int i = 0; i < 40 && !h.empty(); ++i) h.erase(h.begin());   // empty the front blocks
+            for (int i = 0; i < 40; ++i) h.insert(1000 * (round + 1) + i);   // reuse them at the tail
+        }
+        out.emplace_back("front blocks reused at the tail", std::move(h));
+    }
+    {
+        hive<int> h = filled(200);
+        h.erase(std::next(h.begin(), 50), std::next(h.begin(), 150));
+        for (int i = 0; i < 120; ++i) h.insert(-i);
+        out.emplace_back("middle blocks erased, then refilled", std::move(h));
+    }
+    {
+        hive<int> h = filled(100);
+        for (int k = 0; k < 3; ++k) {
+            hive<int> donor = filled(60);
+            for (auto it = donor.begin(); it != donor.end();) it = (*it % 4 == 1) ? donor.erase(it) : std::next(it);
+            h.splice(donor);
+            for (int i = 0; i < 25; ++i) h.insert(5000 + k * 100 + i);
+        }
+        out.emplace_back("holey donors spliced in", std::move(h));
+    }
+    {
+        hive<int> h = filled(150);
+        for (auto it = h.begin(); it != h.end();) it = (*it % 5 == 0) ? h.erase(it) : std::next(it);
+        h.reshape(hive_limits(3, 5));
+        for (int i = 0; i < 30; ++i) h.insert(-i);
+        out.emplace_back("reshaped to smaller blocks", std::move(h));
+    }
+    {
+        hive<int> h(lim);
+        for (int i = 0; i < 300; ++i) h.insert((i * 37) % 101);
+        for (auto it = h.begin(); it != h.end();) it = (*it % 7 == 0) ? h.erase(it) : std::next(it);
+        h.sort();
+        h.unique();
+        out.emplace_back("sorted and made unique", std::move(h));
+    }
+    return out;
 }
 
 // ------------------------------------------------------------------------------------------------

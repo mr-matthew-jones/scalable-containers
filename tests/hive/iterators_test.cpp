@@ -127,6 +127,55 @@ TEST_F(HiveIteratorOrder, MixedConstComparisonsAgree) {
     EXPECT_TRUE(a < b && b > a && a != b && (a <=> b) < 0);
 }
 
+// Every pair of positions, end() included, compares as their places in iteration order, after
+// every operation that relinks, reuses, renumbers or reallocates blocks. (validate() only checks
+// neighbours; this checks all pairs, so a block ordered wrongly against a distant one shows.)
+TEST_F(HiveIteratorOrder, AllPairsFollowIterationOrderAfterBlockChanges) {
+    for (auto& [name, h] : ordering_scenarios()) {
+        SCOPED_TRACE(name);
+        std::vector<hive<int>::const_iterator> its;
+        for (auto it = h.cbegin(); it != h.cend(); ++it) its.push_back(it);
+        its.push_back(h.cend());
+        for (std::size_t i = 0; i < its.size(); ++i)
+            for (std::size_t j = 0; j < its.size(); ++j) {
+                ASSERT_EQ(its[i] < its[j], i < j) << i << " vs " << j;
+                ASSERT_TRUE((its[i] <=> its[j]) == (i <=> j)) << i << " vs " << j;
+            }
+    }
+}
+
+// begin() is the least position and end() the greatest; mutable and const iterators agree.
+TEST_F(HiveIteratorOrder, BeginIsLeastAndEndIsGreatest) {
+    for (auto& [name, h] : ordering_scenarios()) {
+        SCOPED_TRACE(name);
+        for (auto it = h.begin(); it != h.end(); ++it) {
+            EXPECT_TRUE(h.begin() <= it && it < h.end());
+            EXPECT_TRUE(h.cbegin() <= it && it < h.cend());
+        }
+    }
+    hive<int> e;
+    EXPECT_TRUE(e.begin() == e.end() && !(e.begin() < e.end()) && (e.begin() <=> e.end()) == 0);
+}
+
+// Comparison is unaffected by inserting and erasing elsewhere: iterators held across changes
+// keep their relative order, and order correctly against new elements.
+TEST_F(HiveIteratorOrder, HeldIteratorsKeepTheirOrderAcrossChanges) {
+    hive<int> h(hive_limits(4, 16));
+    for (int i = 0; i < 200; ++i) h.insert(i);
+    std::vector<hive<int>::iterator> held;
+    for (auto it = h.begin(); it != h.end(); ++it) if (*it % 10 == 0) held.push_back(it);
+    for (auto it = h.begin(); it != h.end();) it = (*it % 10 != 0 && *it % 3 == 0) ? h.erase(it) : std::next(it);
+    for (int i = 0; i < 300; ++i) h.insert(1000 + i);
+    for (std::size_t i = 1; i < held.size(); ++i) EXPECT_TRUE(held[i - 1] < held[i]);
+    std::vector<hive<int>::iterator> its;
+    for (auto it = h.begin(); it != h.end(); ++it) its.push_back(it);
+    for (auto& x : held) {
+        const auto pos = std::size_t(std::find(its.begin(), its.end(), x) - its.begin());
+        ASSERT_LT(pos, its.size());
+        for (std::size_t j = 0; j < its.size(); j += 7) ASSERT_EQ(x < its[j], pos < j);
+    }
+}
+
 // ================================================================================================
 // [hive.operations]/1: i + n means next(i, n), i - n means prev(i, n); advance, next, prev and
 // distance agree with single steps
