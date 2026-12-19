@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Matthew Jones
 // With MMJ_HIVE_EXTENSIONS=0 the hives offer the C++26 std::hive interface and nothing more:
 // every extension is gone, and the standard operations still work, std::advance and friends
-// included. Built with MMJ_HIVE_EXTENSIONS=0 (CMakeLists.txt); test_hive.cpp, built the same way,
-// covers the standard interface in depth.
+// included. Built with MMJ_HIVE_EXTENSIONS=0 (CMakeLists.txt); the main suite (tests/hive/README.md),
+// built the same way, covers the standard interface in depth.
 #ifndef MMJ_HIVE_EXTENSIONS
 #define MMJ_HIVE_EXTENSIONS 0
 #endif

@@ -70,7 +70,8 @@ $(PLF)/plf_hive.h:
 bench-plf: $(PLF)/plf_hive.h
 	python3 $(ROOT)/tools/bench/run_benchmarks.py --only hive --plf
 
-# Run our test suite against plf::hive, reporting every failure rather than stopping.
+# Run our main suite (tests/hive/README.md) against plf::hive, reporting every failure rather
+# than stopping.
 PLF_TEST ?= $(PLF)
 test-plf: $(PLF_TEST)/plf_hive.h
 	$(CMAKE) -S . -B build/plf -G Ninja -DCMAKE_BUILD_TYPE=Debug -DMMJ_SANITIZE=address,undefined \

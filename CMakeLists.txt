@@ -195,6 +195,7 @@ endif()
 #   A plain program (the examples): one CTest test that passes when it exits with 0.
 # mmj_gtest(<name> <source> [LIBS ...] [DEFS ...] [LABELS ...] [NO_SAN])
 #   A GoogleTest program: each of its tests becomes a CTest test named <name>.<Suite>.<Test>.
+# <source> may be a list of sources, passed quoted: mmj_gtest(name "${SOURCES}" ...).
 function(mmj_target name source)
     cmake_parse_arguments(T "NO_SAN" "" "LIBS;DEFS;LABELS" ${ARGN})
     add_executable(${name} ${source})
@@ -210,14 +211,14 @@ function(mmj_target name source)
 endfunction()
 function(mmj_test name source)
     cmake_parse_arguments(T "NO_SAN" "" "LIBS;DEFS;LABELS" ${ARGN})
-    mmj_target(${name} ${source} ${ARGN})
+    mmj_target(${name} "${source}" ${ARGN})
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES LABELS "${T_LABELS}"
         ENVIRONMENT "ASAN_OPTIONS=max_malloc_fill_size=0")
 endfunction()
 function(mmj_gtest name source)
     cmake_parse_arguments(T "NO_SAN" "" "LIBS;DEFS;LABELS" ${ARGN})
-    mmj_target(${name} ${source} ${ARGN})
+    mmj_target(${name} "${source}" ${ARGN})
     target_link_libraries(${name} PRIVATE GTest::gtest_main)
     # PRE_TEST: the tests are listed when CTest runs, so a build never runs a test program.
     gtest_discover_tests(${name}
@@ -274,9 +275,16 @@ if(TBB_FOUND)
              LIBS mmj::index_set_tbb LABELS "index_set;parallel;tbb;example")
 endif()
 
-# hive: the main suite against each implementation
-mmj_gtest(hive.test_reference ${TS}/hive/test_hive.cpp LIBS mmj::hive LABELS hive)
-mmj_gtest(hive.test_bitmap ${TS}/hive/test_hive.cpp LIBS mmj::hive DEFS HIVE_BITMAP LABELS hive)
+# hive: the main suite against each implementation. One program per implementation, built from
+# one file per C++26 [hive] subclause plus exception safety, extensions and integration tests
+# (tests/hive/README.md); its tests are named <program>.<Category>.<Contract>.
+set(HIVE_SUITE)
+foreach(f construction iterators capacity modifiers operations erasure exception_safety
+          extensions integration)
+    list(APPEND HIVE_SUITE ${TS}/hive/${f}_test.cpp)
+endforeach()
+mmj_gtest(hive.test_reference "${HIVE_SUITE}" LIBS mmj::hive LABELS hive)
+mmj_gtest(hive.test_bitmap "${HIVE_SUITE}" LIBS mmj::hive DEFS HIVE_BITMAP LABELS hive)
 foreach(force 0 1 2)
     if(force EQUAL 0)
         set(defs "")
@@ -285,29 +293,29 @@ foreach(force 0 1 2)
         set(defs MMJ_HIVE_SKIPFIELD_FORCE=${force})
         set(sfx _force${force})
     endif()
-    mmj_gtest(hive.test_skipfield${sfx} ${TS}/hive/test_hive.cpp LIBS mmj::hive
+    mmj_gtest(hive.test_skipfield${sfx} "${HIVE_SUITE}" LIBS mmj::hive
              DEFS HIVE_SKIPFIELD ${defs} LABELS hive)
     mmj_gtest(hive.order_check${sfx} ${TS}/hive/order_check.cpp LIBS mmj::hive
              DEFS MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT=100 ${defs} LABELS hive)
 endforeach()
 # The skipfield suite with its for_each kept to portable code (no SSE2 or NEON live-slot masks).
-mmj_gtest(hive.test_skipfield_portable ${TS}/hive/test_hive.cpp LIBS mmj::hive
+mmj_gtest(hive.test_skipfield_portable "${HIVE_SUITE}" LIBS mmj::hive
          DEFS HIVE_SKIPFIELD MMJ_HIVE_NATIVE_VECTORISED=0 LABELS hive)
 # Both layouts with for_each's software prefetches turned off.
-mmj_gtest(hive.test_bitmap_noprefetch ${TS}/hive/test_hive.cpp LIBS mmj::hive
+mmj_gtest(hive.test_bitmap_noprefetch "${HIVE_SUITE}" LIBS mmj::hive
          DEFS HIVE_BITMAP MMJ_HIVE_CACHE_PREFETCH=0 LABELS hive)
-mmj_gtest(hive.test_skipfield_noprefetch ${TS}/hive/test_hive.cpp LIBS mmj::hive
+mmj_gtest(hive.test_skipfield_noprefetch "${HIVE_SUITE}" LIBS mmj::hive
          DEFS HIVE_SKIPFIELD MMJ_HIVE_CACHE_PREFETCH=0 LABELS hive)
 # The standard interface alone (MMJ_HIVE_EXTENSIONS=0): the main suite without its tests of
 # extensions, and a check that every extension is gone. (With the option OFF, everything is built
 # that way already.)
 if(MMJ_HIVE_EXTENSIONS)
     set(hive_std_defs MMJ_HIVE_EXTENSIONS=0)
-    mmj_gtest(hive.std.test_reference ${TS}/hive/test_hive.cpp LIBS mmj::hive
+    mmj_gtest(hive.std.test_reference "${HIVE_SUITE}" LIBS mmj::hive
              DEFS ${hive_std_defs} LABELS hive)
-    mmj_gtest(hive.std.test_bitmap ${TS}/hive/test_hive.cpp LIBS mmj::hive
+    mmj_gtest(hive.std.test_bitmap "${HIVE_SUITE}" LIBS mmj::hive
              DEFS HIVE_BITMAP ${hive_std_defs} LABELS hive)
-    mmj_gtest(hive.std.test_skipfield ${TS}/hive/test_hive.cpp LIBS mmj::hive
+    mmj_gtest(hive.std.test_skipfield "${HIVE_SUITE}" LIBS mmj::hive
              DEFS HIVE_SKIPFIELD ${hive_std_defs} LABELS hive)
 else()
     set(hive_std_defs "")
@@ -380,7 +388,7 @@ endif()  # MMJ_HIVE_EXTENSIONS
 
 if(MMJ_PLF_COMPARISON)
     # Our hive test suite run against plf::hive (not a CTest test: plf fails a few checks).
-    mmj_target(hive_test_plf ${TS}/hive/test_hive.cpp
+    mmj_target(hive_test_plf "${HIVE_SUITE}"
                LIBS mmj_plf_hive GTest::gtest_main DEFS HIVE_PLF)
     set_target_properties(hive_test_plf PROPERTIES EXCLUDE_FROM_ALL TRUE)
     target_include_directories(hive_test_plf PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
