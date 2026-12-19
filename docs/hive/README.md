@@ -131,7 +131,7 @@ make stress      # white-box stress test of the bitmap hive, about half a minute
 make bench       # benchmark -> benchmarks/hive/results.csv (the docs are not updated;
                  # for that, run tools/bench/run_benchmarks.py: see benchmarks/README.md)
 make bench-plf   # adds plf::hive (downloads the pinned version first if needed)
-make test-plf    # runs test_hive against plf::hive, reporting every failure
+make test-plf    # runs the main hive suite against plf::hive, reporting every failure
 ```
 
 plf::hive is third-party (zlib) and not committed: `make bench-plf` and `make test-plf` download
@@ -139,8 +139,9 @@ the pinned version into `third_party/plf_hive/` first (`make fetch-plf`), or set
 local copy. In CMake, configure with `-DMMJ_PLF_COMPARISON=ON`. See
 `third_party/plf_hive/README.md`.
 
-`tests/hive/test_hive.cpp` tests `hive_simple` by default; `-DHIVE_SKIPFIELD`, `-DHIVE_BITMAP` (optionally
-with `-DHIVE_CAPPED`) or `-DHIVE_PLF` select another. For the skipfield hive,
+The main suite is one file per C++26 `[hive]` subclause, plus exception safety, extensions and
+integration tests; [`tests/hive/README.md`](../../tests/hive/README.md) lists them. It tests
+`hive_simple` by default; `-DHIVE_SKIPFIELD`, `-DHIVE_BITMAP` or `-DHIVE_PLF` select another. For the skipfield hive,
 `MMJ_HIVE_SKIPFIELD_FORCE=1` or `2` forces the lower or upper block layout, and
 `MMJ_HIVE_SKIPFIELD_NUMBER_LIMIT` makes block numbers wrap early.
 
