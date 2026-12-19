@@ -417,7 +417,7 @@ class hive_simple {
                 return difference_type(count(first.g_, first.i_, last.i_));
             }
             std::size_t n = count(first.g_, first.i_, first.g_->last);
-            for (auto* g = first.g_->next; g != last.g_; g = g->next) {
+            for (decltype(first.g_) g = first.g_->next; g != last.g_; g = g->next) {
                 n += g->size;
             }
             return difference_type(n + count(last.g_, last.g_->skip[0], last.i_));
