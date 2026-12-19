@@ -126,8 +126,8 @@ if(MMJ_PLF_COMPARISON)
     else()
         include(FetchContent)
         FetchContent_Declare(plf_hive
-            URL https://raw.githubusercontent.com/mattreecebentley/plf_hive/24256d0b9a19cc46c11ef99b710eb40de3aebd0c/plf_hive.h
-            URL_HASH SHA256=fc61cd74c934a5d924d54e67dec87f520afee78bf4d06aba234d0e1f91eb5c43
+            URL https://raw.githubusercontent.com/mattreecebentley/plf_hive/1378d52731c57b22c842cab03beef080c23d6278/plf_hive.h
+            URL_HASH SHA256=89d187ca526341fa99f91a3e8642e64af7e59993519a8efe690ba30f77e61ee0
             DOWNLOAD_NO_EXTRACT TRUE)
         FetchContent_MakeAvailable(plf_hive)
         set(plf_dir "${plf_hive_SOURCE_DIR}")

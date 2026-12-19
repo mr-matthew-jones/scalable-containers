@@ -126,11 +126,18 @@ void iterate(state& s, const H& h) {
 }
 // The same visit through for_each(h, f), which hands each block to the layout's bulk visit
 // (no per-step end-of-block checks; contiguous stretches in blocks with no erased slots).
+// plf::hive has no blocks(): its own bulk visit, plf::for_each_while, is measured instead.
 template <class H>
 void visit(state& s, const H& h) {
     for (auto _ : s) {
         long sum = 0;
-        mc::for_each(h, [&](const auto& x) { sum += x.v; });
+        if constexpr (requires { h.blocks(); }) {
+            mc::for_each(h, [&](const auto& x) { sum += x.v; });
+        } else {
+#ifdef WITH_PLF
+            plf::for_each_while(h, [&](const auto& x) { sum += x.v; return true; });
+#endif
+        }
         keep(sum);
     }
     per_op_each(s, double(h.size()));
