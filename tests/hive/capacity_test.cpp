@@ -337,3 +337,137 @@ TEST_F(HiveReshape, HiveIsUsableAfterwards) {
     for (auto it = h.begin(); it != h.end();) it = (it->id % 5 == 0) ? h.erase(it) : std::next(it);
     validate(h);
 }
+
+// Beyond the standard's requirements (plf::hive moves every element instead): reshape moves
+// only the elements of blocks outside the new limits, keeps reserved blocks that fit them, and
+// changes nothing if it throws.
+#ifndef HIVE_PLF
+namespace {
+
+// Two blocks of 8 slots holding ids 0..15, then a block of 32 holding ids 100..131, spliced on.
+hive<Obj> mixed_blocks() {
+    hive<Obj> h(hive_limits(8, 8));
+    for (int i = 0; i < 16; ++i) h.emplace(i);
+    h.reshape(hive_limits(8, 32));  // every block fits: nothing moves
+    hive<Obj> big(hive_limits(32, 32));
+    for (int i = 0; i < 32; ++i) big.emplace(100 + i);
+    h.splice(big);
+    return h;
+}
+
+// An Obj whose move constructor may throw, so reshape must copy it (std::move_if_noexcept),
+// and the copy throws when throw_countdown runs out.
+struct CopiedObj : Obj {
+    using Obj::Obj;
+    CopiedObj(const CopiedObj&) = default;
+    CopiedObj(CopiedObj&& o) noexcept(false) : Obj(static_cast<const Obj&>(o)) {}
+    CopiedObj& operator=(const CopiedObj&) = default;
+};
+
+// An allocator that counts allocations, and whose allocations throw std::bad_alloc once
+// alloc_countdown reaches 0.
+inline long alloc_countdown = -1;
+inline long allocations = 0;
+template <class T>
+struct failing_alloc {
+    using value_type = T;
+    failing_alloc() = default;
+    template <class U> failing_alloc(const failing_alloc<U>&) {}
+    T* allocate(std::size_t n) {
+        if (alloc_countdown >= 0 && alloc_countdown-- == 0) throw std::bad_alloc();
+        ++allocations;
+        return std::allocator<T>().allocate(n);
+    }
+    void deallocate(T* p, std::size_t n) { std::allocator<T>().deallocate(p, n); }
+    template <class U> bool operator==(const failing_alloc<U>&) const { return true; }
+};
+
+template <class H>
+std::map<int, const void*> element_addresses(const H& h) {
+    std::map<int, const void*> m;
+    for (auto& x : h) m[x.id] = &x;
+    return m;
+}
+
+}  // namespace
+
+// Elements in blocks within the new limits stay where they are; only the others move.
+TEST_F(HiveReshape, OnlyBlocksOutsideTheNewBoundsMove) {
+    hive<Obj> h = mixed_blocks();
+    const auto before = id_set(h);
+    const auto where = addresses(h);
+    h.reshape(hive_limits(16, 32));  // the two 8-slot blocks no longer fit
+    EXPECT_EQ(id_set(h), before);
+    const auto after = addresses(h);
+    for (int i = 100; i < 132; ++i) EXPECT_EQ(after.at(i), where.at(i)) << "id " << i;
+    EXPECT_EQ(h.block_capacity_limits().min, 16u);
+    validate(h);
+    for (int i = 0; i < 40; ++i) h.emplace(200 + i);
+    validate(h);
+}
+
+// Reserved blocks within the new limits are kept, and used for the moving elements before
+// anything is allocated.
+TEST_F(HiveReshape, ReservedBlocksThatFitAreReused) {
+    hive<Obj, failing_alloc<Obj>> h(hive_limits(8, 8));
+    for (int i = 0; i < 16; ++i) h.emplace(i);
+    h.reshape(hive_limits(8, 32));
+    h.reserve(h.capacity() + 32);  // reserved blocks, the first of at least 28 slots
+    const std::size_t before = h.capacity();
+    allocations = 0;
+    h.reshape(hive_limits(16, 32));
+    EXPECT_EQ(allocations, 0) << "the moving elements go into the reserved block";
+    EXPECT_LE(h.capacity(), before - 16) << "the two 8-slot blocks are freed";
+    EXPECT_GE(h.capacity(), h.size() + 12) << "the reserved block is kept";
+    EXPECT_EQ(h.size(), 16u);
+    validate(h);
+}
+
+// If allocation throws, nothing changes: elements, addresses, limits and capacity.
+TEST_F(HiveReshape, AllocationFailureChangesNothing) {
+    using FH = hive<Obj, failing_alloc<Obj>>;
+    bool succeeded = false;
+    for (long k = 0; !succeeded && k < 64; ++k) {
+        FH h(hive_limits(8, 8));
+        for (int i = 0; i < 40; ++i) h.emplace(i);
+        h.erase(std::next(h.begin(), 3));
+        const auto ids_before = ids(h);
+        const auto where = element_addresses(h);
+        const std::size_t cap = h.capacity();
+        alloc_countdown = k;
+        try {
+            h.reshape(hive_limits(16, 64));
+            succeeded = true;
+        } catch (const std::bad_alloc&) {
+            alloc_countdown = -1;
+            EXPECT_EQ(ids(h), ids_before) << "failing allocation " << k;
+            EXPECT_EQ(element_addresses(h), where);
+            EXPECT_EQ(h.capacity(), cap);
+            EXPECT_EQ(h.block_capacity_limits().min, 8u);
+            EXPECT_EQ(h.block_capacity_limits().max, 8u);
+            validate(h);
+        }
+        alloc_countdown = -1;
+    }
+    EXPECT_TRUE(succeeded);
+}
+
+// If copying an element throws (move_if_noexcept copies when T's move may throw), the elements,
+// their addresses and the limits are unchanged.
+TEST_F(HiveReshape, ThrowingCopyLeavesElementsInPlace) {
+    hive<CopiedObj> h(hive_limits(8, 8));
+    for (int i = 0; i < 24; ++i) h.emplace(i);
+    const auto ids_before = ids(h);
+    const auto where = element_addresses(h);
+    throw_countdown = 10;  // the tenth copy throws
+    EXPECT_THROW(h.reshape(hive_limits(16, 32)), int);
+    throw_countdown = -1;
+    EXPECT_EQ(ids(h), ids_before);
+    EXPECT_EQ(element_addresses(h), where);
+    EXPECT_EQ(h.block_capacity_limits().max, 8u);
+    for (int i = 0; i < 10; ++i) h.emplace(100 + i);
+    EXPECT_EQ(h.size(), 34u);
+    h.reshape(hive_limits(16, 32));  // and then succeeds
+    EXPECT_EQ(h.size(), 34u);
+}
+#endif

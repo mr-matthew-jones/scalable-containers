@@ -360,16 +360,20 @@ public:
 
     constexpr hive_limits block_capacity_limits() const noexcept { return limits_; }
 
+    // Only the elements of active blocks outside l move (see relocate_outside); blocks within
+    // l keep theirs in place, and reserved blocks within l are kept and reused.
     void reshape(hive_limits l) {
         checked(l);
-        bool fits = true;
+        size_type moving = 0;  // elements in active blocks outside l
         for (group* g = head_; g; g = g->next) {
-            fits = fits && within(g->capacity, l);
+            if (!within(g->capacity, l)) {
+                moving += g->size;
+            }
         }
-        if (fits) {
+        if (moving == 0) {  // every active block fits (none is empty): nothing moves
             adopt_limits(l);
         } else {
-            rebuild(l);
+            relocate_outside(l, moving);
         }
     }
 
@@ -636,6 +640,81 @@ private:
         limits_ = l;
         drop_reserved_if([&](const group* g) { return !within(g->capacity, l); });
     }
+    // reshape() when some active blocks lie outside l: move just their elements (`moving` in
+    // all) into blocks within l, which are then spliced on at the back, and free the emptied
+    // blocks. Blocks already within l keep their elements where they are. Reserved blocks
+    // within l are lent to the new blocks' hive, so they are used before anything is
+    // allocated, and whatever is left of them comes back as reserved capacity.
+    // Every allocation happens before any element moves, so if one throws nothing has
+    // changed. T's constructor can only throw when move_if_noexcept copies; then the copies
+    // are destroyed, and the elements, their addresses and the limits stay as they were
+    // (reserved capacity may differ).
+    void relocate_outside(hive_limits l, size_type moving) {
+        const auto fits_new = [l](const group* g) { return within(g->capacity, l); };
+        hive_bitmap tmp(l, alloc_);
+        size_type lent = 0;
+        for (group* g = reserved_; g; g = g->next) {
+            if (fits_new(g)) {
+                lent += g->capacity;
+            }
+        }
+        if (moving > lent) {
+            tmp.reserve(moving - lent);
+        }
+        give_reserved(tmp, fits_new);
+        try {
+            for (group* g = head_; g; g = g->next) {
+                if (!fits_new(g)) {
+                    for_each_slot(g, [&](std::size_t i) {
+                        tmp.emplace(std::move_if_noexcept(*element(g, i)));
+                    });
+                }
+            }
+        } catch (...) {
+            tmp.clear();
+            const hive_limits old = limits_;
+            tmp.give_reserved(*this, [old](const group* g) { return within(g->capacity, old); });
+            throw;
+        }
+        for (group* g = head_; g;) {
+            group* next = g->next;
+            if (!fits_new(g)) {
+                free_active(g);
+            }
+            g = next;
+        }
+        adopt_limits(l);
+        splice(tmp);  // cannot throw: all of tmp's blocks are within l
+        tmp.give_reserved(*this, [](const group*) { return true; });
+    }
+    // Move the reserved blocks that satisfy pred to to's reserved list.
+    template <class Pred>
+    void give_reserved(hive_bitmap& to, Pred pred) noexcept {
+        for (group_link* p = &reserved_; *p;) {
+            group* g = *p;
+            if (pred(g)) {
+                *p = g->next;
+                capacity_ -= g->capacity;
+                to.capacity_ += g->capacity;
+                g->next = to.reserved_;
+                to.reserved_ = g;
+            } else {
+                p = &g->next;
+            }
+        }
+    }
+    // Destroy an active block's elements, unlink it and free it.
+    void free_active(group* g) noexcept {
+        if constexpr (!std::is_trivially_destructible_v<T>) {
+            destroy_all(g);
+        }
+        if (g->free_summary != 0) {
+            unlist_free(g);
+        }
+        unlink(g);
+        size_ -= g->size;
+        deallocate_group(g);
+    }
     size_type next_capacity() const noexcept {
         return std::clamp<size_type>(size_, limits_.min, limits_.max);
     }
@@ -692,12 +771,17 @@ private:
     static T* element(group* g, std::size_t i) noexcept {
         return std::launder(reinterpret_cast<T*>(g->slots + i));
     }
-    void destroy_all(group* g) noexcept {
+    // Call f(i) for each live slot i of g, in slot order.
+    template <class F>
+    static void for_each_slot(group* g, F&& f) {
         for (std::size_t w = 0; w * WORD_BITS < g->n; ++w) {
             for (word_t bits = g->words[w]; bits != 0; bits &= bits - 1) {
-                alloc_traits::destroy(alloc_, element(g, w * WORD_BITS + std::countr_zero(bits)));
+                f(w * WORD_BITS + std::countr_zero(bits));
             }
         }
+    }
+    void destroy_all(group* g) noexcept {
+        for_each_slot(g, [&](std::size_t i) { alloc_traits::destroy(alloc_, element(g, i)); });
     }
 
     // ------------------------------------------------------------- group lists
