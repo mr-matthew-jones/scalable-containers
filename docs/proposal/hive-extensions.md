@@ -86,7 +86,7 @@ blocks to constant. The signature and semantics do not change, so no user code c
    amortised). `get_iterator` is the only per-element operation whose bound grows with the
    container, yet it is the operation that makes the hive's stable addresses useful: it turns a
    stored pointer back into an iterator the program can erase or iterate from.
-2. _The current bound is effectively O(N)._ As shown in the Motivation, _B_ ≥ _N_ / _C_. The
+2. _The current bound is effectively O(N)._ As shown in the Motivation, _B_ is at least _N_ / _C_. The
    existing bound therefore differs from a linear search of the elements only by the constant
    factor _C_. That factor is large (255 to about 65,000 in the implementations measured) but
    fixed, so it does not change how the cost grows with _N_.

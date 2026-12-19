@@ -1767,8 +1767,8 @@ operation whose bound grows with the container, yet it is the operation
 that makes the hive’s stable addresses useful: it turns a stored pointer
 back into an iterator the program can erase or iterate from.</li>
 <li><em>The current bound is effectively O(N).</em> As shown in the
-Motivation, <em>B</em> ≥ <em>N</em> / <em>C</em>. The existing bound
-therefore differs from a linear search of the elements only by the
+Motivation, <em>B</em> is at least <em>N</em> / <em>C</em>. The existing
+bound therefore differs from a linear search of the elements only by the
 constant factor <em>C</em>. That factor is large (255 to about 65,000 in
 the implementations measured) but fixed, so it does not change how the
 cost grows with <em>N</em>.</li>
