@@ -133,7 +133,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <p>The worst cases are set mostly by cache misses, not by the number of levels. An expensive iteration step happens only where members are far apart, so a full traversal of densely used keys runs at the typical rate. Measured with <code>benchmarks/index_set/bench_index_set.cpp</code> on <!--m:meta.index_set.date-->13 Dec 2026<!--/m-->: <!--m:meta.index_set.compiler-->GCC 13.3<!--/m-->, <code>-O3</code> (CMake Release), <!--m:meta.index_set.machine-->4 logical CPUs, Intel Xeon Processor @ 2.10GHz<!--/m-->, best of 5 runs.</p>
 <p>The exceptions, in full:</p>
 <ul>
-<li><code>hive_simple::get_iterator()</code> searches the blocks: linear in the number of active blocks, which is what C++26 requires. <code>hive</code> strengthens this to constant time with either layout.</li>
+<li>C++26 allows <code>get_iterator()</code> time linear in the number of active blocks. <code>hive_simple::get_iterator()</code> searches an address-ordered index of its blocks in O(log <var>B</var>), portably, and <code>hive</code> strengthens this to constant time with either layout, assuming a flat address space.</li>
 <li><code>index_set::size()</code> and <code>index_map::size()</code> count the members, in time proportional to the 64-index words in use. Use <code>empty()</code> to test for no members, which is O(1). With packed layout, <code>size()</code> is O(1).</li>
 <li>A hive insert that needs a new block pays for allocating it, which is spread over the block's slots. Insertion into a packed <code>index_map</code> is amortised because its value vector grows.</li>
 </ul>

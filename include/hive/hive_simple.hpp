@@ -6,7 +6,8 @@
 //
 // hive_simple is a short, readable implementation of C++26 std::hive: the same
 // stable addresses and constant-time insert, erase and iteration as hive, with
-// get_iterator() searching the blocks, as the standard allows. Use it to learn
+// get_iterator() finding the block in an address-ordered index in O(log B) for B
+// blocks, portably (hive_address_index.hpp). Use it to learn
 // how a hive works, for many small hives, where it uses the least memory, or as
 // the baseline that hive is tested and measured against.
 //
@@ -26,13 +27,15 @@
 //   hive_simple.hpp   hive_simple<T>, the reference. Short and straightforward:
 //                     each iterator is a block pointer and an index, block
 //                     headers sit in their own allocations, and
-//                     get_iterator(p) searches the blocks one by one. Read this
+//                     get_iterator(p) searches an index of the blocks ordered
+//                     by address, in O(log B), with no assumption about how
+//                     pointers convert to integers. Read this
 //                     one to learn how a hive works, or use it when simplicity
 //                     matters most.
 //
 //   hive.hpp          hive<T, Layout>, same interface: get_iterator(p) is
 //                     constant time at any size, stronger than C++26, which
-//                     allows linear time. hive_layout::bitmap indexes slots
+//                     allows linear time, assuming a flat address space. hive_layout::bitmap indexes slots
 //                     with bitmaps; hive_layout::skipfield with a skipfield,
 //                     for the fastest dense iteration. See that header for how
 //                     they compare.
@@ -97,7 +100,7 @@
 //       void splice(hive&);  void splice(hive&&);
 //       size_type unique(BinaryPredicate = equal_to<T>());
 //       void sort(Compare = less<T>());
-//       iterator get_iterator(const_pointer) noexcept;  // linear in blocks
+//       iterator get_iterator(const_pointer) noexcept;  // O(log B), portable
 //       const_iterator get_iterator(const_pointer) const noexcept;
 //   };
 //
@@ -157,6 +160,7 @@
 #include <vector>
 #include <version>
 
+#include "hive_address_index.hpp"
 #include "hive_common.hpp"
 
 namespace mmj::containers {
@@ -200,6 +204,8 @@ class hive_simple {
         group_link next = nullptr;
         group_link prev_erased = nullptr;  // list of groups with reusable slots
         group_link next_erased = nullptr;
+        group_link index_left = nullptr;  // address index (hive_address_index.hpp)
+        group_link index_right = nullptr;
         std::size_t number = 0;  // increasing along the active list
         skip_t capacity = 0;
         skip_t last = 0;  // one past the highest slot ever used
@@ -251,6 +257,15 @@ class hive_simple {
     using slot_alloc = typename alloc_traits::template rebind_alloc<slot>;
     using group_traits = std::allocator_traits<group_alloc>;
     using slot_traits = std::allocator_traits<slot_alloc>;
+
+    // Every allocated block, active or reserved, ordered by the address of its first slot, so
+    // that get_iterator() finds the block holding a pointer in O(log B), portably.
+    struct slots_key {
+        const std::byte* operator()(const group* g) const noexcept {
+            return reinterpret_cast<const std::byte*>(std::to_address(g->slots));
+        }
+    };
+    using block_index = detail::address_index<group, group_link, slots_key>;
 
     // ==========================================================================
     // Part 2: the iterator
@@ -470,6 +485,7 @@ private:
     size_type size_ = 0;
     size_type blocks_ = 0;  // active blocks, for blocks().size()
     size_type capacity_ = 0;
+    block_index index_;  // every allocated block, by address
     hive_limits limits_ = block_capacity_default_limits();
     MMJ_NO_UNIQUE_ADDRESS Allocator alloc_;
 
@@ -811,6 +827,7 @@ public:
         swap(reserved_, o.reserved_);
         swap(size_, o.size_);
         swap(capacity_, o.capacity_);
+        index_.swap(o.index_);
         swap(limits_, o.limits_);
     }
 
@@ -858,6 +875,8 @@ public:
             list_erased(g);
             g = next;
         }
+        // x's active blocks (never empty) join our index; its reserved blocks (empty) stay.
+        index_.take_from(x.index_, [](const group* g) { return g->size != 0; });
 
         group_link& link = tail_ ? tail_->next : head_;
 
@@ -950,15 +969,15 @@ private:
     }
     static iterator mutable_iter(const_iterator it) noexcept { return {it.group_, it.index_}; }
 
+    // The block holding p is the one with the greatest first-slot address not after p, found
+    // in the address index in O(log B). std::less orders pointers into different blocks.
     template <bool C>
     basic_iterator<C> find(const_pointer p) const noexcept {
         const auto* s = reinterpret_cast<const slot*>(std::to_address(p));
-        std::less<const slot*> lt;
-        for (group* g = head_; g; g = g->next) {
-            if (!lt(s, g->slots) && lt(s, g->slots + g->last)) {
-                const std::size_t i = static_cast<std::size_t>(s - g->slots);
-                return g->skip[i] == 0 ? basic_iterator<C>(g, i) : past_end<C>();
-            }
+        group* g = index_.floor(reinterpret_cast<const std::byte*>(s));
+        if (g && std::less<const slot*>{}(s, g->slots + g->last)) {
+            const std::size_t i = static_cast<std::size_t>(s - g->slots);
+            return g->skip[i] == 0 ? basic_iterator<C>(g, i) : past_end<C>();
         }
         return past_end<C>();
     }
@@ -1035,6 +1054,8 @@ private:
                 *p = g->next;
                 capacity_ -= g->capacity;
                 to.capacity_ += g->capacity;
+                index_.erase(g);
+                to.index_.insert(g);
                 g->next = to.reserved_;
                 to.reserved_ = g;
             } else {
@@ -1231,12 +1252,14 @@ private:
         g->skip[0] = 0;  // entries past `last` are never read; appends write the next sentinel
         g->capacity = skip_t(cap);
         capacity_ += cap;
+        index_.insert(g);
         return g;
     }
     void deallocate_group(group* g) noexcept {
         group_alloc ga(alloc_);
         slot_alloc sa(alloc_);
         capacity_ -= g->capacity;
+        index_.erase(g);
         slot_traits::deallocate(sa,
                                 detail::allocator_pointer<typename slot_traits::pointer>(g->slots),
                                 slot_count(g->capacity));
@@ -1252,6 +1275,7 @@ private:
         reserved_ = std::exchange(o.reserved_, nullptr);
         size_ = std::exchange(o.size_, 0);
         capacity_ = std::exchange(o.capacity_, 0);
+        index_.steal(o.index_);
         limits_ = o.limits_;
     }
 

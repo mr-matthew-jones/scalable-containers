@@ -49,7 +49,7 @@ template <class T, class A> using skipfield_hive = mc::detail::hive_skipfield<T,
 template <template <class, class> class H, bool ConstantGetIterator>
 struct impl {
     template <class T, class A> using hive = H<T, A>;
-    // hive.hpp: get_iterator() is constant time. hive_simple searches, as the standard allows.
+    // hive.hpp: get_iterator() is constant time. hive_simple searches an address index, O(log B).
     static constexpr bool constant_get_iterator = ConstantGetIterator;
 };
 using impls = ::testing::Types<impl<simple_hive, false>, impl<bitmap_hive, true>,
@@ -297,10 +297,21 @@ TYPED_TEST(HiveComplexity, ReserveLinearInBlocksAllocated) {
                       H h = filled<H>(n);
                       return measure([&] { h.reserve(h.capacity() + 8 * kBlock); }).allocs;
                   });
-    expect_growth("reserve(capacity() + 8 blocks) hops, size growing", growth::constant, kBase,
+    // hive_simple adds each new block to its address index, O(log B) link hops per block. That
+    // touches no element, so the clause, which counts operations on elements
+    // ([container.requirements.pre]), still holds.
+    constexpr bool indexed = !TypeParam::constant_get_iterator;
+    expect_growth(indexed ? "reserve(capacity() + 8 blocks) hops, size growing (log B index)"
+                          : "reserve(capacity() + 8 blocks) hops, size growing",
+                  indexed ? growth::logarithmic : growth::constant, kBase,
                   [](std::size_t n) {
                       P h = filled<P>(n);
-                      return measure([&] { h.reserve(h.capacity() + 8 * kBlock); }).hops;
+                      // The index rebalances by rebuilding subtrees, O(log B) amortised, so
+                      // measure enough rounds for the rebuilds to average out.
+                      constexpr int rounds = indexed ? 32 : 1;
+                      return measure([&] {
+                          for (int r = 0; r < rounds; ++r) h.reserve(h.capacity() + 8 * kBlock);
+                      }).hops;
                   });
 }
 
@@ -655,13 +666,13 @@ TYPED_TEST(HiveComplexity, SortNLogN) {
     }, 0.15);
 }
 
-// get_iterator(p): linear in the number of active blocks ([hive.operations]); constant time in
-// hive.hpp, which strengthens the clause.
+// get_iterator(p): linear in the number of active blocks ([hive.operations]); logarithmic in
+// hive_simple, through its address index, and constant time in hive.hpp, both stronger.
 TYPED_TEST(HiveComplexity, GetIterator) {
     using P = typename TestFixture::P;
     constexpr bool constant = TypeParam::constant_get_iterator;
-    expect_growth(constant ? "get_iterator() hops (constant in hive.hpp)" : "get_iterator() hops",
-                  constant ? growth::constant : growth::linear, kBase, [](std::size_t n) {
+    expect_growth(constant ? "get_iterator() hops (constant in hive.hpp)" : "get_iterator() hops (log B in hive_simple)",
+                  constant ? growth::constant : growth::logarithmic, kBase, [](std::size_t n) {
                       P h = filled<P>(n);
                       using cp = typename P::const_pointer;  // probe_ptr<const counted>
                       std::vector<cp> ptrs;

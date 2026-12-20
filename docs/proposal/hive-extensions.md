@@ -33,9 +33,10 @@ way to find block boundaries short of a linear pass over the elements, cannot do
 Together they target large datasets, of hundreds of millions of elements,
 where a hive's constant-time guarantees matter most. On a common workload, erasing elements
 through stored pointers, item 1 turns a quadratic loop into one that grows only logarithmically faster
-than the number of erasures. With our constant-time implementation, projected from measured per-call times, erasing
-10% of a 100M-element hive takes 0.82 s instead of 6.8 minutes (block search) or 10.9 hours (the
-reference implementation), a speed-up of roughly 500 to 48,000 times.
+than the number of erasures. Projected from measured per-call times, erasing 10% of a 100M-element hive takes 2.6 s with
+the logarithmic bound met portably (an address-ordered block index) and 0.82 s with our
+constant-time markers, instead of 10.9 hours with the block search of the reference
+implementation, plf::hive: a speed-up of roughly 15,000 to 48,000 times.
 The gap grows in proportion to the hive's size. The author uses these extensions in production
 on large datasets, where loops built on a block-searching `get_iterator()` would run for hours. Items 2 and 3 speed up traversal: `for_each` is up to
 2 times faster than a plain loop when traversal is bound by computation or cache, and splitting
@@ -364,6 +365,15 @@ and `std::hive<T, Allocator>`; the layout parameter is a library extension and i
 here. Both layouts pass the same test suite as a plain reference implementation, with and
 without the extensions.
 
+The reference implementation, `hive_simple`, meets the proposed bound exactly as item 1
+describes: its blocks sit in an intrusive scapegoat tree ordered by address with `std::less`,
+which needs only a left and a right link in each block header, allocates nothing, and keeps the
+tree's height within log~3/2~ _B_. The index changes when a block is allocated or freed, or when
+`splice` moves blocks between hives, never when an element is inserted or erased. Counted from
+outside, its lookups grow logarithmically with the number of blocks; at 10M 8-byte elements a
+lookup takes 81 ns, against 1.4 µs before, when it searched the blocks one by one. `splice`
+rebuilds both indexes in time linear in their blocks, which the current `splice` bound allows.
+
 The test suite also runs every hive under `hive_checked<H>`, a wrapper that diagnoses what the
 standard leaves undefined. Among its checks are the use of an invalidated iterator and, for this
 proposal, any insertion into or erasure from the hive inside `for_each` or `erase_if`: the
@@ -489,8 +499,10 @@ revision will add measurements from other compilers and platforms.
 
 ## `get_iterator()`
 
-With markers, `get_iterator()` costs 70–82 ns at 100M elements; searching the blocks costs
-41 µs to 3.9 ms, and the gap widens with every doubling of the hive. The marker cost rises from
+With markers, `get_iterator()` costs 70–82 ns at 100M elements; searching an address-ordered
+index of the blocks (our reference hive, which meets the proposed bound portably) costs 262 ns;
+searching the blocks one by one (plf::hive) costs 3.9 ms, and that gap widens with every
+doubling of the hive. The marker cost rises from
 2 ns to 80 ns only because large hives miss the cache; the number of memory reads stays at one.
 The search cost rises with the number of blocks, which is why plf::hive, with 255-slot blocks for
 small elements, is slowest.
@@ -498,17 +510,18 @@ small elements, is slowest.
 Erasing 10% of the hive through stored pointers, projected from the per-call times (lookups
 only):
 
-| Hive size | Markers (bitmap hive) | Block search (reference hive) | Block search (plf::hive) |
-|-----------|----------------------:|------------------------------:|-------------------------:|
-| 1M        | 1.5 ms                | 22 ms                         | 0.63 s                   |
-| 10M       | 49 ms                 | 1.7 s                         | 4.8 min                  |
-| 100M      | 0.82 s                | 6.8 min                       | 10.9 h                   |
+| Hive size | Markers (bitmap hive) | Address index (reference hive) | Block search (plf::hive) |
+|-----------|----------------------:|-------------------------------:|-------------------------:|
+| 1M        | 1.5 ms                | 4.4 ms                         | 0.63 s                   |
+| 10M       | 49 ms                 | 81 ms                          | 4.8 min                  |
+| 100M      | 0.82 s                | 2.6 s                          | 10.9 h                   |
 
 With markers each call stays one memory read, at most 82 ns once the hive outgrows the cache, so
-the loop grows with the number of erasures. We have not measured an address-ordered index; each
-lookup there would cost a tree search of about log~2~ _B_ steps (about 15 at 100M 8-byte elements
-in our bitmap layout), more than one read but far below a block search. With block search each call itself grows 7–46 times
-for every tenfold growth of the hive: that is the quadratic loop of the Motivation.
+the loop grows with the number of erasures. With the address index each call is a tree search
+of about log~2~ _B_ steps, so it grows by a few steps for every tenfold growth of the hive (44 ns
+at 1M elements, 81 ns at 10M, 262 ns at 100M, where cache misses dominate). With block search
+each call itself grows 7–46 times for every tenfold growth of the hive: that is the quadratic
+loop of the Motivation.
 
 ## `for_each` against a loop
 

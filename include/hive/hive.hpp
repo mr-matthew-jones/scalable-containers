@@ -21,8 +21,9 @@
 // may search their blocks one by one.
 //
 // This hive strengthens that requirement: get_iterator() is constant time,
-// one memory read however large the hive. At 10M elements a lookup takes
-// 35-47 ns, against about 1.5 us for hive_simple and 291 us for plf::hive,
+// one memory read however large the hive (assuming a flat address space). At
+// 10M elements a lookup takes 35-47 ns, against about 80 ns for hive_simple,
+// which searches an address-ordered index in O(log B), and 291 us for plf::hive,
 // which search.
 //
 // So client code can store plain element pointers (8 bytes) instead of larger

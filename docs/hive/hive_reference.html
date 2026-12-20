@@ -85,7 +85,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <div class="cmp">
 <div><h3><a href="#bitmap-hive">hive&lt;T&gt; (bitmap, the default)</a></h3><p>The best all-rounder. Least memory for large hives, fastest refilling of erased slots, constant-time <code>get_iterator()</code>. Blocks of up to 4,096 slots.</p></div>
 <div><h3><a href="#skipfield-hive">hive&lt;T, Allocator, hive_layout::skipfield&gt;</a></h3><p>The fastest dense iteration, about twice the bitmap hive, with 16-byte iterators and constant-time <code>get_iterator()</code>. Slower to refill erased slots and larger in memory.</p></div>
-<div><h3><a href="#reference-hive">hive_simple&lt;T&gt;</a></h3><p>The simple reference implementation, written to be read. Least memory for small hives. <code>get_iterator()</code> searches the blocks, as the standard allows.</p></div>
+<div><h3><a href="#reference-hive">hive_simple&lt;T&gt;</a></h3><p>The simple reference implementation, written to be read. Least memory for small hives. <code>get_iterator()</code> searches an index of its blocks ordered by address, in O(log <var>B</var>), portably.</p></div>
 </div>
 <p>In <a href="#scalable-hive"><code>hive&lt;T, Allocator, Layout&gt;</code></a> the third argument picks how each block indexes its slots. It defaults to <code>hive_layout::bitmap</code>, so <code>hive&lt;T&gt;</code> and <code>hive&lt;T, Allocator&gt;</code> are drop-in replacements for <code>std::hive&lt;T&gt;</code> and <code>std::hive&lt;T, Allocator&gt;</code>, and skipfield is chosen on purpose. See the <a href="#comparison">comparison</a> for how the three differ.</p>
 
@@ -194,7 +194,7 @@ int main() {
 <ul>
 <li>Short and easy to read</li>
 <li>Least memory for small hives</li>
-<li><code>get_iterator()</code> searches the blocks</li>
+<li><code>get_iterator()</code> searches an address-ordered index of the blocks, in O(log <var>B</var>)</li>
 <li>Best for learning, and as a baseline</li>
 </ul></div>
 </div>
@@ -207,13 +207,13 @@ int main() {
 <tr><td>Iteration at 75% occupancy (random holes), ns per element</td><td class="good"><!--m:hive.ops.iterate_75pct_occupancy_scattered.8B.bitmap num2-->1.68<!--/m--></td><td class="bad"><!--m:hive.ops.iterate_75pct_occupancy_scattered.8B.skipfield num2-->2.10<!--/m--></td><td><!--m:hive.ops.iterate_75pct_occupancy_scattered.8B.simple num2-->1.69<!--/m--></td><td class="plf"><!--m:hive.ops.iterate_75pct_occupancy_scattered.8B.plf num2-->1.68<!--/m--></td></tr>
 <tr><td>Iteration at 50% occupancy (random holes), ns per element</td><td><!--m:hive.ops.iterate_50pct_occupancy_scattered.8B.bitmap num2-->1.75<!--/m--></td><td class="bad"><!--m:hive.ops.iterate_50pct_occupancy_scattered.8B.skipfield num2-->2.15<!--/m--></td><td class="good"><!--m:hive.ops.iterate_50pct_occupancy_scattered.8B.simple num2-->1.73<!--/m--></td><td class="plf"><!--m:hive.ops.iterate_50pct_occupancy_scattered.8B.plf num2-->1.72<!--/m--></td></tr>
 <tr><td>Insert into erased slots, ns</td><td class="good"><!--m:hive.ops.insert_into_erased_slots.8B.bitmap num1-->3.4<!--/m--></td><td class="bad"><!--m:hive.ops.insert_into_erased_slots.8B.skipfield num1-->9.6<!--/m--></td><td><!--m:hive.ops.insert_into_erased_slots.8B.simple num1-->8.3<!--/m--></td><td class="plf"><!--m:hive.ops.insert_into_erased_slots.8B.plf num1-->7.6<!--/m--></td></tr>
-<tr><td>Pointer to iterator at 10M elements</td><td><!--m:hive.get_iterator.10M_elements.8B.bitmap ns-->16 ns<!--/m--></td><td class="good"><!--m:hive.get_iterator.10M_elements.8B.skipfield ns-->14 ns<!--/m--></td><td class="bad"><!--m:hive.get_iterator.10M_elements.8B.simple ns-->1.4 &micro;s<!--/m--></td><td class="plf"><!--m:hive.get_iterator.10M_elements.8B.plf ns-->290 &micro;s<!--/m--></td></tr>
+<tr><td>Pointer to iterator at 10M elements</td><td><!--m:hive.get_iterator.10M_elements.8B.bitmap ns-->16 ns<!--/m--></td><td class="good"><!--m:hive.get_iterator.10M_elements.8B.skipfield ns-->14 ns<!--/m--></td><td class="bad"><!--m:hive.get_iterator.10M_elements.8B.simple ns-->81 ns<!--/m--></td><td class="plf"><!--m:hive.get_iterator.10M_elements.8B.plf ns-->290 &micro;s<!--/m--></td></tr>
 <tr><td>Memory overhead at 1M elements</td><td class="good"><!--m:hive.memory.1M_elements.8B.bitmap pct-->6%<!--/m--></td><td class="bad"><!--m:hive.memory.1M_elements.8B.skipfield pct-->28%<!--/m--></td><td><!--m:hive.memory.1M_elements.8B.simple pct-->26%<!--/m--></td><td class="plf"><!--m:hive.memory.1M_elements.8B.plf pct-->16%<!--/m--></td></tr>
 <tr><td>Memory overhead at 100K elements</td><td class="good"><!--m:hive.memory.100k_elements.8B.bitmap pct-->9%<!--/m--></td><td class="bad"><!--m:hive.memory.100k_elements.8B.skipfield pct-->33%<!--/m--></td><td class="bad"><!--m:hive.memory.100k_elements.8B.simple pct-->33%<!--/m--></td><td class="plf"><!--m:hive.memory.100k_elements.8B.plf pct-->16%<!--/m--></td></tr>
 <tr><td>Build a 100-element hive, ns per element</td><td><!--m:hive.build_small.100_element_hive.8B.bitmap num1-->3.7<!--/m--></td><td class="bad"><!--m:hive.build_small.100_element_hive.8B.skipfield num1-->4.8<!--/m--></td><td class="good"><!--m:hive.build_small.100_element_hive.8B.simple num1-->3.3<!--/m--></td><td class="plf"><!--m:hive.build_small.100_element_hive.8B.plf num1-->1.9<!--/m--></td></tr>
 </tbody></table>
 <!--/gen:hive-measured-->
-<p>From <code>benchmarks/hive/bench.cpp</code> on <!--m:meta.hive.date-->19 Dec 2026<!--/m-->: <!--m:meta.hive.compiler-->GCC 13.3<!--/m-->, <code>-O3</code> (CMake Release), <!--m:meta.hive.machine-->4 logical CPUs, Intel Xeon Processor @ 2.30GHz<!--/m-->. Regenerate with <code>tools/bench/run_benchmarks.py</code>. Differences under about 15% are noise, and small-hive memory varies with where the allocator places blocks.</p>
+<p>From <code>benchmarks/hive/bench.cpp</code> on <!--m:meta.hive.date-->20 Dec 2026<!--/m-->: <!--m:meta.hive.compiler-->GCC 13.3<!--/m-->, <code>-O3</code> (CMake Release), <!--m:meta.hive.machine-->4 logical CPUs, Intel Xeon Processor @ 2.10GHz<!--/m-->. Regenerate with <code>tools/bench/run_benchmarks.py</code>. Differences under about 15% are noise, and small-hive memory varies with where the allocator places blocks.</p>
 
 <h3 id="cmp-occupancy">Iteration against occupancy</h3>
 <p>How the cost of visiting every element grows as a hive empties, for both layouts of <code>hive</code>, as a plain loop and through <a href="#hive-for-each"><code>for_each()</code></a>. In a plain loop the skipfield layout is fastest when the hive is full and the two layouts are close once a tenth of the slots are empty. Inside <code>for_each()</code> both layouts visit each block directly: the skipfield layout is fastest for a full hive, the bitmap layout is slightly faster once the hive has holes, and clearly faster below about a third full.</p>
@@ -572,7 +572,7 @@ int main() {
 <tr><td><code>sort()</code>, <code>unique()</code></td><td colspan="3">O(<var>N</var> log <var>N</var>), O(<var>N</var>)</td></tr>
 <tr><td>Allocators</td><td colspan="3">Allocator-aware throughout; <code>std::pmr</code> works</td></tr>
 <tr class="g"><td colspan="4">Different <small style="font-weight:400">(<span class="good">green</span> is better, <span class="bad">red</span> is worse)</small></td></tr>
-<tr><td><a href="#hive-get-iterator"><code>get_iterator(p)</code></a></td><td class="good">O(1): stronger than C++26</td><td class="good">O(1): stronger than C++26</td><td class="bad">O(<var>B</var>), as C++26 allows: searches the blocks</td></tr>
+<tr><td><a href="#hive-get-iterator"><code>get_iterator(p)</code></a></td><td class="good">O(1): stronger than C++26</td><td class="good">O(1): stronger than C++26</td><td>O(log <var>B</var>): stronger than C++26, and portable: searches an address-ordered index of the blocks</td></tr>
 <tr><td>Iterator size</td><td class="bad">24 bytes: element, block and a cached bitmap word</td><td class="good">16 bytes: element and its counter</td><td class="good">16 bytes: block and index</td></tr>
 <tr><td>Finding a free slot to refill</td><td class="good">Bit scans of a free bitmap</td><td class="bad">Free list of runs, kept in step with the skipfield</td><td>Free list of runs</td></tr>
 <tr><td>Skipping erased slots</td><td>Bit scans of a live bitmap, a cached word per iterator</td><td>Jump-counting skipfield, with a branch-prediction hint</td><td>Jump-counting skipfield</td></tr>
@@ -869,8 +869,8 @@ int main() {
 <div class="dcl"><div class="r"><pre>iterator get_iterator(const_pointer p) noexcept;
 const_iterator get_iterator(const_pointer p) const noexcept;</pre><span class="n"></span></div></div>
 <p>Returns the iterator to the element that <var>p</var> points to. <var>p</var> must point to a live element of this hive; anything else is undefined behaviour, as in the standard.</p>
-<p><code>hive</code> strengthens the C++26 requirement here. C++26 specifies this as linear in the number of active blocks, and implementations may search their blocks one by one, as <code>hive_simple</code> does. Both layouts of <code>hive</code> do it in constant time, one memory read however large the hive. So a program can keep 8-byte element pointers as handles, instead of 16 or 24-byte iterators, and recover an iterator whenever it needs one, for example to erase. (How it works is on the <a href="#bitmap-hive">class pages</a>.)</p>
-<dl><dt>Complexity</dt><dd><code>hive</code>: O(1), about <!--m:hive.get_iterator.10M_elements.8B.skipfield,hive.get_iterator.10M_elements.8B.bitmap-->14&ndash;16 ns<!--/m--> at 10M elements. <code>hive_simple</code>: O(<var>B</var>), about <!--m:hive.get_iterator.10M_elements.8B.simple-->1.4 &micro;s<!--/m--> at 10M elements.</dd></dl>
+<p><code>hive</code> strengthens the C++26 requirement here. C++26 specifies this as linear in the number of active blocks, and implementations may search their blocks one by one. <code>hive_simple</code> keeps its blocks in a tree ordered by address, compared with <code>std::less</code>, and finds the block in O(log <var>B</var>), with no assumption about how pointers convert to integers. Both layouts of <code>hive</code> do it in constant time, one memory read however large the hive, assuming a flat address space. So a program can keep 8-byte element pointers as handles, instead of 16 or 24-byte iterators, and recover an iterator whenever it needs one, for example to erase. (How it works is on the <a href="#bitmap-hive">class pages</a>.)</p>
+<dl><dt>Complexity</dt><dd><code>hive</code>: O(1), about <!--m:hive.get_iterator.10M_elements.8B.skipfield,hive.get_iterator.10M_elements.8B.bitmap-->14&ndash;16 ns<!--/m--> at 10M elements. <code>hive_simple</code>: O(<var>B</var>), about <!--m:hive.get_iterator.10M_elements.8B.simple-->81 ns<!--/m--> at 10M elements.</dd></dl>
 <div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
 #include &lt;cstdio&gt;
 #include &lt;vector&gt;
@@ -1086,7 +1086,7 @@ counter  0005???5000220000001003?30</pre>
 <p>Gaps of 1 or 2 slots have no interior, so <code>1</code> and <code>22</code> stay as they are. Erasing an element, or putting one back into a gap, changes only counters at the ends of gaps. This is a jump-counting skipfield, and it is what <code>hive_simple</code> and the <a href="#skipfield-hive">skipfield layout</a> store. The skipfield layout then mirrors the counters through a point in each block, as that page and <code>docs/hive/storage_layout_skipfield_hive.md</code> describe.</p>
 <h2>Particular to hive_simple</h2>
 <table><thead><tr><th>Aspect</th><th>hive_simple</th></tr></thead><tbody>
-<tr><td><code>get_iterator()</code></td><td class="bad">O(<var>B</var>): searches the blocks, about <!--m:hive.get_iterator.10M_elements.8B.simple-->1.4 &micro;s<!--/m--> at 10M elements</td></tr>
+<tr><td><code>get_iterator()</code></td><td>O(log <var>B</var>): searches an address-ordered index of the blocks (a scapegoat tree, <code>hive_address_index.hpp</code>), about <!--m:hive.get_iterator.10M_elements.8B.simple-->81 ns<!--/m--> at 10M elements</td></tr>
 <tr><td>Memory</td><td>About <!--m:hive.memory.1M_elements.8B.simple pct-->26%<!--/m--> overhead at 1M 8-byte elements</td></tr>
 <tr><td><code>block_capacity_hard_limits()</code></td><td>1 to 65,535 slots</td></tr>
 <tr><td>Iterator</td><td>16 bytes: block pointer and index</td></tr>

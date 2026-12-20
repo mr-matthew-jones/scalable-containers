@@ -226,6 +226,7 @@ template <class T> using probe_allocator = counting_allocator<T, true>;
 // ---------------------------------------------------------------------------- growth
 enum class growth {
     constant,  // flat: the count at 4n is no more than at n (within slack)
+    logarithmic,  // at most proportional to log2 n
     linear,    // at most proportional to n
     n_log_n,   // at most proportional to n log2 n
 };
@@ -233,6 +234,7 @@ enum class growth {
 inline const char* name(growth g) {
     switch (g) {
         case growth::constant: return "constant";
+        case growth::logarithmic: return "log n";
         case growth::linear: return "linear";
         case growth::n_log_n: return "n log n";
     }
@@ -242,6 +244,7 @@ inline const char* name(growth g) {
 inline double model(growth g, double n) {
     switch (g) {
         case growth::constant: return 1;
+        case growth::logarithmic: return std::log2(n);
         case growth::linear: return n;
         case growth::n_log_n: return n * std::log2(n);
     }
