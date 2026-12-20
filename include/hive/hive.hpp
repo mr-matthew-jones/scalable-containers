@@ -103,6 +103,8 @@
 // hive_simple.hpp holds hive_simple, the simple reference implementation and
 // the baseline for tests and benchmarks.
 //
+/// @file
+/// @brief hive: C++26 std::hive with constant-time get_iterator(), in two layouts. The header to include for hives.
 #ifndef MMJ_HIVE_HPP
 #define MMJ_HIVE_HPP
 
@@ -114,19 +116,54 @@
 #include "hive_common.hpp"
 #include "hive_skipfield.hpp"
 
+/// @brief Scalable Containers: hives, index sets and index maps.
 namespace mmj::containers {
 
-// EXTENSION: the Layout parameter. std::hive<T, Allocator> has no layout choice; here it
-// comes last and defaults to bitmap, so hive<T> and hive<T, Allocator> mean what they do for
-// std::hive, and skipfield is opt-in.
+/// @brief The hive implementations and other internals. hive_bitmap, hive_skipfield, index_map_dense and index_map_packed are documented, since compiler messages and the aliases name them; use them through hive and index_map.
+namespace detail {}
+
+/// @brief C++26 std::hive with constant-time get_iterator(): a container for objects that must stay where they are.
+///
+/// Inserting or erasing never moves other elements, so pointers, references and iterators to
+/// them stay valid, and erased slots are reused by later inserts. It strengthens C++26:
+/// get_iterator() turns a pointer back into an iterator in constant time at any size (35 to
+/// 47 ns at 10M elements, against about 1.5 µs for hive_simple), so plain element pointers can
+/// serve as handles. Use it for large pools of objects that are created and destroyed often and
+/// referred to from elsewhere, such as particles, mesh elements or entities.
+///
+/// `hive<T>` and `hive<T, Allocator>` are drop-in replacements for `std::hive<T>` and
+/// `std::hive<T, Allocator>`, using the bitmap layout (hive_bitmap), the best all-round
+/// choice. The third argument, an extension, picks the skipfield layout (hive_skipfield)
+/// instead, the fastest to traverse with plain loops over full hives:
+/// @code
+/// #include "hive/hive.hpp"
+/// using namespace mmj::containers;
+///
+/// hive<particle> ps;
+/// particle* p = &*ps.emplace(1.0, 2.0);   // a plain pointer as a handle
+/// ps.erase(ps.get_iterator(p));           // back to an iterator, O(1)
+///
+/// hive<int, std::allocator<int>, hive_layout::skipfield> dense;
+/// @endcode
+/// Both layouts have the same interface, documented on each class. hive is an alias, so it does
+/// not support class template argument deduction: write the element type. Any standard
+/// allocator works, stateful and fancy-pointer ones included (see hive_relocation_granularity).
+///
+/// [Benchmark results for hive](results.html#hive)
+/// @tparam T The element type.
+/// @tparam Allocator A standard allocator for `T`.
+/// @tparam Layout hive_layout::bitmap (the default) or hive_layout::skipfield.
+/// @see hive_bitmap, hive_skipfield, hive_simple, hive_checked
 template <class T, class Allocator = std::allocator<T>, hive_layout Layout = hive_layout::bitmap>
 using hive = std::conditional_t<Layout == hive_layout::bitmap,
                                 detail::hive_bitmap<T, Allocator>,
                                 detail::hive_skipfield<T, Allocator>>;
 
-// As std::pmr::hive: hive with a polymorphic allocator, so the memory resource
-// is chosen at run time.
+/// @brief Aliases using `std::pmr::polymorphic_allocator`, as namespace std::pmr.
 namespace pmr {
+/// @brief hive with a polymorphic allocator, so the memory resource is chosen at run time, as std::pmr::hive.
+/// @tparam T The element type.
+/// @tparam Layout hive_layout::bitmap (the default) or hive_layout::skipfield.
 template <class T, hive_layout Layout = hive_layout::bitmap>
 using hive = mmj::containers::hive<T, std::pmr::polymorphic_allocator<T>, Layout>;
 }  // namespace pmr

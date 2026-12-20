@@ -39,6 +39,8 @@
 //   rule. The CMake option MMJ_HIVE_EXTENSIONS sets it for every target that
 //   links mmj::hive.
 //
+/// @file
+/// @brief What all the hives share: hive_limits, hive_layout, hive_block and the tuning traits. Include hive/hive.hpp.
 #ifndef MMJ_CONTAINERS_HIVE_COMMON_HPP
 #define MMJ_CONTAINERS_HIVE_COMMON_HPP
 
@@ -56,6 +58,13 @@
 #include "hive_link.hpp"
 
 #ifndef MMJ_HIVE_EXTENSIONS
+/// @brief 1 (the default) compiles the hives' extensions beyond C++26 std::hive; 0 leaves the standard interface alone.
+///
+/// The extensions are hive_block, is_hive_block_v, blocks(), block(), for_each(),
+/// parallel_for_each(), the ADL `advance`, `next`, `prev` and `distance` on hive iterators,
+/// marker_spacing(), hive_marker_spacing and hive_relocation_granularity. Use one setting for
+/// the whole program; the CMake option of the same name sets it for every target linking
+/// mmj::hive.
 #define MMJ_HIVE_EXTENSIONS 1
 #endif
 #if MMJ_HIVE_EXTENSIONS != 0 && MMJ_HIVE_EXTENSIONS != 1
@@ -79,6 +88,7 @@
 // Sparse blocks are not prefetched, since most of the lines would hold no live elements.
 // Define it as 0 to turn prefetching off; results are the same.
 #ifndef MMJ_HIVE_CACHE_PREFETCH
+/// @brief 1 (the default) lets for_each() prefetch ahead in blocks more than half full; 0 turns software prefetching off. Results are the same.
 #define MMJ_HIVE_CACHE_PREFETCH 1
 #endif
 #if MMJ_HIVE_CACHE_PREFETCH != 0 && MMJ_HIVE_CACHE_PREFETCH != 1
@@ -98,9 +108,11 @@ namespace mmj::containers {
 using std::from_range;
 using std::from_range_t;
 #else  // pre-C++23 library fallback
+/// @brief The tag type of from_range, for libraries without C++23 `std::from_range_t`, where it is `std::from_range_t` itself.
 struct from_range_t {
-    explicit from_range_t() = default;
+    explicit from_range_t() = default;  ///< Explicit, as for `std::from_range_t`.
 };
+/// @brief Selects the range constructors, as `std::from_range`: `hive<int> h(from_range, v);`.
 inline constexpr from_range_t from_range{};
 #endif
 
@@ -141,10 +153,16 @@ inline void prefetch_ahead(const void* p, std::size_t bytes) noexcept {
 }
 }  // namespace detail
 
-// Block capacity limits, as in std::hive.
+/// @brief Block capacity limits, the smallest and largest number of slots a new block may have, as std::hive_limits.
+///
+/// Each hive's block_capacity_hard_limits() gives the widest it accepts; constructors and
+/// reshape() throw `std::length_error` for limits outside them.
 struct hive_limits {
-    std::size_t min;
-    std::size_t max;
+    std::size_t min;  ///< The fewest slots in a new block.
+    std::size_t max;  ///< The most slots in a new block.
+    /// @brief Limits of `minimum` to `maximum` slots.
+    /// @param minimum The fewest slots in a new block.
+    /// @param maximum The most slots in a new block.
     constexpr hive_limits(std::size_t minimum, std::size_t maximum) noexcept
         : min(minimum), max(maximum) {}
 };
@@ -187,41 +205,68 @@ struct hive_borrowed_view : std::ranges::view_base {};
 
 // Block ranges and block views are borrowed ranges: see detail::hive_borrowed_view. Declared
 // here, before any use, so that no enable_borrowed_range is instantiated before it.
+#ifndef MMJ_DOXYGEN  // Doxygen cannot parse this specialisation
 template <class R>
     requires std::derived_from<R, mmj::containers::detail::hive_borrowed_view>
 inline constexpr bool std::ranges::enable_borrowed_range<R> = true;
+#endif
 
 namespace mmj::containers {
 
-// One block of a hive (an extension: std::hive has no block access): the block's live elements,
-// as a pair of the hive's own iterators, their number, and the block's capacity. Iterate it like
-// any range:
-//   for (auto b : h.blocks()) for (auto& x : b) ...
-// It is a sized, common, bidirectional range (as bidirectional as the hive's iterators), a
-// std::ranges::view and a borrowed range.
-// b.size() and b.capacity() are O(1). A block view is a small value; it is invalidated by anything that invalidates
-// its iterators, and by inserting into or erasing from its block or the next one.
+/// @brief One block of a hive (extension: std::hive has no block access): its live elements, as a pair of the hive's own iterators, their number and the block's capacity.
+///
+/// Get them from `h.blocks()` or `h.block(pos)`, and iterate one like any range:
+/// @code
+/// for (auto b : h.blocks())
+///     for (auto& x : b) use(x);
+/// @endcode
+/// It is a sized, common, bidirectional range (as bidirectional as the hive's iterators), a
+/// std::ranges::view and a borrowed range, and a small trivially copyable value. It is
+/// invalidated by anything that invalidates its iterators, and by inserting into or erasing
+/// from its block or the next one. Blocks suit splitting work between threads; see
+/// parallel_for_each().
+/// @tparam It The hive's iterator or const_iterator.
 template <class It>
 class hive_block : public detail::hive_borrowed_view {  // EXTENSION
 public:
+    /// @brief An empty view.
     hive_block() = default;
+    /// @brief The view of `n` elements from `first` to `last` in a block of capacity `cap`; the hives make these.
+    /// @param first The block's first live element.
+    /// @param last The next block's first live element, or the hive's end().
+    /// @param n The number of live elements in the block.
+    /// @param cap The block's capacity.
     hive_block(It first, It last, std::size_t n, std::size_t cap) noexcept
         : first_(first), last_(last), size_(n), capacity_(cap) {}
+    /// @brief The block's first live element.
+    /// @return An iterator of the hive.
     It begin() const noexcept { return first_; }
+    /// @brief The end of the block: the next block's first element, or the hive's end().
+    /// @return An iterator of the hive.
     It end() const noexcept { return last_; }
+    /// @brief The number of live elements in the block. O(1).
+    /// @return The element count.
     std::size_t size() const noexcept { return size_; }
+    /// @brief Whether the view is empty; never true for a block from a hive, since active blocks are never empty.
+    /// @return `size() == 0`.
     bool empty() const noexcept { return size_ == 0; }
-    // How many elements the block can hold: size() plus its free slots (slots the bitmap layout
-    // gives up to its markers are not counted). Summed over blocks() this is h.capacity() less
-    // the capacity of reserved blocks, which are empty and so not in blocks().
+    /// @brief How many elements the block can hold: size() plus its free slots. O(1).
+    ///
+    /// Slots the bitmap layout gives up to its markers are not counted. Summed over blocks()
+    /// this is `h.capacity()` less the capacity of reserved blocks, which are empty and so not
+    /// in blocks().
+    /// @return The block's capacity.
     std::size_t capacity() const noexcept { return capacity_; }
 
-    // f(x) for every element of the block, in order: the same as for (auto& x : *this) f(x),
-    // but the bitmap layout walks its bitmap words directly, about two to three times faster,
-    // and the skipfield layout visits a block with no erased slots as contiguous stretches
-    // (about 1.5 to 2 times faster for small elements) and other blocks without per-step
-    // end-of-block checks.
-    // f must not insert into or erase from the hive.
+    /// @brief Calls `f(x)` for every element of the block, in order.
+    ///
+    /// The same as `for (auto& x : *this) f(x)`, but the bitmap layout walks its bitmap words
+    /// directly, about two to three times faster, and the skipfield layout visits a block with
+    /// no erased slots as contiguous stretches (about 1.5 to 2 times faster for small elements)
+    /// and other blocks without per-step end-of-block checks.
+    /// @tparam F A callable taking a reference to the element.
+    /// @param f The function to call.
+    /// @pre `f` must not insert into or erase from the hive.
     template <class F>
     void for_each(F&& f) const {  // EXTENSION
         if constexpr (requires { hive_visit_block(first_, f); }) {
@@ -240,7 +285,11 @@ static_assert(std::ranges::view<hive_block<int*>> && std::ranges::borrowed_range
               std::ranges::sized_range<hive_block<int*>> && std::ranges::common_range<hive_block<int*>> &&
               std::is_trivially_copyable_v<hive_block<int*>>);
 
+/// @brief True if `T` is a hive_block (extension).
+/// @tparam T The type to test.
 template <class T> inline constexpr bool is_hive_block_v = false;  // EXTENSION
+/// @brief True for every hive_block.
+/// @tparam It The block's iterator type.
 template <class It> inline constexpr bool is_hive_block_v<hive_block<It>> = true;
 
 namespace detail {
@@ -324,20 +373,25 @@ private:
 }  // namespace detail
 #endif  // MMJ_HIVE_EXTENSIONS
 
-// Marker spacing in bytes for the scalable hives, rounded up to a valid power
-// of two. 0 = automatic. An implementation detail exposed for tuning:
-// specialise to trade memory against block size, or to stress-test with tiny
-// spacing.
 #if MMJ_HIVE_EXTENSIONS
+/// @brief The marker spacing in bytes for the scalable hives holding `T` (extension); 0, the default, chooses it automatically.
+///
+/// An implementation detail exposed for tuning: specialise it to trade memory against block
+/// size, or to stress-test with tiny spacing. The value is rounded up to a valid power of two.
+/// Each marker costs one dead slot; see hive_bitmap::marker_spacing().
+/// @tparam T The element type.
 template <class T>
 struct hive_marker_spacing : std::integral_constant<std::size_t, 0> {};  // EXTENSION
 #endif
 
-// Selects the implementation behind hive<T, Layout>: how each block indexes
-// its slots, which are live and which free.
-//   bitmap     a live bitmap and a free bitmap per block (detail::hive_bitmap)
-//   skipfield  a jump-counting skipfield and a free list (detail::hive_skipfield)
-enum class hive_layout { bitmap, skipfield };  // EXTENSION, always on: hive<T, Layout> needs it
+/// @brief Selects the implementation behind `hive<T, Allocator, Layout>`: how each block records which slots are live and which free.
+///
+/// The Layout parameter is an extension, but this enum is always defined, since hive cannot
+/// be named without it.
+enum class hive_layout {
+    bitmap,    ///< A live bitmap and a free bitmap per block (hive_bitmap): the default and best all-rounder.
+    skipfield  ///< A jump-counting skipfield and a free list per block (hive_skipfield): the fastest plain loops over full hives.
+};  // EXTENSION, always on: hive<T, Layout> needs it
 
 namespace detail {
 template <class Allocator>
@@ -347,23 +401,24 @@ struct default_relocation_granularity
           std::is_pointer_v<typename std::allocator_traits<Allocator>::pointer> ? 0 : 4096> {};
 }  // namespace detail
 
-// Relocation granularity in bytes, for allocators with fancy pointers
-// (EXTENSION). Such an allocator may place the hive's memory somewhere that
-// is later seen at another address, as shared memory is in another process.
-// The scalable hives find a block by rounding an element's address down to a
-// multiple of the marker spacing M, which gives the same answer after a move
-// only if the memory moved by a multiple of M. So M is capped at this value,
-// which must divide every distance the memory can move by.
-//
-//   4096 (the default for fancy pointers)  shared memory and mapped files,
-//        which are mapped at page-aligned addresses on every common system;
-//   0    the memory never moves: no cap (the default for raw pointers);
-//   larger powers of two, for example 65536 for Windows views or huge pages:
-//        fewer markers for large elements.
-//
-// Elements larger than half the granularity cannot be placed, and are
-// rejected at compile time; specialise this for the allocator to allow them.
 #if MMJ_HIVE_EXTENSIONS
+/// @brief The relocation granularity in bytes for an allocator with fancy pointers (extension).
+///
+/// Such an allocator may place the hive's memory somewhere that is later seen at another
+/// address, as shared memory is in another process. The scalable hives find a block by
+/// rounding an element's address down to a multiple of the marker spacing M, which gives the
+/// same answer after a move only if the memory moved by a multiple of M. So M is capped at
+/// this value, which must divide every distance the memory can move by:
+///
+/// - 4096, the default for fancy pointers: shared memory and mapped files, which are mapped at
+///   page-aligned addresses on every common system;
+/// - 0, the default for raw pointers: the memory never moves, so there is no cap;
+/// - larger powers of two, for example 65536 for Windows views or huge pages: fewer markers for
+///   large elements.
+///
+/// Elements larger than half the granularity cannot be placed, and are rejected at compile
+/// time; specialise this for the allocator to allow them.
+/// @tparam Allocator The allocator type.
 template <class Allocator>
 struct hive_relocation_granularity  // EXTENSION
     : detail::default_relocation_granularity<Allocator> {};

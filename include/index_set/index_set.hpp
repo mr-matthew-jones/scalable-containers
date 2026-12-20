@@ -276,6 +276,8 @@
 //   above capacity() in the last word are always zero (clone(n) maintains this). std::atomic_ref
 //   needs lock-free 64-bit atomics (static_assert at the end of the file) and aligned storage
 //   (asserted in the constructor).
+/// @file
+/// @brief index_set: a compact set of 32-bit indices with constant-time insert, erase, lookup and iteration.
 #pragma once
 
 #include <algorithm>
@@ -297,43 +299,105 @@
 
 namespace mmj::containers {
 
-// Insertion modes, chosen with insert<Mode>(i). `exclusive` is the default, as for every other call
-// and for the standard containers; `concurrent` is the opt-in for multithreaded marking.
-struct exclusive {};    // the caller guarantees that no other thread touches the set during the call
-struct concurrent {};   // any number of threads may call insert<concurrent> at the same time
+/// @brief Insertion mode for index_set::insert<Mode>(): the caller guarantees that no other thread touches the set during the call. The default, as for every other call and for the standard containers.
+struct exclusive {};
+/// @brief Insertion mode for index_set::insert<Mode>(): any number of threads may call `insert<concurrent>` at the same time (lock-free), with no other call on the set in the same phase.
+struct concurrent {};
+/// @brief An insertion mode: exclusive or concurrent.
+/// @tparam M The type to test.
 template <class M> concept insert_mode = std::same_as<M, exclusive> || std::same_as<M, concurrent>;
 
+/// @brief A set of unsigned integer indices drawn from a fixed range `[0, capacity)`, up to 2^32, stored as one bit per possible index.
+///
+/// Use it in place of `std::set<std::uint32_t>` or `std::unordered_set` when the indices come
+/// from a known range, such as vertex or element numbers, and many of them are used: for marking
+/// work, removing duplicates, visiting in order, and combining sets, on one thread or many.
+/// 100 million indices fit in 12.7 MB.
+///
+/// @code
+/// index_set pending(vertexCount);       // members are indices in [0, vertexCount)
+/// pending.insert(v);                    // inserting a duplicate does nothing
+/// pending.insert<concurrent>(v);        // the same, callable from many threads at once
+/// pending.erase(v);
+/// if (pending.contains(v)) ...
+/// for (auto v : pending) ...            // ascending
+/// pending.for_each(f);                  // the same, faster, if f does not modify the set
+/// (pending - done).for_each(f);         // lazy set algebra: & | ^ -, nothing is allocated
+/// auto work = pending.extract();        // removes every member, as a sorted vector
+/// @endcode
+///
+/// - **Constant time.** insert and erase touch at most 6 words and an iterator step reads at
+///   most 11, whatever the number of members (formally O(log64 capacity), at most 6 levels).
+///   Iterating n members is O(n). size() is the exception: it is linear; use empty().
+/// - **Iterators hold positions**, so no member function invalidates them, not even erase of
+///   their own member; only moving or destroying the set does. Members come out ascending.
+/// - **Threads.** As for the standard containers, const calls may overlap and modifying calls
+///   may not, with one exception: any number of threads may call `insert<concurrent>` at once
+///   (lock-free), with no other kind of call in the same phase.
+/// - **Fast and parallel traversal.** for_each(), for_each_block() and blocks() visit the members
+///   faster than iterators, but the set must not change while they run. blocks() is a TBB Range;
+///   parallel_for_each() in index_set_parallel.hpp wraps it.
+/// - **Set expressions.** `a & b`, `a | b`, `a ^ b` and `a - b` return lazy expressions that
+///   refer to their operands, computed a word at a time during traversal, with `for_each()`,
+///   `for_each_block()`, `blocks()`, `empty()`, `capacity()` and `to_set()`. Their operands must
+///   outlive them; temporaries are refused at compile time. `|=`, `&=` and `-=` work in place.
+/// - Move-only: copy with clone(). Memory depends on the capacity, not on the number of members.
+///
+/// The header comment of index_set.hpp has the full complexity table and implementation notes.
+///
+/// [Benchmark results for index_set](results.html#index_set)
+/// @see index_map, parallel_for_each
 class index_set {
 public:
-    using value_type = std::uint32_t;
-    static constexpr std::size_t npos = ~std::size_t{0};
+    using value_type = std::uint32_t;  ///< Members are 32-bit unsigned indices.
+    static constexpr std::size_t npos = ~std::size_t{0};  ///< Not an index: the default capacity of from_span().
 
-    // Largest capacity: members are 32-bit indices, so 2^32. Platform limit: where size_t is 32
-    // bits, 2^32 does not fit, so the cap is SIZE_MAX (2^32 - 1) and index 0xFFFFFFFF cannot be
-    // used. 32-bit targets are not a goal of this library; they work, with that one index fewer.
+    /// @brief The largest capacity: 2^32, since members are 32-bit indices (SIZE_MAX where `size_t` is 32 bits).
+    ///
+    /// Largest capacity: members are 32-bit indices, so 2^32. Platform limit: where size_t is 32
+    /// bits, 2^32 does not fit, so the cap is SIZE_MAX (2^32 - 1) and index 0xFFFFFFFF cannot be
+    /// used. 32-bit targets are not a goal of this library; they work, with that one index fewer.
+    /// @return The maximum capacity.
     static constexpr std::size_t max_size() {
         constexpr std::uint64_t full = std::uint64_t{std::numeric_limits<value_type>::max()} + 1;
         return full <= std::numeric_limits<std::size_t>::max() ? std::size_t(full)
                                                                 : std::numeric_limits<std::size_t>::max();
     }
 
-    // Diagnostics: how many internal levels a set of this capacity uses (at most 6; see
-    // IMPLEMENTATION NOTES). Mainly for tests.
-    // Complexity: O(1)   constexpr; at most 6 iterations.
+    /// @brief How many internal levels a set of this capacity uses, at most 6 (diagnostics, mainly for tests).
+    ///
+    /// Diagnostics: how many internal levels a set of this capacity uses (at most 6; see
+    /// IMPLEMENTATION NOTES). Mainly for tests.
+    ///
+    /// Complexity: O(1)   constexpr; at most 6 iterations.
+    /// @param capacity The capacity.
+    /// @return The number of levels.
     static constexpr std::size_t levels(std::size_t capacity) {
         std::size_t count = 0, n = capacity;
         do { n = words_for(n); ++count; } while (n > 1);
         return count;
     }
 
-    // Members are indices in [0, capacity). Like std::vector::capacity, size() <= capacity()
-    // always holds, because each index can be a member at most once.
+    /// @brief An empty set of capacity 0.
+    ///
+    /// Members are indices in [0, capacity). Like std::vector::capacity, size() <= capacity()
+    /// always holds, because each index can be a member at most once.
     index_set() : index_set(0) {}                          // empty, capacity 0
 
-    // Build a set from a list of indices.
-    //   auto a = index_set::from_span(ids);                       // capacity = max + 1 (0 if empty)
-    //   auto b = index_set::from_span(ids, mesh.vertexCount());   // exact capacity; every id must be below it
-    // Complexity: O(N + C)   N inserts and C/64 words zeroed, plus O(N) to find the maximum when C is omitted.
+    /// @brief Builds a set from a list of indices.
+    ///
+    /// Build a set from a list of indices.
+    ///
+    /// @code
+    /// auto a = index_set::from_span(ids);                       // capacity = max + 1 (0 if empty)
+    /// auto b = index_set::from_span(ids, mesh.vertexCount());   // exact capacity; every id must be below it
+    /// @endcode
+    ///
+    /// Complexity: O(N + C)   N inserts and C/64 words zeroed, plus O(N) to find the maximum when C is omitted.
+    /// @param values The indices to insert.
+    /// @param capacity The capacity; by default the largest value plus 1 (0 if `values` is empty).
+    /// @pre Every value is below `capacity`.
+    /// @return The new set.
     static index_set from_span(std::span<const std::uint32_t> values, std::size_t capacity = npos) {
         if (capacity == npos)
             capacity = values.empty() ? 0 : std::size_t{*std::max_element(values.begin(), values.end())} + 1;
@@ -345,7 +409,10 @@ public:
         return set;
     }
 
-    // Complexity: O(C)   zeroes C/64 words (and a further 1/64 of that for each summary level).
+    /// @brief An empty set for indices in `[0, capacity)`. Throws `std::length_error` if `capacity > max_size()`.
+    ///
+    /// Complexity: O(C)   zeroes C/64 words (and a further 1/64 of that for each summary level).
+    /// @param capacity The capacity: every member must be below it.
     explicit index_set(std::size_t capacity)
         : capacity_(capacity), bits_(words_for(capacity)) {
         if (capacity > max_size())
@@ -353,13 +420,19 @@ public:
         assert(reinterpret_cast<std::uintptr_t>(bits_.data()) % std::atomic_ref<std::uint64_t>::required_alignment == 0);
         if (bits_.size() > 1) summary_ = std::make_unique<index_set>(bits_.size());
     }
-    // Complexity: O(1)   move construction and move assignment.
-    // The moved-from set is left empty with capacity 0, fully usable (reserve() revives it).
-    // Invalidates iterators, see above.
+    /// @brief Takes `o`'s members and capacity in O(1).
+    ///
+    /// Complexity: O(1)   move construction and move assignment.
+    /// The moved-from set is left empty with capacity 0, fully usable (reserve() revives it).
+    /// Invalidates iterators, see above.
+    /// @param o The set to move from; it is left empty with capacity 0, fully usable (reserve() revives it).
     index_set(index_set&& o) noexcept
         : capacity_(std::exchange(o.capacity_, 0)), bits_(std::move(o.bits_)), summary_(std::move(o.summary_)) {
         o.bits_.clear();
     }
+    /// @brief Takes `o`'s members and capacity in O(1); `o` is left empty with capacity 0.
+    /// @param o The set to move from.
+    /// @return `*this`.
     index_set& operator=(index_set&& o) noexcept {
         if (this != &o) {
             capacity_ = std::exchange(o.capacity_, 0);
@@ -370,25 +443,45 @@ public:
         return *this;
     }
 
-    // Complexity: O(1)
+    /// @brief The capacity: every member is below it. O(1).
+    ///
+    /// Complexity: O(1)
+    /// @return The capacity.
     std::size_t capacity() const { return capacity_; }   // indices must be < capacity()
-    // Diagnostics: the number of internal levels of this set; equals levels(capacity()).
-    // Complexity: O(L) = O(1)   L is at most 6.
+    /// @brief The number of internal levels of this set; equals levels(capacity()). Diagnostics.
+    ///
+    /// Diagnostics: the number of internal levels of this set; equals levels(capacity()).
+    ///
+    /// Complexity: O(L) = O(1)   L is at most 6.
+    /// @return The number of levels.
     std::size_t levels() const { return 1 + (summary_ ? summary_->levels() : 0); }
 
     // ---- Insertion -----------------------------------------------------------------
 
-    // Adds i (requires i < capacity()). Inserting a member that is already present does nothing
-    // and costs one read.
-    // Like every other call, and like the standard containers, insert() assumes the caller has
-    // exclusive access. To insert from many threads at once, ask for the concurrent mode:
-    //     parallel_for(touched.size(), [&](size_t k) { pending.insert<concurrent>(touched[k]); });
-    // insert<concurrent> is lock-free and the threads may all insert the same index. Do not mix it
-    // with any other call from another thread in the same phase, including the default insert().
-    // The default is faster when only one thread is inserting (measured up to 4.6x for sequential
-    // inserts, about 1.5x for random ones); duplicates cost the same in both modes.
-    // Complexity: O(1)   at most L (6) words; a member already present costs one read. The concurrent
-    //   mode is lock-free: no waiting, whatever the other threads do.
+    /// @brief Adds `i`. Inserting a member that is already present does nothing and costs one read.
+    ///
+    /// Adds i (requires i < capacity()). Inserting a member that is already present does nothing
+    /// and costs one read.
+    /// Like every other call, and like the standard containers, insert() assumes the caller has
+    /// exclusive access. To insert from many threads at once, ask for the concurrent mode:
+    ///
+    /// @code
+    /// parallel_for(touched.size(), [&](size_t k) { pending.insert<concurrent>(touched[k]); });
+    /// @endcode
+    ///
+    /// insert<concurrent> is lock-free and the threads may all insert the same index. Do not mix it
+    /// with any other call from another thread in the same phase, including the default insert().
+    /// The default is faster when only one thread is inserting (measured up to 4.6x for sequential
+    /// inserts, about 1.5x for random ones); duplicates cost the same in both modes.
+    ///
+    /// Complexity: O(1)   at most L (6) words; a member already present costs one read. The concurrent
+    ///
+    /// @code
+    /// mode is lock-free: no waiting, whatever the other threads do.
+    /// @endcode
+    /// @tparam Mode exclusive (the default) or concurrent.
+    /// @param i The index to add.
+    /// @pre `i < capacity()`.
     template <insert_mode Mode = exclusive>
     void insert(std::size_t i) {
         assert(i < capacity_);
@@ -410,45 +503,82 @@ public:
 
     // ---- Queries -------------------------------------------------------------------
 
-    // Membership test, total like std::set::contains: false for any i >= capacity().
-    // Complexity: O(1)   one word read.
+    /// @brief Whether `i` is a member; total like std::set::contains, so false for any `i >= capacity()`.
+    ///
+    /// Membership test, total like std::set::contains: false for any i >= capacity().
+    ///
+    /// Complexity: O(1)   one word read.
+    /// @param i The index to test.
+    /// @return true if `i` is a member.
     bool contains(std::size_t i) const { return i < capacity_ && (word(word_of(i)) & mask_of(i)) != 0; }
 
-    // Flag access, like std::bitset::operator[] const: true if i is a member.
-    // Unchecked fast path: requires i < capacity() (asserted in debug builds); use
-    // contains(i) when i may be out of range. Returns a plain bool, not a proxy, and there
-    // is no non-const overload, so `set[i] = true` does not compile. Change membership
-    // with insert(i) and erase(i). Note that iteration yields MEMBERS, not flags:
-    //   for (VertexIndex v : set) ...   // visits members, and set[v] is true for each
-    // Complexity: O(1)   one word read.
+    /// @brief Whether `i` is a member, like std::bitset::operator[] const, without the range check.
+    ///
+    /// Flag access, like std::bitset::operator[] const: true if i is a member.
+    /// Unchecked fast path: requires i < capacity() (asserted in debug builds); use
+    /// contains(i) when i may be out of range. Returns a plain bool, not a proxy, and there
+    /// is no non-const overload, so `set[i] = true` does not compile. Change membership
+    /// with insert(i) and erase(i). Note that iteration yields MEMBERS, not flags:
+    ///
+    /// @code
+    /// for (VertexIndex v : set) ...   // visits members, and set[v] is true for each
+    /// @endcode
+    ///
+    /// Complexity: O(1)   one word read.
+    /// @param i The index to test.
+    /// @pre `i < capacity()` (asserted in debug builds).
+    /// @return true if `i` is a member.
     bool operator[](std::size_t i) const {
         assert(i < capacity_);
         return (word(word_of(i)) & mask_of(i)) != 0;
     }
 
-    // Number of members equal to i: 1 if i is a member, otherwise 0 (std::set::count(key)).
-    // Total, like contains(). Note this takes a key; it is not std::bitset::count(), which
-    // counts all members (here that is size(), and it is linear).
-    // Complexity: O(1)   one word read.
+    /// @brief The number of members equal to `i`: 1 if `i` is a member, otherwise 0, as std::set::count(key).
+    ///
+    /// Number of members equal to i: 1 if i is a member, otherwise 0 (std::set::count(key)).
+    /// Total, like contains(). Note this takes a key; it is not std::bitset::count(), which
+    /// counts all members (here that is size(), and it is linear).
+    ///
+    /// Complexity: O(1)   one word read.
+    /// @param i The index to test.
+    /// @return 1 or 0.
     std::size_t count(std::size_t i) const { return contains(i) ? 1 : 0; }
 
-    // Cheap test for "no members". Prefer this to size() == 0.
-    // Complexity: O(1)   at most L (6) word reads, no scanning.
+    /// @brief Whether the set has no members. Prefer this to `size() == 0`.
+    ///
+    /// Cheap test for "no members". Prefer this to size() == 0.
+    ///
+    /// Complexity: O(1)   at most L (6) word reads, no scanning.
+    /// @return true if there are no members.
     bool empty() const { return summary_ ? summary_->empty() : first_word() == 0; }
 
-    // Smallest and largest member, or std::nullopt when the set is empty. Together they give
-    // the range of the members. Constant time: at most 6 memory reads each, with no scanning.
-    //   if (auto lo = pending.min()) { auto hi = *pending.max(); /* members lie in [*lo, hi] */ }
-    // Complexity: O(1)   each: at most L (6) word reads, no scanning.
-    // (On Windows, define NOMINMAX before <windows.h>, which otherwise defines min/max macros.)
+    /// @brief The smallest member, or std::nullopt when the set is empty.
+    ///
+    /// Smallest and largest member, or std::nullopt when the set is empty. Together they give
+    /// the range of the members. Constant time: at most 6 memory reads each, with no scanning.
+    ///
+    /// @code
+    /// if (auto lo = pending.min()) { auto hi = *pending.max(); /* members lie in [*lo, hi] */ }
+    /// @endcode
+    ///
+    /// Complexity: O(1)   each: at most L (6) word reads, no scanning.
+    /// (On Windows, define NOMINMAX before <windows.h>, which otherwise defines min/max macros.)
+    /// @return The smallest member.
     std::optional<value_type> min() const { const std::size_t i = lowest();  return i == npos ? std::nullopt : std::optional<value_type>(static_cast<value_type>(i)); }
+    /// @brief The largest member, or std::nullopt when the set is empty. O(1): at most 6 word reads.
+    /// @return The largest member.
     std::optional<value_type> max() const { const std::size_t i = highest(); return i == npos ? std::nullopt : std::optional<value_type>(static_cast<value_type>(i)); }
 
-    // Number of members.
-    // WARNING: LINEAR COST, not O(1). It takes about as long as one pass over the set
-    // (std::distance(begin(), end()) is slower still). Do not call it in loops or hot paths. Use
-    // empty() for the "no members" test, and keep your own counter if you need the size often.
-    // Complexity: O(W)   one popcount per occupied word (W <= E and W <= C/64). Not O(1).
+    /// @brief The number of members. Linear cost, not O(1).
+    ///
+    /// Number of members.
+    ///
+    /// WARNING: LINEAR COST, not O(1). It takes about as long as one pass over the set
+    /// (std::distance(begin(), end()) is slower still). Do not call it in loops or hot paths. Use
+    /// empty() for the "no members" test, and keep your own counter if you need the size often.
+    ///
+    /// Complexity: O(W)   one popcount per occupied word (W <= E and W <= C/64). Not O(1).
+    /// @return The number of members.
     std::size_t size() const {
         std::size_t n = 0;
         for_each_occupied_word([&](std::size_t w) { n += std::popcount(word(w)); });
@@ -459,17 +589,25 @@ public:
     //   for (VertexIndex v : pending) ...
     // Complexity: begin(), lower_bound(), ++ and *: O(1)   at most 2L - 1 (11) word reads, typically 1.
     //             visiting all E members one by one: O(E).
+    /// @brief A forward iterator over the members, ascending. It holds a position, so it stays valid when other members are inserted or erased.
     class const_iterator {
     public:
-        using iterator_concept  = std::forward_iterator_tag;
-        using iterator_category = std::input_iterator_tag;   // legacy tag: reference is a value
-        using value_type        = std::uint32_t;
-        using reference         = value_type;                // returned by value, not by reference
-        using pointer           = void;
-        using difference_type   = std::ptrdiff_t;
+        using iterator_concept  = std::forward_iterator_tag;  ///< A forward iterator.
+        using iterator_category = std::input_iterator_tag;   ///< Legacy tag: the reference is a value.
+        using value_type        = std::uint32_t;  ///< A member.
+        using reference         = value_type;  ///< Members are returned by value.
+        using pointer           = void;  ///< No pointer type.
+        using difference_type   = std::ptrdiff_t;  ///< `std::ptrdiff_t`.
+        /// @brief A singular iterator, equal to end().
         const_iterator() = default;
+        /// @brief The member. O(1).
+        /// @return The member index.
         reference operator*() const { assert(position_ != npos); return static_cast<value_type>(position_); }
+        /// @brief Steps to the next member: at most 11 word reads, typically 1.
+        /// @return `*this`.
         const_iterator& operator++() { assert(position_ != npos); position_ = set_->next(position_ + 1); return *this; }
+        /// @brief Steps to the next member.
+        /// @return The iterator before the step.
         const_iterator operator++(int) { auto t = *this; ++*this; return t; }
         friend bool operator==(const const_iterator& a, const const_iterator& b) { return a.position_ == b.position_; }
     private:
@@ -478,41 +616,68 @@ public:
         const index_set* set_ = nullptr;
         std::size_t     position_ = npos;                         // the position: a member index, or npos for end()
     };
+    /// @brief An iterator to the smallest member, or end(). O(1).
+    /// @return The first member's iterator.
     const_iterator begin() const { return {this, next(0)}; }
+    /// @brief The iterator past the largest member.
+    /// @return The end iterator.
     const_iterator end()   const { return {this, npos}; }
-    // First member >= i, or end().   (std::set::lower_bound)
-    // Complexity: O(1)   at most 11 word reads.
+    /// @brief An iterator to the first member `>= i`, or end(), as std::set::lower_bound.
+    ///
+    /// First member >= i, or end().   (std::set::lower_bound)
+    ///
+    /// Complexity: O(1)   at most 11 word reads.
+    /// @param i The index to search from.
+    /// @return The iterator.
     const_iterator lower_bound(std::size_t i) const { return {this, next(i)}; }
 
     // ---- Fast traversal (the set must NOT be modified during the call) --------------
     // See FAST AND PARALLEL TRAVERSAL in the header comment.
 
-    // Calls f(member) for each member, ascending. Faster than iterating (measured 5x to 9x at 50%
-    // to 100% density, 1.6x at 1%), but unlike iterators it does not tolerate modification: f must
-    // not change this set.
-    //   set.for_each([&](VertexIndex v) { visit(v); });
-    // Complexity: O(E)   one pass: a step per block and a call of f per member.
+    /// @brief Calls `f(member)` for each member, ascending: faster than iterating, but `f` must not change this set.
+    ///
+    /// Calls f(member) for each member, ascending. Faster than iterating (measured 5x to 9x at 50%
+    /// to 100% density, 1.6x at 1%), but unlike iterators it does not tolerate modification: f must
+    /// not change this set.
+    ///
+    /// @code
+    /// set.for_each([&](VertexIndex v) { visit(v); });
+    /// @endcode
+    ///
+    /// Complexity: O(E)   one pass: a step per block and a call of f per member.
+    /// @tparam F A callable taking a `value_type`.
+    /// @param f The function to call.
     template <class F>
     void for_each(F&& f) const {
         for_each_occupied_word([&](std::size_t w) { for_each_in_word(w, f); });
     }
 
-    // One block of the set: a word holding at least one member, with the first index it covers.
-    // A small value: it holds a copy of the block, so it is unaffected by later changes to the set
-    // and stays valid after the set is gone. Iterable (members ascending) and has for_each.
+    /// @brief One block of the set: a word holding at least one member, with the first index it covers.
+    ///
+    /// One block of the set: a word holding at least one member, with the first index it covers.
+    /// A small value: it holds a copy of the block, so it is unaffected by later changes to the set
+    /// and stays valid after the set is gone. Iterable (members ascending) and has for_each.
     class block_t {
     public:
+        /// @brief A forward iterator over the block's members, ascending.
         class iterator {
         public:
-            using iterator_concept  = std::forward_iterator_tag;
-            using iterator_category = std::input_iterator_tag;   // reference is a value
-            using value_type        = std::uint32_t;
-            using reference         = value_type;
-            using pointer           = void;
-            using difference_type   = std::ptrdiff_t;
+            using iterator_concept  = std::forward_iterator_tag;  ///< A forward iterator.
+            using iterator_category = std::input_iterator_tag;   ///< Legacy tag: the reference is a value.
+            using value_type        = std::uint32_t;  ///< A member.
+            using reference         = value_type;  ///< Members are returned by value.
+            using pointer           = void;  ///< No pointer type.
+            using difference_type   = std::ptrdiff_t;  ///< `std::ptrdiff_t`.
+            /// @brief A singular iterator.
             iterator() = default;
+            /// @brief The member.
+            /// @return The member index.
             reference operator*() const { assert(remaining_); return value_type(base_ + std::countr_zero(remaining_)); }
+            /// @brief Steps to the next member of the block.
+            /// @return `*this`.
             iterator& operator++() { assert(remaining_); remaining_ &= remaining_ - 1; return *this; }
+            /// @brief Steps to the next member of the block.
+            /// @return The iterator before the step.
             iterator operator++(int) { auto t = *this; ++*this; return t; }
             friend bool operator==(const iterator& a, const iterator& b) { return a.remaining_ == b.remaining_; }
         private:
@@ -521,15 +686,27 @@ public:
             std::uint64_t remaining_ = 0;        // members not yet visited; 0 is end()
             std::size_t   base_ = 0;
         };
+        /// @brief The block's smallest member.
+        /// @return An iterator to it.
         iterator begin() const { return {bits_, base_}; }
+        /// @brief Past the block's largest member.
+        /// @return The end iterator.
         iterator end()   const { return {0, base_}; }
-        // Calls f(member) for each member of the block, ascending. Complexity: O(members), at most 64.
+        /// @brief Calls `f(member)` for each member of the block, ascending. O(members), at most 64.
+        /// @tparam F A callable taking a `value_type`.
+        /// @param f The function to call.
         template <class F>
         void for_each(F&& f) const {
             for (std::uint64_t m = bits_; m; m &= m - 1) f(value_type(base_ + std::countr_zero(m)));
         }
+        /// @brief The number of members in the block, 1 to 64. O(1).
+        /// @return The member count.
         std::size_t size()  const { return std::size_t(std::popcount(bits_)); }   // 1 to 64. O(1)
+        /// @brief The block's smallest member. O(1).
+        /// @return The smallest member.
         value_type  front() const { return value_type(base_ + std::countr_zero(bits_)); }       // smallest. O(1)
+        /// @brief The block's largest member. O(1).
+        /// @return The largest member.
         value_type  back()  const { return value_type(base_ + std::bit_width(bits_) - 1); }     // largest. O(1)
     private:
         friend class index_set;
@@ -538,11 +715,19 @@ public:
         std::size_t   base_;             // the first index of the block, a multiple of 64
     };
 
-    // Calls f(block_t) once for each block (a word holding at least one member), ascending.
-    // For batching per block (one lock, one prefetch or one output slot per block). f must not
-    // change this set.
-    //   set.for_each_block([&](index_set::block_t ws) { for (VertexIndex v : ws) visit(v); });
-    // Complexity: O(W)   a step and a call of f per block.
+    /// @brief Calls `f(block_t)` once for each block (a word holding at least one member), ascending.
+    ///
+    /// Calls f(block_t) once for each block (a word holding at least one member), ascending.
+    /// For batching per block (one lock, one prefetch or one output slot per block). f must not
+    /// change this set.
+    ///
+    /// @code
+    /// set.for_each_block([&](index_set::block_t ws) { for (VertexIndex v : ws) visit(v); });
+    /// @endcode
+    ///
+    /// Complexity: O(W)   a step and a call of f per block.
+    /// @tparam F A callable taking a block_t.
+    /// @param f The function to call; it must not change this set.
     template <class F>
     void for_each_block(F&& f) const {
         for_each_occupied_word([&](std::size_t w) { f(block_t(word(w), index_of(w, 0))); });
@@ -569,13 +754,22 @@ private:
 
     // A splittable range over the candidate words of an expression (for a plain set: its used
     // words). Public as index_set::block_range_t; the interface is documented there.
+    /// @brief The type of block_range_t: a splittable range over the candidate words of a set or set expression.
+    /// @tparam E The expression type.
     template <class E>
     class Range {
     public:
+        /// @brief Whether the range holds no candidate word (TBB Range concept).
+        /// @return true if empty.
         bool empty() const { return begin_word_ >= end_word_; }
+        /// @brief Whether the range is worth splitting: more than the grain size, with a candidate word in each half (TBB Range concept).
+        /// @return true if it can be split.
         bool is_divisible() const {
             return !empty() && end_word_ - begin_word_ > grain_ && Access::next(expr_, begin_word_ + 1) < end_word_;
         }
+        /// @brief The splitting constructor (TBB Range concept): takes the upper half of `r`, which keeps the lower half. A proportional split is treated as halving.
+        /// @tparam Split `tbb::split` or `tbb::proportional_split`.
+        /// @param r The range to split.
         template <class Split>
         Range(Range& r, Split) : expr_(r.expr_), end_word_(r.end_word_), grain_(r.grain_) {
             assert(r.is_divisible());
@@ -583,12 +777,18 @@ private:
             begin_word_   = Access::next(expr_, mid);
             r.end_word_ = mid;
         }
+        /// @brief Calls `f(member)` for each member in the range, ascending.
+        /// @tparam F A callable taking a `value_type`.
+        /// @param f The function to call.
         template <class F>
         void for_each(F&& f) const {
             for (std::size_t w = begin_word_; w < end_word_; w = Access::next(expr_, w + 1))
                 for (std::uint64_t m = Access::word(expr_, w); m; m &= m - 1)
                     f(value_type(index_of(w, std::countr_zero(m))));
         }
+        /// @brief Calls `f(block_t)` for each block in the range, ascending.
+        /// @tparam F A callable taking a block_t.
+        /// @param f The function to call.
         template <class F>
         void for_each_block(F&& f) const {
             for (std::size_t w = begin_word_; w < end_word_; w = Access::next(expr_, w + 1))
@@ -600,16 +800,24 @@ private:
         // Each ++ jumps to the next candidate word through the summary levels, so empty regions
         // cost one step, not one per empty word. A candidate whose computed word is empty (possible
         // in an expression such as a & b) is skipped.
+        /// @brief A forward iterator over the range's blocks, ascending; each step skips empty regions through the summary levels.
         class iterator {
         public:
-            using iterator_concept  = std::forward_iterator_tag;
-            using iterator_category = std::forward_iterator_tag;
-            using value_type        = block_t;
-            using reference         = block_t;
-            using difference_type   = std::ptrdiff_t;
+            using iterator_concept  = std::forward_iterator_tag;  ///< A forward iterator.
+            using iterator_category = std::forward_iterator_tag;  ///< A forward iterator.
+            using value_type        = block_t;  ///< A block.
+            using reference         = block_t;  ///< Blocks are returned by value.
+            using difference_type   = std::ptrdiff_t;  ///< `std::ptrdiff_t`.
+            /// @brief A singular iterator.
             iterator() = default;
+            /// @brief The current block.
+            /// @return The block.
             block_t operator*() const { return block_t(word_bits_, index_of(word_, 0)); }
+            /// @brief Steps to the next non-empty block.
+            /// @return `*this`.
             iterator& operator++() { word_ = Access::next(range_->expr_, word_ + 1); settle(); return *this; }
+            /// @brief Steps to the next non-empty block.
+            /// @return The iterator before the step.
             iterator operator++(int) { iterator t = *this; ++*this; return t; }
             friend bool operator==(const iterator& a, const iterator& b) { return a.word_ == b.word_; }
         private:
@@ -625,7 +833,11 @@ private:
             std::size_t   word_ = 0;
             std::uint64_t word_bits_ = 0;
         };
+        /// @brief The range's first block.
+        /// @return An iterator to it.
         iterator begin() const { return iterator(this, begin_word_); }
+        /// @brief Past the range's last block.
+        /// @return The end iterator.
         iterator end()   const { iterator e; e.range_ = this; e.word_ = end_word_; return e; }
     private:
         friend class index_set;
@@ -783,32 +995,51 @@ private:
     };
 
 public:
-    // A splittable range over the blocks (used words) of a set (or of a set expression), for parallel
-    // traversal. It models the TBB Range concept, so it works with tbb::parallel_for and
-    // tbb::parallel_reduce (and any scheduler that splits ranges recursively); the scheduler
-    // balances the load. Splitting never divides a word, so each member belongs to exactly one
-    // subrange, and subranges never share a word. Empty regions are skipped through the summary
-    // levels and never become tasks. Its calls:
-    //   empty(), is_divisible(), and the splitting constructor block_range_t(block_range_t&, tbb::split)
-    //     (given tbb::proportional_split, the proportion is ignored and the range is halved);
-    //   for_each(f)             f(member) for each member in the range, ascending;
-    //   for_each_block(f)       f(block_t) for each block in the range, ascending;
-    //   begin(), end()          the range is a forward range of its blocks, as block_t:
-    //                           for (index_set::block_t b : r) { ... }
-    // The set must not be modified, moved or destroyed while a block_range_t of it is in use.
-    //   tbb::parallel_for(set.blocks(), [&](const index_set::block_range_t& r) {
-    //       r.for_each([&](VertexIndex v) { visit(v); });
-    //   });
-    // or simply parallel_for_each(set, f) from index_set_parallel.hpp. The range of an expression,
-    // (a & b).blocks(), has another type: take it as `const auto&` in the body.
-    // Complexity: construction, empty(), is_divisible() and splitting: O(1) for a set, at most
-    //   2L - 1 word reads each. for_each: O(members in the range), like index_set::for_each.
+    /// @brief A splittable range over the blocks (used words) of a set, for parallel traversal; it models the TBB Range concept.
+    ///
+    /// A splittable range over the blocks (used words) of a set (or of a set expression), for parallel
+    /// traversal. It models the TBB Range concept, so it works with tbb::parallel_for and
+    /// tbb::parallel_reduce (and any scheduler that splits ranges recursively); the scheduler
+    /// balances the load. Splitting never divides a word, so each member belongs to exactly one
+    /// subrange, and subranges never share a word. Empty regions are skipped through the summary
+    /// levels and never become tasks. Its calls:
+    ///
+    /// @code
+    /// empty(), is_divisible(), and the splitting constructor block_range_t(block_range_t&, tbb::split)
+    ///   (given tbb::proportional_split, the proportion is ignored and the range is halved);
+    /// for_each(f)             f(member) for each member in the range, ascending;
+    /// for_each_block(f)       f(block_t) for each block in the range, ascending;
+    /// begin(), end()          the range is a forward range of its blocks, as block_t:
+    ///                         for (index_set::block_t b : r) { ... }
+    /// @endcode
+    ///
+    /// The set must not be modified, moved or destroyed while a block_range_t of it is in use.
+    ///
+    /// @code
+    /// tbb::parallel_for(set.blocks(), [&](const index_set::block_range_t& r) {
+    ///     r.for_each([&](VertexIndex v) { visit(v); });
+    /// });
+    /// @endcode
+    ///
+    /// or simply parallel_for_each(set, f) from index_set_parallel.hpp. The range of an expression,
+    /// (a & b).blocks(), has another type: take it as `const auto&` in the body.
+    ///
+    /// Complexity: construction, empty(), is_divisible() and splitting: O(1) for a set, at most
+    ///
+    /// @code
+    /// 2L - 1 word reads each. for_each: O(members in the range), like index_set::for_each.
+    /// @endcode
     using block_range_t = Range<Leaf>;
 
-    // The whole set as a block_range_t. grainWords is the scheduler's grain size in words (64 indices
-    // each): a range of that many words or fewer is not split further. Lower it when the work per
-    // member is large or very uneven.
-    // Complexity: O(1)   at most 2L - 1 word reads, to find the first block.
+    /// @brief The whole set as a block_range_t, for parallel traversal.
+    ///
+    /// The whole set as a block_range_t. grainWords is the scheduler's grain size in words (64 indices
+    /// each): a range of that many words or fewer is not split further. Lower it when the work per
+    /// member is large or very uneven.
+    ///
+    /// Complexity: O(1)   at most 2L - 1 word reads, to find the first block.
+    /// @param grainWords The grain size in words (64 indices each): a range of that many words or fewer is not split further. Lower it when the work per member is large or very uneven.
+    /// @return The range.
     block_range_t blocks(std::size_t grainWords = 16) const { return block_range_t(Leaf(*this), grainWords); }
 
     // ---- Set expressions (see SET EXPRESSIONS in the header comment) ----------------------------
@@ -829,38 +1060,58 @@ public:
 
     // ---- Modification (not for concurrent use) -------------------------------------
 
-    // Removes i if it is a member. Returns the number removed, 0 or 1 (std::set::erase(key)).
-    // Total, like contains(): any i is accepted, and i >= capacity() removes nothing.
-    // Complexity: O(1)   at most L (6) words.
+    /// @brief Removes `i` if it is a member, as std::set::erase(key).
+    ///
+    /// Removes i if it is a member. Returns the number removed, 0 or 1 (std::set::erase(key)).
+    /// Total, like contains(): any i is accepted, and i >= capacity() removes nothing.
+    ///
+    /// Complexity: O(1)   at most L (6) words.
+    /// @param i The index to remove; any value is accepted, and `i >= capacity()` removes nothing.
+    /// @return The number removed, 0 or 1.
     std::size_t erase(std::size_t i) {
         if (!contains(i)) return 0;                                  // total, like contains()
         const std::size_t w = word_of(i);
         store_word(w, word(w) & ~mask_of(i));
         return 1;
     }
-    // Removes the member at pos and returns an iterator to the next member
-    // (std::set::erase(iterator)). Iterators stay valid, see the header comment.
-    // Complexity: O(1)   an erase and a lower_bound.
+    /// @brief Removes the member at `pos`, as std::set::erase(iterator).
+    ///
+    /// Removes the member at pos and returns an iterator to the next member
+    /// (std::set::erase(iterator)). Iterators stay valid, see the header comment.
+    ///
+    /// Complexity: O(1)   an erase and a lower_bound.
+    /// @param pos An iterator to a member.
+    /// @return An iterator to the next member, or end().
     const_iterator erase(const_iterator pos) {
         const std::size_t i = *pos;
         erase(i);
         return lower_bound(i + 1);
     }
 
-    // Raise the capacity to at least newCapacity (exclusive phase only: not concurrent with any
-    // other call). It never shrinks the capacity and never removes members: a request that is
-    // not larger than capacity() does nothing. To shrink, copy into a smaller set with clone(n).
-    // After reserve(n), indices below n may be inserted. Unlike std::vector::reserve, capacity()
-    // is exactly n and is a hard limit on index values, not an allocation hint.
-    //   * The new indices are non-members; existing members are kept.
-    //   * Iterators stay valid (they hold positions). Block ranges from blocks() are invalidated.
-    //   * Strong exception guarantee: if memory runs out (std::bad_alloc) the set is unchanged.
-    //     Throws std::length_error above max_size().
-    // Complexity: O(n)   where n = newCapacity: the added words are zeroed, and the existing words are
-    //   copied if the storage reallocates. O(1) when n <= capacity(). The capacity becomes exactly n and
-    //   std::vector::reserve typically allocates exactly what it is asked for, so calling this every round
-    //   with a slightly larger n reallocates and copies every round. Reserve headroom once instead.
-    //   pending.reserve(vertexCount);     // after new vertices were created, between rounds
+    /// @brief Raises the capacity to at least `newCapacity`; never shrinks it and never removes members.
+    ///
+    /// Raise the capacity to at least newCapacity (exclusive phase only: not concurrent with any
+    /// other call). It never shrinks the capacity and never removes members: a request that is
+    /// not larger than capacity() does nothing. To shrink, copy into a smaller set with clone(n).
+    /// After reserve(n), indices below n may be inserted. Unlike std::vector::reserve, capacity()
+    /// is exactly n and is a hard limit on index values, not an allocation hint.
+    ///
+    /// @code
+    /// * The new indices are non-members; existing members are kept.
+    /// * Iterators stay valid (they hold positions). Block ranges from blocks() are invalidated.
+    /// * Strong exception guarantee: if memory runs out (std::bad_alloc) the set is unchanged.
+    ///   Throws std::length_error above max_size().
+    /// @endcode
+    ///
+    /// Complexity: O(n)   where n = newCapacity: the added words are zeroed, and the existing words are
+    ///
+    /// @code
+    /// copied if the storage reallocates. O(1) when n <= capacity(). The capacity becomes exactly n and
+    /// std::vector::reserve typically allocates exactly what it is asked for, so calling this every round
+    /// with a slightly larger n reallocates and copies every round. Reserve headroom once instead.
+    /// pending.reserve(vertexCount);     // after new vertices were created, between rounds
+    /// @endcode
+    /// @param newCapacity The capacity wanted. Throws `std::length_error` above max_size().
     void reserve(std::size_t newCapacity) {
         if (newCapacity > max_size()) throw std::length_error("index_set capacity exceeds 32-bit index range");
         if (newCapacity <= capacity_) return;
@@ -877,25 +1128,35 @@ public:
         capacity_ = newCapacity;                                    // old padding bits were zero, so no clearing
     }
 
-    // Reduce capacity() to max() + 1: the smallest capacity that still holds every member (0 for an
-    // empty set), releasing the memory beyond it. No member is removed. exclusive phase only.
-    // Unlike std::vector::shrink_to_fit this is exact, not a request. Afterwards only indices
-    // below the new capacity may be inserted; call reserve() to raise it again.
-    // Strong exception guarantee. Iterators stay valid; block ranges from blocks() are invalidated. Cost: it
-    // builds a copy, so it is proportional to the new capacity and needs the memory of a second
-    // set while it runs.
-    // Complexity: O(c + W)   where c is the capacity after shrinking: it builds a copy, zeroing c/64
-    //   words and copying the W occupied ones.
-    //   pending.shrink_to_fit();
+    /// @brief Reduces capacity() to max() + 1, the smallest that still holds every member, releasing the memory beyond it.
+    ///
+    /// Reduce capacity() to max() + 1: the smallest capacity that still holds every member (0 for an
+    /// empty set), releasing the memory beyond it. No member is removed. exclusive phase only.
+    /// Unlike std::vector::shrink_to_fit this is exact, not a request. Afterwards only indices
+    /// below the new capacity may be inserted; call reserve() to raise it again.
+    ///
+    /// Strong exception guarantee. Iterators stay valid; block ranges from blocks() are invalidated. Cost: it
+    /// builds a copy, so it is proportional to the new capacity and needs the memory of a second
+    /// set while it runs.
+    ///
+    /// Complexity: O(c + W)   where c is the capacity after shrinking: it builds a copy, zeroing c/64
+    ///
+    /// @code
+    /// words and copying the W occupied ones.
+    /// pending.shrink_to_fit();
+    /// @endcode
     void shrink_to_fit() {
         const std::optional<value_type> hi = max();
         const std::size_t fit = hi ? std::size_t{*hi} + 1 : 0;
         if (fit < capacity_) *this = clone(fit);
     }
 
-    // Removes every member. The cost depends on the number of members, not on the capacity, so
-    // clearing a sparse set is fast.
-    // Complexity: O(W)   one word zeroed per occupied word (W <= E), whatever the capacity.
+    /// @brief Removes every member. The cost depends on the number of members, not on the capacity.
+    ///
+    /// Removes every member. The cost depends on the number of members, not on the capacity, so
+    /// clearing a sparse set is fast.
+    ///
+    /// Complexity: O(W)   one word zeroed per occupied word (W <= E), whatever the capacity.
     void clear() {
         if (!summary_) { if (!bits_.empty()) bits_[0] = 0; return; }
         summary_->for_each_occupied_word([&](std::size_t sw) {
@@ -905,11 +1166,21 @@ public:
         summary_->clear();
     }
 
-    // Removes every member and returns them in ascending order (like std::set::extract, it
-    // removes what it returns). The cost is proportional to the number of members.
-    //   auto work = pending.extract();
-    // Complexity: O(E)   a pass to count, a pass to list, then clear(): O(W) + O(E) + O(W). Memory O(E)
-    //   for the result.
+    /// @brief Removes every member and returns them in ascending order.
+    ///
+    /// Removes every member and returns them in ascending order (like std::set::extract, it
+    /// removes what it returns). The cost is proportional to the number of members.
+    ///
+    /// @code
+    /// auto work = pending.extract();
+    /// @endcode
+    ///
+    /// Complexity: O(E)   a pass to count, a pass to list, then clear(): O(W) + O(E) + O(W). Memory O(E)
+    ///
+    /// @code
+    /// for the result.
+    /// @endcode
+    /// @return The former members, ascending.
     std::vector<value_type> extract() {
         const std::vector<std::uint32_t> words = occupied_words();
         std::size_t n = 0;
@@ -921,14 +1192,27 @@ public:
         return out;
     }
 
-    // Deep copy (the class is move-only). clone(n) copies into a set of capacity n instead:
-    // members >= n are left out. Since there is no in-place shrink, this is how to shrink a set
-    // (it can also raise the capacity). The source is not modified.
-    //   s = s.clone(smaller);                    // shrink, dropping members >= smaller
-    //   index_set copy = s.clone();               // plain copy
-    // Complexity: O(n + W)   where n is the new capacity: n/64 words zeroed and W words copied. It needs
-    //   the memory of a second set while it runs.
+    /// @brief A deep copy (the class is move-only).
+    ///
+    /// Deep copy (the class is move-only). clone(n) copies into a set of capacity n instead:
+    /// members >= n are left out. Since there is no in-place shrink, this is how to shrink a set
+    /// (it can also raise the capacity). The source is not modified.
+    ///
+    /// @code
+    /// s = s.clone(smaller);                    // shrink, dropping members >= smaller
+    /// index_set copy = s.clone();               // plain copy
+    /// @endcode
+    ///
+    /// Complexity: O(n + W)   where n is the new capacity: n/64 words zeroed and W words copied. It needs
+    ///
+    /// @code
+    /// the memory of a second set while it runs.
+    /// @endcode
+    /// @return The copy.
     index_set clone() const { return clone(capacity_); }
+    /// @brief A copy with capacity `newCapacity`, leaving out members `>= newCapacity`: how to shrink a set, or raise its capacity.
+    /// @param newCapacity The capacity of the copy.
+    /// @return The copy.
     index_set clone(std::size_t newCapacity) const {
         index_set c(newCapacity);                                    // right size, every level, empty
         for_each_occupied_word([&](std::size_t w) {                    // copy the whole words that still exist
@@ -945,15 +1229,26 @@ public:
         return c;
     }
 
-    // Set algebra, in place, on the calling thread. Both sets must have the same capacity. The
-    // cost depends on the number of members, not on the capacity. Named as for std::bitset: |= is
-    // union and &= is intersection; -= is set difference (as in boost::dynamic_bitset). Each returns
-    // *this, so they chain, and `s |= s`, `s &= s` and `s -= s` are well defined (the last one empties s).
-    //   pending |= touched;   pending -= done;   active &= candidates;
-    // Complexity: |=   O(W')   the occupied words of the OTHER set.
-    //             &=   O(W)    the occupied words of THIS set.
-    //             -=   O(W)    the occupied words of THIS set, not of the other one: subtracting a small
-    //                          set from a large one still visits every occupied word of the large one.
+    /// @brief Adds every member of `o` (union), in place. O(occupied words of `o`).
+    ///
+    /// Set algebra, in place, on the calling thread. Both sets must have the same capacity. The
+    /// cost depends on the number of members, not on the capacity. Named as for std::bitset: |= is
+    /// union and &= is intersection; -= is set difference (as in boost::dynamic_bitset). Each returns
+    /// *this, so they chain, and `s |= s`, `s &= s` and `s -= s` are well defined (the last one empties s).
+    ///
+    /// @code
+    /// pending |= touched;   pending -= done;   active &= candidates;
+    /// @endcode
+    ///
+    /// Complexity: |=   O(W')   the occupied words of the OTHER set.
+    ///
+    /// @code
+    /// &=   O(W)    the occupied words of THIS set.
+    /// -=   O(W)    the occupied words of THIS set, not of the other one: subtracting a small
+    ///              set from a large one still visits every occupied word of the large one.
+    /// @endcode
+    /// @param o A set of the same capacity.
+    /// @return `*this`.
     index_set& operator|=(const index_set& o) {
         assert(o.capacity_ == capacity_);
         o.for_each_occupied_word([&](std::size_t w) {
@@ -963,26 +1258,45 @@ public:
         });
         return *this;
     }
+    /// @brief Keeps only the members also in `o` (intersection), in place. O(occupied words of this set).
+    /// @param o A set of the same capacity.
+    /// @return `*this`.
     index_set& operator&=(const index_set& o) {
         assert(o.capacity_ == capacity_);
         for_each_occupied_word([&](std::size_t w) { store_word(w, word(w) & o.word(w)); });
         return *this;
     }
+    /// @brief Removes every member of `o` (difference), in place. O(occupied words of this set).
+    /// @param o A set of the same capacity.
+    /// @return `*this`.
     index_set& operator-=(const index_set& o) {
         assert(o.capacity_ == capacity_);
         for_each_occupied_word([&](std::size_t w) { store_word(w, word(w) & ~o.word(w)); });
         return *this;
     }
 
-    // Remove the members for which the predicate is true, and return how many were removed
-    // (like std::erase_if). Members are visited in ascending order and each is erased as soon as
-    // its predicate returns true, exactly as in the loop that the standard specifies:
-    //     for each member v, ascending:  if (pred(v)) erase(v);
-    // So the predicate may read the set (contains, count, min, max, iteration) and sees every
-    // earlier erasure, never a later one. It is called exactly once per member and must not
-    // modify the set.
-    //   auto n = pending.erase_if([&](VertexIndex v) { return removed[v]; });
-    // Complexity: O(E)   one predicate call per member and one O(1) erase per removal.
+    /// @brief Removes the members for which `pred` returns true, as std::erase_if.
+    ///
+    /// Remove the members for which the predicate is true, and return how many were removed
+    /// (like std::erase_if). Members are visited in ascending order and each is erased as soon as
+    /// its predicate returns true, exactly as in the loop that the standard specifies:
+    ///
+    /// @code
+    /// for each member v, ascending:  if (pred(v)) erase(v);
+    /// @endcode
+    ///
+    /// So the predicate may read the set (contains, count, min, max, iteration) and sees every
+    /// earlier erasure, never a later one. It is called exactly once per member and must not
+    /// modify the set.
+    ///
+    /// @code
+    /// auto n = pending.erase_if([&](VertexIndex v) { return removed[v]; });
+    /// @endcode
+    ///
+    /// Complexity: O(E)   one predicate call per member and one O(1) erase per removal.
+    /// @tparam P A predicate on `value_type`.
+    /// @param pred Called exactly once per member, ascending; it may read the set but must not modify it.
+    /// @return The number removed.
     template <class P>
     std::size_t erase_if(P&& pred) {
         std::size_t erased = 0;
@@ -998,9 +1312,13 @@ public:
         return erased;
     }
 
-    // Checks the set's internal consistency (see IMPLEMENTATION NOTES). For tests and debugging;
-    // returns true if consistent.
-    // Complexity: O(C)   checks every word and every summary level. Diagnostics only.
+    /// @brief Checks the set's internal consistency, for tests and debugging. O(capacity).
+    ///
+    /// Checks the set's internal consistency (see IMPLEMENTATION NOTES). For tests and debugging;
+    /// returns true if consistent.
+    ///
+    /// Complexity: O(C)   checks every word and every summary level. Diagnostics only.
+    /// @return true if consistent.
     bool validate() const {
         if (!summary_) return true;
         for (std::size_t w = 0; w < bits_.size(); ++w)

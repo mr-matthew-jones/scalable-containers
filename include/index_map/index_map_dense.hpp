@@ -70,6 +70,8 @@
 //   The value array is an array of single-member unions, so a slot has a Value's size and alignment
 //   but holds no live object until construct_at is called on it. The key bit is the one source of
 //   truth: a slot holds a live Value exactly when its key is in keys_.
+/// @file
+/// @brief The dense layout of index_map. Include index_map/index_map.hpp.
 #pragma once
 #include "index_map_common.hpp"
 
@@ -81,6 +83,31 @@
 
 namespace mmj::containers::detail {
 
+/// @brief A map from unsigned integer keys in `[0, capacity)` to values, with one value slot per possible key: the `index_map_layout::dense` layout of index_map.
+///
+/// Pick it for small values or many entries. Memory is `capacity * sizeof(Value)` plus
+/// `capacity / 8` bytes for the keys, whatever the number of entries (the operating system
+/// typically does not commit the pages of untouched regions). References to values never move on
+/// insert or erase; only reserve() and shrink_to_fit() invalidate them. size() is linear.
+///
+/// Use it as `index_map<K, V, index_map_layout::dense>` (index_map.hpp). The keys are an index_set,
+/// so insert, erase, lookup and each iteration step take constant time, iteration is in
+/// ascending key order, and the keys support set algebra through keys(). The interface is close
+/// to `std::map<K, Value>`, with these differences:
+///
+/// - Keys must be below capacity(), set at construction and raised with reserve().
+/// - `*it` returns `std::pair<const key_type, Value&>` by value, so `for (auto [k, v] : m)` binds
+///   `v` to the stored value, and `it->second` works.
+/// - Move-only: copy with clone(). No node handles, hints, upper_bound or equal_range.
+/// - Iterators are positions, as for index_set: no member function invalidates them, but
+///   dereferencing one whose key has been erased is not allowed.
+/// - Thread safety as for the standard containers; different threads may modify the values of
+///   different keys at the same time, which is what parallel_for_each() does.
+///
+/// [Benchmark results for index_map](results.html#index_map)
+/// @tparam K The key type: an unsigned integer of at most 32 bits.
+/// @tparam Value The value type: a non-const object type with a non-throwing destructor.
+/// @see index_map, index_set
 template <index_key K, class Value>
 class index_map_dense {
     static_assert(std::is_object_v<Value> && !std::is_const_v<Value>, "index_map_dense: Value must be a non-const object type");
@@ -95,24 +122,32 @@ class index_map_dense {
     template <bool Const> class Iter;
 
 public:
-    using key_type    = K;
-    using mapped_type = Value;
-    using size_type   = std::size_t;
-    using iterator       = Iter<false>;
-    using const_iterator = Iter<true>;
-    using value_type     = std::pair<const key_type, Value&>;   // what *it returns (by value)
+    using key_type    = K;  ///< The key type.
+    using mapped_type = Value;  ///< The value type.
+    using size_type   = std::size_t;  ///< `std::size_t`.
+    using iterator       = Iter<false>;  ///< A forward iterator over the entries, ascending keys; `*it` is a value_type.
+    using const_iterator = Iter<true>;  ///< A forward iterator over the entries with const values.
+    using value_type     = std::pair<const key_type, Value&>;  ///< What `*it` returns, by value: the key and a reference to the value.
 
-    // The largest capacity: every key must fit in key_type and in an index_set.
+    /// @brief The largest capacity: every key must fit in `key_type` and in an index_set (2^32, or 65,536 for `std::uint16_t` keys).
+    /// @return The maximum capacity.
     static constexpr std::size_t max_size() { return index_key_max_size<K>(); }
 
+    /// @brief An empty map of capacity 0.
     index_map_dense() : index_map_dense(0) {}
-    // Complexity: O(C/64)   the value slots are allocated but not touched.
+    /// @brief An empty map for keys in `[0, capacity)`. O(capacity / 64): the value slots are allocated but not touched.
+    ///
+    /// Throws `std::length_error` if `capacity > max_size()`.
+    /// @param capacity The capacity: every key must be below it.
     explicit index_map_dense(std::size_t capacity)
         : keys_(check_index_capacity<K>(capacity, "index_map_dense")), slots_(std::make_unique_for_overwrite<Slot[]>(capacity)) {}
 
-    // Moves leave the source empty with capacity 0, and usable: keys_ is emptied by its own move
-    // and slots_ becomes null, so the source destroys nothing. Iterators are invalidated.
+    /// @brief Takes `o`'s entries in O(1); `o` is left empty with capacity 0, and usable.
+    /// @param o The map to move from.
     index_map_dense(index_map_dense&& o) noexcept : keys_(std::move(o.keys_)), slots_(std::move(o.slots_)) {}
+    /// @brief Replaces the entries with `o`'s in O(1); `o` is left empty with capacity 0, and usable.
+    /// @param o The map to move from.
+    /// @return `*this`.
     index_map_dense& operator=(index_map_dense&& o) noexcept {
         if (this != &o) {
             destroy_all();
@@ -121,35 +156,65 @@ public:
         }
         return *this;
     }
+    /// @brief Destroys every value. O(entries), or O(blocks) for trivially destructible values.
     ~index_map_dense() { destroy_all(); }
 
     // ---- Capacity and size ------------------------------------------------------------------
+    /// @brief The capacity: every key is below it.
+    /// @return The capacity.
     std::size_t capacity() const { return keys_.capacity(); }
+    /// @brief Whether the map has no entries. O(1).
+    /// @return true if empty.
     bool empty() const { return keys_.empty(); }                    // O(1)
+    /// @brief The number of entries. Linear cost, as index_set::size(): use empty() to test for no entries.
+    /// @return The number of entries.
     std::size_t size() const { return keys_.size(); }               // LINEAR, as index_set::size
 
-    // The keys, read-only: membership, min(), max(), iteration, and index_set expressions such as
-    // (m.keys() & selected).for_each(...). Values are reached through the map.
+    /// @brief The keys, read-only, as an index_set: membership, min(), max(), iteration and set expressions such as `(m.keys() & selected).for_each(f)`.
+    /// @return The keys.
     const index_set& keys() const { return keys_; }
 
     // ---- Lookup -----------------------------------------------------------------------------
+    /// @brief Whether `k` is a key; false for any `k >= capacity()`. O(1).
+    /// @param k The key.
+    /// @return true if `k` is a key.
     bool contains(key_type k) const { return keys_.contains(k); }   // false for k >= capacity()
+    /// @brief The number of entries with key `k`, 1 or 0. O(1).
+    /// @param k The key.
+    /// @return 1 or 0.
     std::size_t count(key_type k) const { return keys_.count(k); }
+    /// @brief The entry with key `k`, or end(). O(1).
+    /// @param k The key.
+    /// @return An iterator to the entry.
     iterator       find(key_type k)       { return keys_.contains(k) ? iterator(this, keys_.lower_bound(k)) : end(); }
+    /// @brief The entry with key `k`, or end(). O(1).
+    /// @param k The key.
+    /// @return A const iterator to the entry.
     const_iterator find(key_type k) const { return keys_.contains(k) ? const_iterator(this, keys_.lower_bound(k)) : end(); }
-    // Checked access: throws std::out_of_range if k is not a key.
+    /// @brief The value under `k`, checked: throws `std::out_of_range` if `k` is not a key. O(1).
+    /// @param k The key.
+    /// @return A reference to the value.
     Value& at(key_type k) {
         if (!keys_.contains(k)) throw std::out_of_range("index_map_dense::at: key not present");
         return slots_[k].v;
     }
+    /// @brief The value under `k`, checked: throws `std::out_of_range` if `k` is not a key. O(1).
+    /// @param k The key.
+    /// @return A const reference to the value.
     const Value& at(key_type k) const {
         if (!keys_.contains(k)) throw std::out_of_range("index_map_dense::at: key not present");
         return slots_[k].v;
     }
 
     // ---- Insertion (requires k < capacity()) --------------------------------------------------
-    // Inserts Value(args...) under k if k is absent; otherwise does nothing (args are not used).
-    // Returns the entry and whether it was inserted. Strong exception guarantee.
+    /// @brief Inserts `Value(args...)` under `k` if `k` is absent; otherwise does nothing, and `args` are not used. O(1).
+    ///
+    /// Strong exception guarantee: the value is constructed before the key is inserted.
+    /// @tparam Args The value's constructor argument types.
+    /// @param k The key.
+    /// @param args The arguments for the value's constructor.
+    /// @pre `k < capacity()`.
+    /// @return The entry, and true if it was inserted.
     template <class... Args>
     std::pair<iterator, bool> try_emplace(key_type k, Args&&... args) {
         assert(k < capacity());
@@ -158,14 +223,28 @@ public:
         keys_.insert(k);
         return {iterator(this, keys_.lower_bound(k)), true};
     }
-    // Same as try_emplace (std::map::emplace takes the key and the value's arguments separately here).
+    /// @brief As try_emplace(): std::map::emplace takes the key and the value's arguments separately here.
+    /// @tparam Args The value's constructor argument types.
+    /// @param k The key.
+    /// @param args The arguments for the value's constructor.
+    /// @pre `k < capacity()`.
+    /// @return The entry, and true if it was inserted.
     template <class... Args>
     std::pair<iterator, bool> emplace(key_type k, Args&&... args) { return try_emplace(k, std::forward<Args>(args)...); }
-    // Inserts p.second under p.first if absent (std::map::insert(value_type)).
+    /// @brief Inserts `p.second` under `p.first` if absent, as std::map::insert(value_type).
+    /// @tparam V The value type of the pair, from which a Value can be constructed.
+    /// @param p The key and value.
+    /// @pre `p.first < capacity()`.
+    /// @return The entry, and true if it was inserted.
     template <class V>
         requires std::constructible_from<Value, V&&>
     std::pair<iterator, bool> insert(std::pair<key_type, V> p) { return try_emplace(p.first, std::move(p.second)); }
-    // Inserts v under k, or assigns it to the existing value.
+    /// @brief Inserts `v` under `k`, or assigns it to the existing value.
+    /// @tparam V A type assignable and convertible to Value.
+    /// @param k The key.
+    /// @param v The value.
+    /// @pre `k < capacity()`.
+    /// @return The entry, and true if it was inserted, false if assigned.
     template <class V>
     std::pair<iterator, bool> insert_or_assign(key_type k, V&& v) {
         assert(k < capacity());
@@ -175,7 +254,10 @@ public:
         }
         return try_emplace(k, std::forward<V>(v));
     }
-    // The value under k, default-constructed first if k is absent.
+    /// @brief The value under `k`, default-constructed first if `k` is absent. O(1).
+    /// @param k The key.
+    /// @pre `k < capacity()`.
+    /// @return A reference to the value.
     Value& operator[](key_type k) requires std::default_initializable<Value> {
         assert(k < capacity());
         if (!keys_.contains(k)) {
@@ -186,21 +268,27 @@ public:
     }
 
     // ---- Removal ----------------------------------------------------------------------------
-    // Removes k if present; returns the number removed (0 or 1).
+    /// @brief Removes `k` if present. O(1) plus one destructor.
+    /// @param k The key.
+    /// @return The number removed, 0 or 1.
     std::size_t erase(key_type k) {
         if (!keys_.contains(k)) return 0;
         std::destroy_at(&slots_[k].v);
         keys_.erase(k);
         return 1;
     }
-    // Removes the entry at pos and returns an iterator to the next one.
+    /// @brief Removes the entry at `pos`.
+    /// @param pos An iterator to an entry.
+    /// @return An iterator to the next entry, or end().
     iterator erase(const_iterator pos) {
         const key_type k = pos.key();
         erase(k);
         return iterator(this, keys_.lower_bound(std::size_t{k} + 1));
     }
-    // Removes the entries for which pred(key, value) is true; returns how many. Entries are visited
-    // in ascending key order. pred may modify the value but not the map.
+    /// @brief Removes the entries for which `pred(key, value)` returns true, visited in ascending key order.
+    /// @tparam P A predicate taking a key and a `Value&`.
+    /// @param pred The predicate; it may modify the value but not the map.
+    /// @return The number removed.
     template <class P>
     std::size_t erase_if(P&& pred) {
         return keys_.erase_if([&](key_type k) {
@@ -209,12 +297,13 @@ public:
             return true;
         });
     }
-    // Removes every entry.
+    /// @brief Removes every entry.
     void clear() {
         destroy_all();
         keys_.clear();
     }
-    // Removes every entry and returns them, moved out, in ascending key order.
+    /// @brief Removes every entry and returns them, moved out, in ascending key order. O(entries).
+    /// @return The former entries.
     std::vector<std::pair<key_type, Value>> extract() requires std::move_constructible<Value> {
         std::vector<std::pair<key_type, Value>> out;
         out.reserve(keys_.size());
@@ -224,44 +313,79 @@ public:
     }
 
     // ---- Iteration --------------------------------------------------------------------------
+    /// @brief An iterator to the entry with the smallest key, or end().
+    /// @return The first entry's iterator.
     iterator       begin()       { return iterator(this, keys_.begin()); }
+    /// @brief A const iterator to the entry with the smallest key, or end().
+    /// @return The first entry's iterator.
     const_iterator begin() const { return const_iterator(this, keys_.begin()); }
+    /// @brief The iterator past the last entry.
+    /// @return The end iterator.
     iterator       end()         { return iterator(this, keys_.end()); }
+    /// @brief The const iterator past the last entry.
+    /// @return The end iterator.
     const_iterator end()   const { return const_iterator(this, keys_.end()); }
+    /// @brief A const iterator to the first entry.
+    /// @return `begin()`.
     const_iterator cbegin() const { return begin(); }
+    /// @brief The const iterator past the last entry.
+    /// @return `end()`.
     const_iterator cend()   const { return end(); }
-    // First entry with key >= k, or end().
+    /// @brief The first entry with key `>= k`, or end(). O(1).
+    /// @param k The key.
+    /// @return An iterator to the entry.
     iterator       lower_bound(key_type k)       { return iterator(this, keys_.lower_bound(k)); }
+    /// @brief The first entry with key `>= k`, or end(). O(1).
+    /// @param k The key.
+    /// @return A const iterator to the entry.
     const_iterator lower_bound(key_type k) const { return const_iterator(this, keys_.lower_bound(k)); }
 
-    // f(key, value) for each entry, ascending keys. Faster than iterators; f may modify the values
-    // but not the map.
+    /// @brief Calls `f(key, value)` for each entry, ascending keys: faster than iterators. `f` may modify the values but not the map.
+    /// @tparam F A callable taking a key and a `Value&`.
+    /// @param f The function to call.
     template <class F> void for_each(F&& f)       { keys_.for_each([&](key_type k) { f(k, slots_[k].v); }); }
+    /// @brief Calls `f(key, value)` for each entry, ascending keys.
+    /// @tparam F A callable taking a key and a `const Value&`.
+    /// @param f The function to call.
     template <class F> void for_each(F&& f) const { keys_.for_each([&](key_type k) { f(k, std::as_const(slots_[k].v)); }); }
 
-    // f(key, value) for each entry of one piece of keys().blocks(), for parallel loops. Pieces
-    // own disjoint keys, so tasks may modify their values concurrently:
-    //   tbb::parallel_for(m.keys().blocks(), [&](const index_set::block_range_t& r) {
-    //       m.for_each(r, [&](VertexIndex v, double& w) { w *= 2; });
-    //   });
-    // or parallel_for_each(m, f) from index_set_parallel.hpp. r must come from this map's keys().
+    /// @brief Calls `f(key, value)` for each entry of one piece of `keys().blocks()`, for parallel loops.
+    ///
+    /// Pieces own disjoint keys, so tasks may modify their values concurrently:
+    /// @code
+    /// tbb::parallel_for(m.keys().blocks(), [&](const index_set::block_range_t& r) {
+    ///     m.for_each(r, [&](std::uint32_t v, double& w) { w *= 2; });
+    /// });
+    /// @endcode
+    /// or simply parallel_for_each(m, f) from index_map_parallel.hpp.
+    /// @tparam F A callable taking a key and a `Value&`.
+    /// @param r A piece of this map's `keys().blocks()`.
+    /// @param f The function to call.
     template <class F> void for_each(const index_set::block_range_t& r, F&& f)       { r.for_each([&](key_type k) { f(k, slots_[k].v); }); }
+    /// @brief Calls `f(key, value)` for each entry of one piece of `keys().blocks()`, with const values.
+    /// @tparam F A callable taking a key and a `const Value&`.
+    /// @param r A piece of this map's `keys().blocks()`.
+    /// @param f The function to call.
     template <class F> void for_each(const index_set::block_range_t& r, F&& f) const { r.for_each([&](key_type k) { f(k, std::as_const(slots_[k].v)); }); }
 
     // ---- Copies and capacity ------------------------------------------------------------------
-    // Deep copy. Strong exception guarantee (a throwing copy leaves this map untouched).
+    /// @brief A deep copy (the class is move-only). Strong exception guarantee.
+    /// @return The copy.
     index_map_dense clone() const requires std::copy_constructible<Value> {
         index_map_dense c(capacity());
         for_each([&](key_type k, const Value& v) { c.try_emplace(k, v); });
         return c;
     }
-    // Raises the capacity to newCapacity (no-op if not larger). Moves the values to new storage, so
-    // references to values are invalidated; iterators stay valid. Strong exception guarantee.
+    /// @brief Raises the capacity to `newCapacity`; does nothing if it is not larger.
+    ///
+    /// The values move to new storage, so references to them are invalidated; iterators stay valid.
+    /// Strong exception guarantee. Throws `std::length_error` above max_size().
+    /// @param newCapacity The capacity wanted.
     void reserve(std::size_t newCapacity) {
         check_index_capacity<K>(newCapacity, "index_map_dense");
         if (newCapacity > capacity()) reallocate(newCapacity);
     }
-    // Reduces the capacity to max key + 1 (0 when empty). As reserve: references are invalidated.
+    /// @brief Reduces the capacity to the largest key plus 1 (0 when empty). As reserve(), references to values are invalidated.
     void shrink_to_fit() {
         const auto hi = keys_.max();
         const std::size_t fit = hi ? std::size_t{*hi} + 1 : 0;
@@ -270,30 +394,50 @@ public:
 
 private:
     // An index_set::const_iterator plus the map; *it pairs the key with a reference to its value.
+    /// @brief The iterator and const_iterator: a position in keys() plus the map.
+    /// @tparam Const true for const_iterator.
     template <bool Const>
     class Iter {
         using Map = std::conditional_t<Const, const index_map_dense, index_map_dense>;
         using Ref = std::conditional_t<Const, const Value&, Value&>;
     public:
-        using iterator_concept  = std::forward_iterator_tag;
-        using iterator_category = std::input_iterator_tag;     // legacy tag: reference is a value
-        using value_type        = std::pair<const key_type, Ref>;
-        using reference         = value_type;
-        using difference_type   = std::ptrdiff_t;
-        struct pointer {                                        // for it->first and it->second
-            reference p;
+        using iterator_concept  = std::forward_iterator_tag;  ///< A forward iterator.
+        using iterator_category = std::input_iterator_tag;     ///< Legacy tag: the reference is a value.
+        using value_type        = std::pair<const key_type, Ref>;  ///< The key and a reference to the value.
+        using reference         = value_type;  ///< Entries are returned by value.
+        using difference_type   = std::ptrdiff_t;  ///< `std::ptrdiff_t`.
+        /// @brief What `it->` returns: holds the pair, so that `it->first` and `it->second` work.
+        struct pointer {
+            reference p;  ///< The key and a reference to the value.
+            /// @brief The held pair.
+            /// @return A pointer to it.
             const reference* operator->() const { return &p; }
         };
 
+        /// @brief A singular iterator.
         Iter() = default;
+        /// @brief Converts an iterator to a const_iterator.
+        /// @tparam C false: the source is an iterator.
+        /// @param o The iterator to convert.
         template <bool C> requires (Const && !C)
         Iter(const Iter<C>& o) : map_(o.map_), key_iter_(o.key_iter_) {}   // iterator -> const_iterator
 
+        /// @brief The entry: its key and a reference to its value.
+        /// @pre The key has not been erased.
+        /// @return The entry, by value.
         reference operator*() const { const key_type k = key_type(*key_iter_); return {k, map_->slots_[k].v}; }
+        /// @brief Access to `first` and `second`.
+        /// @return A holder of the entry.
         pointer operator->() const { return {**this}; }
+        /// @brief Steps to the next entry, ascending keys.
+        /// @return `*this`.
         Iter& operator++() { ++key_iter_; return *this; }
+        /// @brief Steps to the next entry.
+        /// @return The iterator before the step.
         Iter operator++(int) { auto t = *this; ++*this; return t; }
         friend bool operator==(const Iter& a, const Iter& b) { return a.key_iter_ == b.key_iter_; }
+        /// @brief The key at this position, without touching the value.
+        /// @return The key.
         key_type key() const { return key_type(*key_iter_); }
 
     private:

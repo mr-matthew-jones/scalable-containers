@@ -22,6 +22,8 @@
 #   MMJ_SANITIZE=address,undefined | thread    sanitizers for tests (the presets set this)
 #   MMJ_PLF_DIR             folder holding plf_hive.h for the benchmark (default third_party/plf_hive/)
 #   MMJ_BUILD_BENCHMARKS    build the benchmarks (benchmarks/), on Google Benchmark, which it downloads
+#   MMJ_BUILD_DOCS          add the `docs` target: the Doxygen API reference with the
+#                           doxygen-awesome-css theme, which it downloads, and the results page
 #   MMJ_HIVE_EXTENSIONS     ON (default): the hives' additions to std::hive, such as blocks() and
 #                           for_each; OFF: the standard interface alone (hive_common.hpp)
 #   MMJ_HIVE_NATIVE_VECTORISED  ON (default): for_each on a skipfield hive may use SSE2 or NEON
@@ -53,6 +55,8 @@ option(MMJ_PLF_COMPARISON "Use plf::hive (third-party) in the hive benchmark and
 set(MMJ_PLF_DIR "" CACHE PATH "Local folder holding plf_hive.h, used instead of downloading it")
 # Benchmarks, on Google Benchmark: off by default, so that using the library never pulls it in.
 option(MMJ_BUILD_BENCHMARKS "Build the benchmarks (downloads Google Benchmark if not installed)" OFF)
+# API reference, on Doxygen: off by default.
+option(MMJ_BUILD_DOCS "Add the docs target (Doxygen API reference; downloads doxygen-awesome-css)" OFF)
 # The hives' extensions beyond C++26 std::hive (blocks(), for_each, ADL advance, marker spacing).
 # OFF defines MMJ_HIVE_EXTENSIONS=0 for everything that links mmj::hive, so the whole program
 # agrees; the hive tests and examples that use extensions are then left out.
@@ -145,6 +149,28 @@ if(MMJ_BUILD_BENCHMARKS)
         message(FATAL_ERROR "The benchmarks use the hive extensions: MMJ_BUILD_BENCHMARKS needs MMJ_HIVE_EXTENSIONS=ON")
     endif()
     add_subdirectory(benchmarks)
+endif()
+
+# ---- API reference (opt-in) --------------------------------------------------
+# cmake --build <dir> --target docs writes <dir>/docs/html/index.html, with the interactive
+# benchmark results page (docs/results.html) beside it. Doxygen warnings are errors, so an
+# undocumented public declaration fails the build.
+
+if(MMJ_BUILD_DOCS)
+    find_package(Doxygen 1.9 REQUIRED)
+    include(FetchContent)
+    FetchContent_Declare(doxygen_awesome
+        GIT_REPOSITORY https://github.com/jothepro/doxygen-awesome-css.git
+        GIT_TAG 46483f1e5a70ffb9ecd3b82d0a1cd1b24edf13da)   # v2.5.0
+    FetchContent_MakeAvailable(doxygen_awesome)
+    set(MMJ_DOXYGEN_AWESOME ${doxygen_awesome_SOURCE_DIR})
+    set(MMJ_DOCS_OUT ${CMAKE_CURRENT_BINARY_DIR}/docs)
+    configure_file(docs/Doxyfile.in ${MMJ_DOCS_OUT}/Doxyfile @ONLY)
+    add_custom_target(docs
+        COMMAND Doxygen::doxygen ${MMJ_DOCS_OUT}/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        COMMENT "Building the API reference in ${MMJ_DOCS_OUT}/html"
+        VERBATIM)
 endif()
 
 # ---- Tests -------------------------------------------------------------------

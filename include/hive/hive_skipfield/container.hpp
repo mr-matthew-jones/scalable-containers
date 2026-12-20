@@ -116,6 +116,8 @@
 //
 //   -- Deduction guides                    from iterators or a range, with or without limits
 //
+/// @file
+/// @brief The hive_skipfield container: the skipfield layout of hive. Include hive/hive.hpp.
 #ifndef MMJ_HIVE_SKIPFIELD_HIVE_HPP
 #define MMJ_HIVE_SKIPFIELD_HIVE_HPP
 
@@ -145,6 +147,32 @@
 
 namespace mmj::containers::detail {
 
+/// @brief C++26 std::hive with a jump-counting skipfield per block, and O(1) get_iterator(): the `hive_layout::skipfield` layout of hive.
+///
+/// Use it as `hive<T, std::allocator<T>, hive_layout::skipfield>` (hive.hpp). Elements and
+/// their 16-bit skip counters sit on opposite sides of a per-block fold point, so one iterator
+/// pointer locates both; erased slots form runs kept on a free list. A marker every
+/// marker_spacing() bytes leads from an element's address to its block, so get_iterator() is
+/// one memory read.
+///
+/// The fastest dense plain-loop iteration, about twice the bitmap layout, and 16-byte
+/// iterators. It costs more to refill erased slots (about 4 times) and more memory (about 28%
+/// over the elements at 1M 8-byte elements, against 6%). Through for_each() the two layouts
+/// traverse at about the same speed.
+///
+/// It has the std::hive interface, with the same guarantees: inserting or erasing never moves
+/// another element, so pointers, references and iterators to the others stay valid; insert and
+/// erase are O(1), and erased slots are reused by later inserts. Iteration visits the elements
+/// block by block, which is not insertion order once slots are reused.
+///
+/// The extensions beyond std::hive (blocks(), block(), for_each() and marker_spacing(), and
+/// `advance`, `next`, `prev` and `distance` found by ADL on its iterators, which skip whole
+/// blocks at once) are compiled only when `MMJ_HIVE_EXTENSIONS` is 1, the default.
+///
+/// [Benchmark results for hive](results.html#hive)
+/// @tparam T The element type. Any object type that can be destroyed.
+/// @tparam Allocator A standard allocator for `T`, stateful and fancy-pointer allocators included.
+/// @see hive, hive_bitmap, hive_simple
 template <class T, class Allocator = std::allocator<T>>
 class hive_skipfield : private skipfield_detail::block<T, detail::storage_for<Allocator>> {
     // Fancy-pointer allocators (such as offset pointers into shared memory)
@@ -217,32 +245,43 @@ class hive_skipfield : private skipfield_detail::block<T, detail::storage_for<Al
 
 public:
     // ---- Member types and block limits ----------------------------------------------------------
-    using value_type = T;
-    using allocator_type = Allocator;
-    using pointer = typename alloc_traits::pointer;
-    using const_pointer = typename alloc_traits::const_pointer;
-    using reference = T&;
-    using const_reference = const T&;
-    using size_type = typename alloc_traits::size_type;
-    using difference_type = typename alloc_traits::difference_type;
-    using iterator = basic_iterator<false>;
-    using const_iterator = basic_iterator<true>;
-    using reverse_iterator = std::reverse_iterator<iterator>;
-    using const_reverse_iterator = std::reverse_iterator<const_iterator>;
+    using value_type = T;  ///< The element type, `T`.
+    using allocator_type = Allocator;  ///< The allocator type.
+    using pointer = typename alloc_traits::pointer;  ///< The allocator's pointer type (a fancy pointer for some allocators).
+    using const_pointer = typename alloc_traits::const_pointer;  ///< The allocator's const pointer type.
+    using reference = T&;  ///< `T&`.
+    using const_reference = const T&;  ///< `const T&`.
+    using size_type = typename alloc_traits::size_type;  ///< The allocator's size type.
+    using difference_type = typename alloc_traits::difference_type;  ///< The allocator's difference type.
+    using iterator = basic_iterator<false>;  ///< A bidirectional iterator over the elements, in block order.
+    using const_iterator = basic_iterator<true>;  ///< A bidirectional iterator over const elements.
+    using reverse_iterator = std::reverse_iterator<iterator>;  ///< `std::reverse_iterator<iterator>`.
+    using const_reverse_iterator = std::reverse_iterator<const_iterator>;  ///< `std::reverse_iterator<const_iterator>`.
 
+    /// @brief The widest block capacity limits this layout allows.
+    /// @return `{1, max}`, where max is the most slots one block can hold for `T`.
     static constexpr hive_limits block_capacity_hard_limits() noexcept { return {1, max_usable()}; }
-    // True if lim is valid here: within the hard limits, with min <= max (as in std::hive).
+    /// @brief Whether `lim` is valid for this hive: within block_capacity_hard_limits(), with `min <= max`, as in std::hive.
+    /// @param lim The limits to test.
+    /// @return true if a hive can be constructed or reshaped with `lim`.
     static constexpr bool is_within_hard_limits(hive_limits lim) noexcept {
         constexpr hive_limits hl = block_capacity_hard_limits();
         return hl.min <= lim.min && lim.min <= lim.max && lim.max <= hl.max;
     }
 
-    // Not part of std::hive: the marker spacing in use, for diagnostics and tuning.
 #if MMJ_HIVE_EXTENSIONS
+    /// @brief The bytes between markers in each block, a power of two (extension).
+    ///
+    /// Every marker leads from an element's address to its block, which is what makes get_iterator()
+    /// constant time; each costs one dead slot. Specialise hive_marker_spacing to tune it.
+    /// @return The marker spacing in bytes.
     static constexpr std::size_t marker_spacing() noexcept { return M; }  // EXTENSION
 #endif
 
-    // The limits used when none are given: blocks grow from 8 slots to about 1 MiB, at most 8,192 slots.
+    /// @brief The limits used when none are given.
+    ///
+    /// Blocks grow from 8 slots (fewer for very large `T`) to about 1 MiB, capped at the hard limit.
+    /// @return The default block capacity limits.
     static constexpr hive_limits block_capacity_default_limits() noexcept {
         constexpr std::size_t fit = (std::size_t(1) << 20) / S;  // ~1 MiB blocks
         return {8, std::clamp<std::size_t>(fit, 8, std::min<std::size_t>(8192, max_usable()))};
@@ -264,52 +303,120 @@ private:
     // =================== PUBLIC INTERFACE: std::hive, in the standard's order ====================
 public:
     // ---- Construct, assign, destroy -------------------------------------------------------------
+    /// @brief An empty hive with a default-constructed allocator and the default limits. Allocates nothing.
     constexpr hive_skipfield() noexcept(noexcept(Allocator())) : hive_skipfield(Allocator()) {}
+    /// @brief An empty hive using allocator `a`. Allocates nothing.
+    /// @param a The allocator.
     constexpr explicit hive_skipfield(const Allocator& a) noexcept : alloc_(a) {}
+    /// @brief An empty hive with block capacity limits `l`. Allocates nothing.
+    /// @param l Block capacity limits for this hive. Throws `std::length_error` if they are outside block_capacity_hard_limits().
     constexpr explicit hive_skipfield(hive_limits l) : hive_skipfield(l, Allocator()) {}
+    /// @brief An empty hive with block capacity limits `l` and allocator `a`.
+    /// @param l Block capacity limits for this hive. Throws `std::length_error` if they are outside block_capacity_hard_limits().
+    /// @param a The allocator.
     constexpr hive_skipfield(hive_limits l, const Allocator& a) : limits_(checked(l)), alloc_(a) {}
 
+    /// @brief A hive of `n` value-initialised elements. Linear in `n`.
+    /// @param n The number of elements.
+    /// @param a The allocator.
     explicit hive_skipfield(size_type n, const Allocator& a = Allocator()) : hive_skipfield(n, block_capacity_default_limits(), a) {}
+    /// @brief A hive of `n` value-initialised elements, with block capacity limits `l`. Linear in `n`.
+    /// @param n The number of elements.
+    /// @param l Block capacity limits for this hive. Throws `std::length_error` if they are outside block_capacity_hard_limits().
+    /// @param a The allocator.
     hive_skipfield(size_type n, hive_limits l, const Allocator& a = Allocator()) : hive_skipfield(l, a) {
         reserve(n);
         while (n--) {
             emplace();
         }
     }
+    /// @brief A hive of `n` copies of `v`. Linear in `n`.
+    /// @param n The number of elements.
+    /// @param v The value to copy.
+    /// @param a The allocator.
     hive_skipfield(size_type n, const T& v, const Allocator& a = Allocator())
         : hive_skipfield(n, v, block_capacity_default_limits(), a) {}
+    /// @brief A hive of `n` copies of `v`, with block capacity limits `l`. Linear in `n`.
+    /// @param n The number of elements.
+    /// @param v The value to copy.
+    /// @param l Block capacity limits for this hive. Throws `std::length_error` if they are outside block_capacity_hard_limits().
+    /// @param a The allocator.
     hive_skipfield(size_type n, const T& v, hive_limits l, const Allocator& a = Allocator()) : hive_skipfield(l, a) {
         insert(n, v);
     }
 
+    /// @brief A hive holding a copy of each element of `[first, last)`. Linear in their number.
+    /// @tparam It An input iterator whose value converts to `T`.
+    /// @param first The first element to copy.
+    /// @param last The end of the elements to copy.
+    /// @param a The allocator.
     template <std::input_iterator It>
     hive_skipfield(It first, It last, const Allocator& a = Allocator())
         : hive_skipfield(first, last, block_capacity_default_limits(), a) {}
+    /// @brief A hive holding a copy of each element of `[first, last)`, with block capacity limits `l`.
+    /// @tparam It An input iterator whose value converts to `T`.
+    /// @param first The first element to copy.
+    /// @param last The end of the elements to copy.
+    /// @param l Block capacity limits for this hive. Throws `std::length_error` if they are outside block_capacity_hard_limits().
+    /// @param a The allocator.
     template <std::input_iterator It>
     hive_skipfield(It first, It last, hive_limits l, const Allocator& a = Allocator()) : hive_skipfield(l, a) {
         insert(first, last);
     }
 
+    /// @brief A hive holding each element of range `rg`, as `std::hive(std::from_range, rg)`. Linear in its size.
+    /// @tparam R An input range whose reference type converts to `T`.
+    /// @param rg The elements to insert.
+    /// @param a The allocator.
     template <detail::compatible_range<T> R>
     hive_skipfield(from_range_t, R&& rg, const Allocator& a = Allocator())
         : hive_skipfield(from_range, std::forward<R>(rg), block_capacity_default_limits(), a) {}
+    /// @brief A hive holding each element of range `rg`, with block capacity limits `l`.
+    /// @tparam R An input range whose reference type converts to `T`.
+    /// @param rg The elements to insert.
+    /// @param l Block capacity limits for this hive. Throws `std::length_error` if they are outside block_capacity_hard_limits().
+    /// @param a The allocator.
     template <detail::compatible_range<T> R>
     hive_skipfield(from_range_t, R&& rg, hive_limits l, const Allocator& a = Allocator()) : hive_skipfield(l, a) {
         insert_range(std::forward<R>(rg));
     }
 
+    /// @brief A hive holding a copy of each element of `il`.
+    /// @param il The elements to copy.
+    /// @param a The allocator.
     hive_skipfield(std::initializer_list<T> il, const Allocator& a = Allocator())
         : hive_skipfield(il, block_capacity_default_limits(), a) {}
+    /// @brief A hive holding a copy of each element of `il`, with block capacity limits `l`.
+    /// @param il The elements to copy.
+    /// @param l Block capacity limits for this hive. Throws `std::length_error` if they are outside block_capacity_hard_limits().
+    /// @param a The allocator.
     hive_skipfield(std::initializer_list<T> il, hive_limits l, const Allocator& a = Allocator())
         : hive_skipfield(l, a) {
         insert_range(il);
     }
 
+    /// @brief A copy of `o`, with `o`'s limits and an allocator from `select_on_container_copy_construction`. Linear in `o.size()`.
+    ///
+    /// The copy is compact: its blocks are new, so the order of elements is kept but erased slots are not.
+    /// @param o The hive to copy.
     hive_skipfield(const hive_skipfield& o) : hive_skipfield(o, alloc_traits::select_on_container_copy_construction(o.alloc_)) {}
+    /// @brief A copy of `o` using allocator `a`. Linear in `o.size()`.
+    /// @param o The hive to copy.
+    /// @param a The allocator.
     hive_skipfield(const hive_skipfield& o, const std::type_identity_t<Allocator>& a) : hive_skipfield(o.limits_, a) {
         insert_range(o);
     }
+    /// @brief Takes `o`'s blocks, elements and limits in O(1); `o` is left empty.
+    ///
+    /// Pointers, references and iterators to `o`'s elements stay valid and now refer into this hive.
+    /// @param o The hive to move from.
     hive_skipfield(hive_skipfield&& o) noexcept : limits_(o.limits_), alloc_(std::move(o.alloc_)) { steal(o); }
+    /// @brief Moves `o` into a hive using allocator `a`.
+    ///
+    /// O(1) if `a == o.get_allocator()`, taking `o`'s blocks; otherwise each element is moved into new
+    /// blocks, linear in `o.size()`. Either way `o` is empty afterwards.
+    /// @param o The hive to move from.
+    /// @param a The allocator.
     hive_skipfield(hive_skipfield&& o, const std::type_identity_t<Allocator>& a) : hive_skipfield(o.limits_, a) {
         if (alloc_ == o.alloc_) {
             steal(o);
@@ -319,8 +426,15 @@ public:
         }
     }
 
+    /// @brief Destroys every element and frees every block. Linear in size() and the number of blocks.
     ~hive_skipfield() { release(); }
 
+    /// @brief Replaces the contents with a copy of `o`'s elements. Linear in size() and `o.size()`.
+    ///
+    /// This hive keeps its own block capacity limits, as in std::hive. The allocator is copied if it
+    /// propagates on copy assignment.
+    /// @param o The hive to copy.
+    /// @return `*this`.
     hive_skipfield& operator=(const hive_skipfield& o) {
         if (this == &o) {
             return *this;
@@ -336,6 +450,12 @@ public:
         return *this;
     }
 
+    /// @brief Replaces the contents with `o`'s.
+    ///
+    /// O(1), taking `o`'s blocks, if the allocator propagates on move assignment or the two allocators
+    /// are equal; otherwise each element is moved, keeping this hive's limits. `o` is empty afterwards.
+    /// @param o The hive to move from.
+    /// @return `*this`.
     hive_skipfield& operator=(hive_skipfield&& o) noexcept(
         alloc_traits::propagate_on_container_move_assignment::value ||
         alloc_traits::is_always_equal::value) {
@@ -357,92 +477,186 @@ public:
         return *this;
     }
 
+    /// @brief Replaces the contents with a copy of each element of `il`.
+    /// @param il The new elements.
+    /// @return `*this`.
     hive_skipfield& operator=(std::initializer_list<T> il) {
         assign(il);
         return *this;
     }
 
+    /// @brief Replaces the contents with a copy of each element of `[first, last)`.
+    /// @tparam It An input iterator whose value converts to `T`.
+    /// @param first The first new element.
+    /// @param last The end of the new elements.
     template <std::input_iterator It>
     void assign(It first, It last) {
         clear();
         insert(first, last);
     }
+    /// @brief Replaces the contents with the elements of range `rg`.
+    /// @tparam R An input range whose reference type converts to `T`.
+    /// @param rg The new elements.
     template <detail::compatible_range<T> R>
     void assign_range(R&& rg) {
         clear();
         insert_range(std::forward<R>(rg));
     }
+    /// @brief Replaces the contents with `n` copies of `v`.
+    /// @param n The number of elements.
+    /// @param v The value to copy.
     void assign(size_type n, const T& v) {
         clear();
         insert(n, v);
     }
+    /// @brief Replaces the contents with a copy of each element of `il`.
+    /// @param il The new elements.
     void assign(std::initializer_list<T> il) {
         clear();
         insert_range(il);
     }
 
+    /// @brief A copy of the allocator.
+    /// @return The allocator.
     allocator_type get_allocator() const noexcept { return alloc_; }
 
     // ---- Iterators ------------------------------------------------------------------------------
+    /// @brief An iterator to the first element, or end() if the hive is empty. O(1).
+    /// @return The first element's iterator.
     iterator begin() noexcept { return first<false>(); }
+    /// @brief A const iterator to the first element, or end() if the hive is empty. O(1).
+    /// @return The first element's iterator.
     const_iterator begin() const noexcept { return first<true>(); }
+    /// @brief The iterator past the last element. O(1).
+    /// @return The end iterator.
     iterator end() noexcept { return past_end<false>(); }
+    /// @brief The const iterator past the last element. O(1).
+    /// @return The end iterator.
     const_iterator end() const noexcept { return past_end<true>(); }
 
 #if MMJ_HIVE_EXTENSIONS
-    // Extension, not in std::hive: the active blocks, in iteration order, as hive_block views (a
-    // pair of iterators and a size). for (auto b : h.blocks()) for (auto& x : b) ... visits what
-    // begin()..end() visits. b.size() is O(1). See hive_common.hpp.
+    /// @brief The active blocks, in iteration order, as hive_block views (extension). O(1).
+    ///
+    /// Iterating every block and every element of each visits exactly what `begin()`..`end()` visits:
+    /// @code
+    /// for (auto b : h.blocks())
+    ///     for (auto& x : b) use(x);
+    /// @endcode
+    /// The range is a sized forward range, a view and a borrowed range; `size()` is the number of
+    /// active blocks, O(1). Reserved (empty) blocks are not included.
+    /// @return A view of the active blocks.
     detail::hive_block_range<hive_skipfield, false> blocks() noexcept {  // EXTENSION
         return detail::hive_block_range<hive_skipfield, false>(this);
     }
+    /// @brief The active blocks, in iteration order, as hive_block views of const elements (extension). O(1).
+    ///
+    /// Iterating every block and every element of each visits exactly what `begin()`..`end()` visits:
+    /// @code
+    /// for (auto b : h.blocks())
+    ///     for (auto& x : b) use(x);
+    /// @endcode
+    /// The range is a sized forward range, a view and a borrowed range; `size()` is the number of
+    /// active blocks, O(1). Reserved (empty) blocks are not included.
+    /// @return A view of the active blocks.
     detail::hive_block_range<hive_skipfield, true> blocks() const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_skipfield, true>(this);
     }
-    // Extension: the view of the block holding *pos, O(1); the same view blocks() gives for it.
-    // Precondition: pos is dereferenceable (not end()).
+    /// @brief The view of the block holding `*pos`, the same view blocks() gives for that block (extension). O(1).
+    /// @param pos An iterator to an element of this hive.
+    /// @pre `pos` is dereferenceable (not end()).
+    /// @return The block's view.
     hive_block<iterator> block(const_iterator pos) noexcept {  // EXTENSION
         return detail::hive_block_range<hive_skipfield, false>::make(this, pos.grp());
     }
+    /// @brief The view of the block holding `*pos`, the same view blocks() gives for that block (extension). O(1).
+    /// @param pos An iterator to an element of this hive.
+    /// @pre `pos` is dereferenceable (not end()).
+    /// @return The block's view.
     hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_skipfield, true>::make(this, pos.grp());
     }
-    // Extension: f(x) for every element, in iteration order. The same as
-    // for (auto& x : *this) f(x), but each block is visited directly: the bitmap layout walks
-    // its bitmap words and the skipfield layout visits full blocks as contiguous runs, both
-    // with software prefetching in blocks over half full. Returns f, like std::for_each.
-    // A member, as in index_set, since std::ranges::for_each never finds a free overload.
-    // Precondition: f may modify the element it is given, but must not insert into or erase
-    // from the hive.
+    /// @brief Calls `f(x)` for every element, in iteration order, and returns `f`, like std::for_each (extension).
+    ///
+    /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: the skipfield layout visits a block with no erased slots as one contiguous run, and other blocks without per-step end-of-block checks, with software prefetching in blocks over half full.
+    /// It is a member, as in index_set, because std::ranges::for_each never finds a free overload.
+    /// For several threads use parallel_for_each() in hive_parallel.hpp.
+    /// @tparam F A callable taking `T&`.
+    /// @param f The function to call.
+    /// @pre `f` may modify the element it is given, but must not insert into or erase from the hive.
+    /// @return `f`, after the last call.
     template <class F>
     F for_each(F f) {  // EXTENSION
         return detail::hive_for_each(*this, std::move(f));
     }
+    /// @brief Calls `f(x)` for every element, in iteration order, and returns `f`, like std::for_each (extension).
+    ///
+    /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: the skipfield layout visits a block with no erased slots as one contiguous run, and other blocks without per-step end-of-block checks, with software prefetching in blocks over half full.
+    /// It is a member, as in index_set, because std::ranges::for_each never finds a free overload.
+    /// For several threads use parallel_for_each() in hive_parallel.hpp.
+    /// @tparam F A callable taking `const T&`.
+    /// @param f The function to call.
+    /// @pre `f` may modify the element it is given, but must not insert into or erase from the hive.
+    /// @return `f`, after the last call.
     template <class F>
     F for_each(F f) const {  // EXTENSION
         return detail::hive_for_each(*this, std::move(f));
     }
 #endif
+    /// @brief A reverse iterator to the last element.
+    /// @return `reverse_iterator(end())`.
     reverse_iterator rbegin() noexcept { return reverse_iterator(end()); }
+    /// @brief A const reverse iterator to the last element.
+    /// @return `const_reverse_iterator(end())`.
     const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator(end()); }
+    /// @brief The reverse iterator before the first element.
+    /// @return `reverse_iterator(begin())`.
     reverse_iterator rend() noexcept { return reverse_iterator(begin()); }
+    /// @brief The const reverse iterator before the first element.
+    /// @return `const_reverse_iterator(begin())`.
     const_reverse_iterator rend() const noexcept { return const_reverse_iterator(begin()); }
+    /// @brief A const iterator to the first element.
+    /// @return `begin()`.
     const_iterator cbegin() const noexcept { return begin(); }
+    /// @brief The const iterator past the last element.
+    /// @return `end()`.
     const_iterator cend() const noexcept { return end(); }
+    /// @brief A const reverse iterator to the last element.
+    /// @return `rbegin()`.
     const_reverse_iterator crbegin() const noexcept { return rbegin(); }
+    /// @brief The const reverse iterator before the first element.
+    /// @return `rend()`.
     const_reverse_iterator crend() const noexcept { return rend(); }
 
     // ---- Capacity -------------------------------------------------------------------------------
+    /// @brief Whether the hive has no elements. O(1).
+    /// @return `size() == 0`.
     bool empty() const noexcept { return size_ == 0; }
+    /// @brief The number of elements. O(1).
+    /// @return The element count.
     size_type size() const noexcept { return size_; }
+    /// @brief The largest number of elements the hive could hold, as far as the allocator and the difference type allow.
+    /// @return The maximum size.
     size_type max_size() const noexcept {
         return std::min<size_type>(unit_traits::max_size(unit_alloc(alloc_)),
                                    std::numeric_limits<difference_type>::max());
     }
+    /// @brief The number of slots in all blocks, active and reserved. O(1).
+    ///
+    /// Slots the scalable layouts give up to markers are not counted, so `size() <= capacity()` and
+    /// inserting `capacity() - size()` elements allocates nothing.
+    /// @return The total capacity.
     size_type capacity() const noexcept { return capacity_; }
 
+    /// @brief Allocates reserved (empty) blocks until capacity() is at least `n`.
+    ///
+    /// No element moves and no iterator is invalidated. Throws `std::length_error` if `n > max_size()`.
+    /// @param n The capacity wanted.
     void reserve(size_type n) { reserve_blocks(n, false); }
 
+    /// @brief Frees the reserved blocks, then moves the elements into fresh compact blocks if that lowers capacity().
+    ///
+    /// The elements move only if compacting saves space, and then every pointer, reference and
+    /// iterator is invalidated. Linear in size() when they move.
     // Free reserved blocks, then rebuild into compact blocks if that would
     // lower capacity.
     // `target` estimates the compact capacity: full blocks of limits_.max for
@@ -458,17 +672,27 @@ public:
         }
     }
 
+    /// @brief Frees every reserved (empty) block. No element moves.
     void trim_capacity() noexcept {
         drop_reserved_if([](const group*) { return true; });
     }
+    /// @brief Frees reserved (empty) blocks while capacity() stays at least `n`. No element moves.
+    /// @param n The capacity to keep.
     void trim_capacity(size_type n) noexcept {
         drop_reserved_if([&](const group* g) { return capacity_ - g->capacity >= n; });
     }
 
+    /// @brief The block capacity limits in use. O(1).
+    /// @return The limits.
     constexpr hive_limits block_capacity_limits() const noexcept { return limits_; }
 
-    // Only the elements of active blocks outside l move (see relocate_outside); blocks within
-    // l keep theirs in place, and reserved blocks within l are kept and reused.
+    /// @brief Adopts block capacity limits `l`.
+    ///
+    /// Only the elements of active blocks whose capacity lies outside `l` move, into new blocks within
+    /// `l`; blocks within `l` keep their elements in place, and reserved blocks within `l` are kept.
+    /// Pointers, references and iterators to moved elements are invalidated. If an allocation throws,
+    /// nothing changes.
+    /// @param l The new limits. Throws `std::length_error` if they are outside block_capacity_hard_limits().
     void reshape(hive_limits l) {
         checked(l);
         size_type moving = 0;  // elements in active blocks outside l
@@ -485,6 +709,13 @@ public:
     }
 
     // ---- Modifiers ------------------------------------------------------------------------------
+    /// @brief Constructs an element from `args` in a free slot, reusing an erased slot first, and returns its iterator. O(1) amortised.
+    ///
+    /// No other element moves, and no pointer, reference or iterator is invalidated. If `T`'s
+    /// constructor throws, the hive is unchanged.
+    /// @tparam Args The constructor argument types.
+    /// @param args The arguments for `T`'s constructor.
+    /// @return An iterator to the new element.
     // Insert, preferring in order: an erased slot in any block; the next slot
     // of the tail block (stepping over a dead marker slot first if appending
     // has reached one); a reserved block; a newly allocated block.
@@ -529,17 +760,38 @@ public:
         return {g, i};
     }
 
+    /// @brief As emplace(); the hint is ignored, as std::hive allows.
+    /// @tparam Args The constructor argument types.
+    /// @param args The arguments for `T`'s constructor.
+    /// @return An iterator to the new element.
     template <class... Args>
     iterator emplace_hint(const_iterator, Args&&... args) {
         return emplace(std::forward<Args>(args)...);
     }
 
+    /// @brief Inserts a copy of `v`, as emplace(). O(1) amortised.
+    /// @param v The value to copy.
+    /// @return An iterator to the new element.
     iterator insert(const T& v) { return emplace(v); }
+    /// @brief Inserts `v` by moving it, as emplace(). O(1) amortised.
+    /// @param v The value to move.
+    /// @return An iterator to the new element.
     iterator insert(T&& v) { return emplace(std::move(v)); }
+    /// @brief Inserts a copy of `v`; the hint is ignored.
+    /// @param v The value to copy.
+    /// @return An iterator to the new element.
     iterator insert(const_iterator, const T& v) { return emplace(v); }
+    /// @brief Inserts `v` by moving it; the hint is ignored.
+    /// @param v The value to move.
+    /// @return An iterator to the new element.
     iterator insert(const_iterator, T&& v) { return emplace(std::move(v)); }
+    /// @brief Inserts a copy of each element of `il`.
+    /// @param il The elements to insert.
     void insert(std::initializer_list<T> il) { insert_range(il); }
 
+    /// @brief Inserts each element of range `rg`. Linear in its size.
+    /// @tparam R An input range whose reference type converts to `T`.
+    /// @param rg The elements to insert.
     template <detail::compatible_range<T> R>
     void insert_range(R&& rg) {
         if constexpr (std::ranges::forward_range<R> || std::ranges::sized_range<R>) {
@@ -550,11 +802,18 @@ public:
         }
     }
 
+    /// @brief Inserts a copy of each element of `[first, last)`. Linear in their number.
+    /// @tparam It An input iterator whose value converts to `T`.
+    /// @param first The first element to insert.
+    /// @param last The end of the elements to insert.
     template <std::input_iterator It>
     void insert(It first, It last) {
         insert_range(std::ranges::subrange(std::move(first), std::move(last)));
     }
 
+    /// @brief Inserts `n` copies of `v`. Linear in `n`.
+    /// @param n The number of copies.
+    /// @param v The value to copy.
     void insert(size_type n, const T& v) {
         reserve(size_ + n);
         while (n--) {
@@ -562,6 +821,14 @@ public:
         }
     }
 
+    /// @brief Destroys the element at `pos` and returns the iterator after it. O(1).
+    ///
+    /// Only pointers, references and iterators to the erased element are invalidated (and end(), if
+    /// the last element is erased). The slot is reused by a later insert. A block left empty becomes a
+    /// reserved block.
+    /// @param pos The element to erase.
+    /// @pre `pos` is a dereferenceable iterator of this hive.
+    /// @return An iterator to the element after the erased one, or end().
     // Erase: destroy the element; if its block is now empty, retire the block to
     // reserved_; otherwise mark the slot erased (skip_slot). The successor is
     // computed before the slot is marked, while the skipfield still shows it live.
@@ -585,6 +852,11 @@ public:
         return next;
     }
 
+    /// @brief Destroys the elements of `[first, last)`. Linear in their number.
+    /// @param first The first element to erase.
+    /// @param last The end of the elements to erase.
+    /// @pre `[first, last)` is a valid range of this hive.
+    /// @return `last`, as an iterator.
     iterator erase(const_iterator first, const_iterator last) {
         const bool to_end = last == cend();
         iterator it = mutable_iter(first);
@@ -594,6 +866,10 @@ public:
         return to_end ? end() : mutable_iter(last);
     }
 
+    /// @brief Exchanges the contents, limits and (if it propagates) the allocator with `o`, in O(1).
+    ///
+    /// No element moves; pointers, references and iterators stay valid and now refer into the other hive.
+    /// @param o The hive to swap with.
     void swap(hive_skipfield& o) noexcept(alloc_traits::propagate_on_container_swap::value ||
                                 alloc_traits::is_always_equal::value) {
         using std::swap;
@@ -610,6 +886,9 @@ public:
         swap(limits_, o.limits_);
     }
 
+    /// @brief Destroys every element. Linear in size().
+    ///
+    /// The blocks become reserved blocks, so capacity() is unchanged; trim_capacity() frees them.
     void clear() noexcept {
         for (group* g = head_; g;) {
             group* next = g->next;
@@ -631,6 +910,13 @@ public:
     }
 
     // ---- Operations -----------------------------------------------------------------------------
+    /// @brief Moves all of `x`'s elements to the end of this hive by transferring its blocks. Linear in the number of blocks of `x`.
+    ///
+    /// No element moves in memory, so pointers and references to them stay valid and now refer into
+    /// this hive. `x` is left empty, keeping its reserved blocks. Throws `std::length_error`, changing
+    /// neither hive, if a block of `x` has a capacity outside this hive's limits.
+    /// @param x The hive to take elements from.
+    /// @pre The two allocators are equal.
     // Move all of x's blocks to the end of this hive, without moving elements.
     // Cost is linear in the number of blocks of x.
     void splice(hive_skipfield& x) {
@@ -689,8 +975,14 @@ public:
         x.size_ = 0;
         x.blocks_ = 0;
     }
+    /// @brief As splice(HIVE&), for an rvalue.
+    /// @param x The hive to take elements from.
     void splice(hive_skipfield&& x) { splice(x); }
 
+    /// @brief Erases every element equal to the element before it, keeping the first of each run. Linear in size().
+    /// @tparam BinaryPredicate The equality test; `std::equal_to<T>` by default.
+    /// @param pred Returns true if its two arguments count as equal.
+    /// @return The number of elements erased.
     template <class BinaryPredicate = std::equal_to<T>>
     size_type unique(BinaryPredicate pred = BinaryPredicate()) {
         const size_type before = size_;
@@ -707,6 +999,13 @@ public:
         return before - size_;
     }
 
+    /// @brief Sorts the elements in place, in O(n log n) comparisons and O(n) moves.
+    ///
+    /// The elements stay in their slots, which receive new values: no block is allocated or freed.
+    /// Indices are sorted rather than the elements, so a throwing comparison leaves the hive unchanged.
+    /// The sort is not stable.
+    /// @tparam Compare The ordering; `std::less<T>` by default.
+    /// @param comp A strict weak ordering on `T`.
     template <class Compare = std::less<T>>
     void sort(Compare comp = Compare()) {
         if (size_ < 2) {
@@ -750,9 +1049,15 @@ public:
         }
     }
 
-    // O(1). Precondition (as in the standard): p points to an element of *this.
-    // STRONGER than C++26: O(1), one memory read; the standard allows time linear in blocks.
+    /// @brief The iterator for the element at address `p`. O(1): one memory read, however large the hive (stronger than C++26, which allows time linear in the number of blocks).
+    /// @param p A pointer to an element of this hive.
+    /// @pre `p` points to an element of this hive, as in std::hive.
+    /// @return An iterator to that element.
     iterator get_iterator(const_pointer p) noexcept { return find<false>(p); }
+    /// @brief The const iterator for the element at address `p`. O(1): one memory read, however large the hive (stronger than C++26, which allows time linear in the number of blocks).
+    /// @param p A pointer to an element of this hive.
+    /// @pre `p` points to an element of this hive, as in std::hive.
+    /// @return An iterator to that element.
     const_iterator get_iterator(const_pointer p) const noexcept { return find<true>(p); }
 
     // ====================================== PRIVATE HELPERS ======================================
@@ -1124,7 +1429,8 @@ void hive_skipfield<T, Allocator>::skip_slot(group* g, std::size_t i) noexcept {
 // construction and restored if T's constructor throws.
 template <class T, class Allocator>
 template <class... Args>
-auto hive_skipfield<T, Allocator>::emplace_into_run(group* g, Args&&... args) -> iterator {
+typename hive_skipfield<T, Allocator>::iterator hive_skipfield<T, Allocator>::emplace_into_run(
+    group* g, Args&&... args) {
     const rskip s = g->skip;
     const std::size_t k = g->free_head;  // the slot we will fill
     const free_node n = node(g, k);      // its free-list links, saved
@@ -1273,11 +1579,25 @@ void hive_skipfield<T, Allocator>::deallocate_group(group* g) noexcept {
 }
 
 // ---- Free functions -----------------------------------------------------------------------------
+///
+/// @brief Exchanges the contents of two hives, as `a.swap(b)`.
+/// @tparam T The element type.
+/// @tparam A The allocator type.
+/// @param a The first hive.
+/// @param b The second hive.
 template <class T, class A>
 void swap(hive_skipfield<T, A>& a, hive_skipfield<T, A>& b) noexcept(noexcept(a.swap(b))) {
     a.swap(b);
 }
 
+///
+/// @brief Erases every element for which `pred` returns true, as std::erase_if. Linear in size().
+/// @tparam T The element type.
+/// @tparam A The allocator type.
+/// @tparam Pred A predicate on `const T&`.
+/// @param c The hive.
+/// @param pred Returns true for the elements to erase.
+/// @return The number of elements erased.
 template <class T, class A, class Pred>
 typename hive_skipfield<T, A>::size_type erase_if(hive_skipfield<T, A>& c, Pred pred) {
     const auto before = c.size();
@@ -1296,21 +1616,41 @@ typename hive_skipfield<T, A>::size_type erase_if(hive_skipfield<T, A>& c, Pred 
     return before - c.size();
 }
 
+///
+/// @brief Erases every element equal to `value`, as std::erase. Linear in size().
+/// @tparam T The element type.
+/// @tparam A The allocator type.
+/// @tparam U The type of the value compared with.
+/// @param c The hive.
+/// @param value The value to erase.
+/// @return The number of elements erased.
 template <class T, class A, class U = T>
 typename hive_skipfield<T, A>::size_type erase(hive_skipfield<T, A>& c, const U& value) {
     return erase_if(c, [&](const T& e) -> bool { return e == value; });
 }
 
 // ---- Deduction guides ---------------------------------------------------------------------------
+/// @brief Deduces the element type from an iterator pair: `hive_skipfield(first, last)` holds `std::iter_value_t<It>`.
+/// @tparam It The input iterator type.
+/// @tparam A The allocator type.
 template <std::input_iterator It, class A = std::allocator<std::iter_value_t<It>>>
 hive_skipfield(It, It, A = A()) -> hive_skipfield<std::iter_value_t<It>, A>;
 
+/// @brief Deduces the element type from an iterator pair: `hive_skipfield(first, last)` holds `std::iter_value_t<It>`.
+/// @tparam It The input iterator type.
+/// @tparam A The allocator type.
 template <std::input_iterator It, class A = std::allocator<std::iter_value_t<It>>>
 hive_skipfield(It, It, hive_limits, A = A()) -> hive_skipfield<std::iter_value_t<It>, A>;
 
+/// @brief Deduces the element type from a range: `hive_skipfield(from_range, rg)` holds `std::ranges::range_value_t<R>`.
+/// @tparam R The input range type.
+/// @tparam A The allocator type.
 template <std::ranges::input_range R, class A = std::allocator<std::ranges::range_value_t<R>>>
 hive_skipfield(from_range_t, R&&, A = A()) -> hive_skipfield<std::ranges::range_value_t<R>, A>;
 
+/// @brief Deduces the element type from a range: `hive_skipfield(from_range, rg)` holds `std::ranges::range_value_t<R>`.
+/// @tparam R The input range type.
+/// @tparam A The allocator type.
 template <std::ranges::input_range R, class A = std::allocator<std::ranges::range_value_t<R>>>
 hive_skipfield(from_range_t, R&&, hive_limits, A = A()) -> hive_skipfield<std::ranges::range_value_t<R>, A>;
 
