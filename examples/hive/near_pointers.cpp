@@ -447,7 +447,8 @@ int main(int argc, char** argv) {
     // Address space for the vertices with room for block overhead and growth. Only the
     // pages the hive writes are ever backed by memory.
     near_arena::create(n * sizeof(Vertex) * 2 + (std::size_t(64) << 20));
-    const Report near = run<near_allocator>(side, [] { return near_arena::live; });
+    // Not named `near`: <windows.h> defines near and far as empty macros (16-bit Windows).
+    const Report compact = run<near_allocator>(side, [] { return near_arena::live; });
     std::printf("arena: %.3f GiB reserved at %p, %.3f GiB handed out\n", gib(near_arena::size),
                 static_cast<void*>(near_arena::base), gib(near_arena::used));
     near_arena::destroy();
@@ -456,19 +457,20 @@ int main(int argc, char** argv) {
     std::printf(
         "%u x %u grid: %zu vertices, %zu triangles; hole of %zu vertices erased "
         "through their handles, %zu triangles left\n",
-        side, side, n, 2 * std::size_t(side - 1) * (side - 1), near.erased, near.triangles_left);
+        side, side, n, 2 * std::size_t(side - 1) * (side - 1), compact.erased,
+        compact.triangles_left);
     std::printf("handle: %zu bytes (near_ptr) vs %zu (Vertex*); iterator: %zu bytes either way\n",
                 sizeof(Mesh<near_allocator>::handle), sizeof(Mesh<counting_allocator>::handle),
                 sizeof(Mesh<near_allocator>::vertex_hive::iterator));
     std::printf("  %-22s %9s %9s %9s %9s   %8s  %8s  %8s\n", "GiB", "hive", "handles", "triangles",
                 "total", "build", "walk", "erase");
-    print("near_ptr (4 bytes)", near);
+    print("near_ptr (4 bytes)", compact);
     print("Vertex* (8 bytes)", wide);
-    const std::size_t saved = wide.total() - near.total();
+    const std::size_t saved = wide.total() - compact.total();
     std::printf("saved: %.3f GiB, %.1f%% of the 8-byte version\n", gib(saved),
                 100.0 * double(saved) / double(wide.total()));
 
-    const bool ok = near.ok && wide.ok && near.erased == wide.erased;
+    const bool ok = compact.ok && wide.ok && compact.erased == wide.erased;
     std::printf("%s\n", ok ? "all handles check out" : "FAILED");
     return ok ? 0 : 1;
 }
