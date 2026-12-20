@@ -21,7 +21,7 @@ FILE_PATTERNS          = *.hpp *.md
 # reference only through the container typedefs (iterator, const_iterator).
 EXCLUDE_PATTERNS       = */hive_bitmap/block.hpp */hive_bitmap/iterator.hpp \
                          */hive_skipfield/block.hpp */hive_skipfield/iterator.hpp \
-                         */hive_link.hpp */index_storage.hpp
+                         */hive_link.hpp */hive_address_index.hpp */index_storage.hpp
 STRIP_FROM_PATH        = "@PROJECT_SOURCE_DIR@/include" "@PROJECT_SOURCE_DIR@"
 STRIP_FROM_INC_PATH    = "@PROJECT_SOURCE_DIR@/include"
 USE_MDFILE_AS_MAINPAGE = "@PROJECT_SOURCE_DIR@/docs/api/mainpage.md"
@@ -33,6 +33,8 @@ EXCLUDE_SYMBOLS        = bitmap_detail skipfield_detail \
                          mmj::containers::detail::hive_borrowed_view \
                          hive_for_each \
                          compatible_range \
+                         reserve_step \
+                         next_reserve_step \
                          default_relocation_granularity \
                          marker_spacing_v \
                          relocation_granularity_v \

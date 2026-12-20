@@ -66,10 +66,28 @@ struct impl_names {
 // rebalances rebuilds a subtree, so a single measurement can include work linear in the
 // blocks. None of it touches an element, so the clauses, which count operations on elements
 // ([container.requirements.pre]), still hold; the hop checks of operations that allocate or
-// free blocks allow linear growth for it.
-template <class Impl>
-constexpr growth block_hops(growth g) {
-    return Impl::constant_get_iterator ? g : growth::linear;
+// free blocks allow for it.
+//
+// A growth check on one measurement per size is too strict for that: whether a rebuild lands
+// inside the measurement depends on block addresses, so it differs by platform and build. For
+// hive_simple each count is instead held to an absolute bound: the count at the smallest size
+// (the operation's own work), plus `updates` index updates of O(log B) links each, plus up to two
+// rebuilds of the whole tree of B blocks at a few links per block.
+template <class Impl, class F>
+void expect_block_hops(const std::string& what, growth g, std::size_t base, std::size_t updates, F&& count) {
+    if constexpr (Impl::constant_get_iterator) {
+        expect_growth(what, g, base, count);
+    } else {
+        const long long first = static_cast<long long>(count(base));
+        for (int i = 1; i < kSteps; ++i) {
+            const std::size_t n = base << i;
+            const double blocks = double(n / kBlock + updates);
+            const double depth = std::log(1.5 * blocks) / std::log(1.5) + 2;
+            const double bound = double(first) + 2.0 * double(updates) * depth + 2 * 4 * blocks;
+            const long long c = static_cast<long long>(count(n));
+            EXPECT_LE(double(c), bound) << what << " (index hops, O(log B) amortised) at n=" << n;
+        }
+    }
 }
 
 template <class Impl>
@@ -308,8 +326,8 @@ TYPED_TEST(HiveComplexity, ReserveLinearInBlocksAllocated) {
                       H h = filled<H>(n);
                       return measure([&] { h.reserve(h.capacity() + 8 * kBlock); }).allocs;
                   });
-    expect_growth("reserve(capacity() + 8 blocks) hops, size growing",
-                  block_hops<TypeParam>(growth::constant), kBase,
+    expect_block_hops<TypeParam>("reserve(capacity() + 8 blocks) hops, size growing",
+                  growth::constant, kBase, 8,
                   [](std::size_t n) {
                       P h = filled<P>(n);
                       return measure([&] { h.reserve(h.capacity() + 8 * kBlock); }).hops;
@@ -344,13 +362,13 @@ TYPED_TEST(HiveComplexity, TrimCapacityLinearInBlocksDeallocated) {
                       return c.deallocs;
                   });
     // A fixed number of reserved blocks: the active blocks, however many, are not visited.
-    expect_growth("trim_capacity() hops, active blocks growing", block_hops<TypeParam>(growth::constant), kBase,
+    expect_block_hops<TypeParam>("trim_capacity() hops, active blocks growing", growth::constant, kBase, 8,
                   [](std::size_t n) {
                       P h = filled<P>(n);
                       h.reserve(h.capacity() + 8 * kBlock);
                       return measure([&] { h.trim_capacity(); }).hops;
                   });
-    expect_growth("trim_capacity(n) hops, active blocks growing", block_hops<TypeParam>(growth::constant), kBase,
+    expect_block_hops<TypeParam>("trim_capacity(n) hops, active blocks growing", growth::constant, kBase, 8,
                   [](std::size_t n) {
                       P h = filled<P>(n);
                       h.reserve(h.capacity() + 8 * kBlock);
@@ -417,7 +435,7 @@ TYPED_TEST(HiveComplexity, InsertConstant) {
             EXPECT_EQ(c.element_ops(), (long long)kOps);
             return c.element_ops();
         }, 0, 0);
-        expect_growth("emplace() hops" + where, block_hops<TypeParam>(growth::constant), kBase, [&](std::size_t n) {
+        expect_block_hops<TypeParam>("emplace() hops" + where, growth::constant, kBase, kOps / kBlock + 1, [&](std::size_t n) {
             P h = make(std::type_identity<P>{}, n);
             return measure([&] {
                 for (std::size_t i = 0; i < kOps; ++i) h.emplace(std::int64_t(i));
@@ -462,7 +480,7 @@ TYPED_TEST(HiveComplexity, InsertManyLinear) {
         return c.element_ops();
     });
     // A fixed number of elements into a growing hive: the existing blocks are not walked.
-    expect_growth("insert(n, x) hops, n fixed, hive growing", block_hops<TypeParam>(growth::constant), kBase, [](std::size_t n) {
+    expect_block_hops<TypeParam>("insert(n, x) hops, n fixed, hive growing", growth::constant, kBase, kOps / kBlock + 1, [](std::size_t n) {
         P h = filled<P>(n);
         erase_where(h, [](auto v) { return v % 8 == 3; });
         const counted x(1);

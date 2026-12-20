@@ -37,6 +37,7 @@
 
 namespace mmj::containers::detail {
 
+/// @brief An intrusive scapegoat tree of blocks ordered by address with std::less: hive_simple's O(log B) get_iterator() index.
 template <class Node, class Link, class Key>
 class address_index {
 public:
@@ -44,9 +45,10 @@ public:
     address_index(const address_index&) = delete;
     address_index& operator=(const address_index&) = delete;
 
+    /// @brief The number of nodes in the index.
     std::size_t size() const noexcept { return n_; }
 
-    // The node with the greatest key not after p, or nullptr if every key is after p.
+    /// @brief The node with the greatest key not after p, or nullptr if every key is after p.
     Node* floor(const std::byte* p) const noexcept {
         Node* best = nullptr;
         for (Node* t = root_; t;) {
@@ -60,7 +62,7 @@ public:
         return best;
     }
 
-    // Adds x, whose key must not already be in the index.
+    /// @brief Adds x, whose key must not already be in the index.
     void insert(Node* x) noexcept {
         x->index_left = nullptr;
         x->index_right = nullptr;
@@ -112,7 +114,7 @@ public:
         }
     }
 
-    // Removes x, which must be in the index.
+    /// @brief Removes x, which must be in the index.
     void erase(Node* x) noexcept {
         // Find the link that points at x.
         Link* at = &root_;
@@ -145,8 +147,9 @@ public:
         }
     }
 
-    // Moves the nodes of `from` for which move(node) is true into this index, keeping the rest
-    // in `from`. Both indexes are rebuilt, so this takes time linear in the nodes of both.
+    /// @brief Moves the nodes of `from` for which move(node) is true into this index, keeping the rest in `from`.
+    ///
+    /// Both indexes are rebuilt, so this takes time linear in the nodes of both.
     template <class Pred>
     void take_from(address_index& from, Pred move) noexcept {
         Node* mine = flatten(root_, nullptr);
@@ -197,6 +200,7 @@ public:
         from.n_ = from.max_n_ = kept;
     }
 
+    /// @brief Exchanges the contents of two indexes.
     void swap(address_index& o) noexcept {
         using std::swap;
         swap(root_, o.root_);
@@ -204,14 +208,14 @@ public:
         swap(max_n_, o.max_n_);
     }
 
-    // Takes o's nodes; o must be left empty or reset by the caller.
+    /// @brief Takes o's nodes, leaving o empty.
     void steal(address_index& o) noexcept {
         root_ = std::exchange(o.root_, nullptr);
         n_ = std::exchange(o.n_, 0);
         max_n_ = std::exchange(o.max_n_, 0);
     }
 
-    // The height of the tree, for tests.
+    /// @brief The height of the tree, for tests.
     std::size_t height() const noexcept { return height_of(root_); }
 
 private:

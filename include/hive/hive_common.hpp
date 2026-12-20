@@ -175,10 +175,12 @@ namespace detail {
 // reserve() throws length_error when it exceeds max_size() (LWG4379). `block` is the size
 // to request next: an even share of total - cap over the k blocks, so that every block,
 // the last included, stays within l.
+/// @brief The next step of reserve(): the least capacity it can end with, and the block size to request next.
 struct reserve_step {
-    std::size_t total;
-    std::size_t block;
+    std::size_t total;  ///< The least capacity reserve() can end with.
+    std::size_t block;  ///< The size of the next block to allocate.
 };
+/// @brief Computes the next step of reserve(n) for a hive with capacity cap < n and limits l.
 constexpr reserve_step next_reserve_step(std::size_t cap, std::size_t n, hive_limits l) noexcept {
     const std::size_t need = n - cap;
     const std::size_t k = need / l.max + (need % l.max != 0);
