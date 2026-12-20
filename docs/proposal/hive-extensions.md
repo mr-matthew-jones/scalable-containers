@@ -21,14 +21,13 @@ This paper proposes three additions to C++26 `std::hive` ([P0447](https://wg21.l
 3. a member `blocks()` that returns the active blocks as a sized range of block views, with
    `block(pos)` to find the block holding an element.
 
-Together they target the large datasets, from hundreds of millions to billions of elements,
+Together they target large datasets, of hundreds of millions of elements,
 where a hive's constant-time guarantees matter most. On a common workload, erasing elements
 through stored pointers, item 1 turns a quadratic loop into a linear one: projected from measured
 per-call times, erasing 10% of a 100M-element hive takes 0.82 s instead of 6.8 minutes (block
 search) or 10.9 hours (the reference implementation), a speed-up of roughly 500 to 48,000 times.
 The gap grows in proportion to the hive's size. The author uses these extensions in production
-on datasets of over a billion elements, where loops built on a block-searching `get_iterator()`
-would run for hours; the published benchmarks stop at 100M elements. Items 2 and 3 speed up traversal: `for_each` is up to
+on large datasets, where loops built on a block-searching `get_iterator()` would run for hours. Items 2 and 3 speed up traversal: `for_each` is up to
 2 times faster than a plain loop when traversal is bound by computation or cache, and splitting
 a full 10M-element hive by block runs 3.3 times faster on 4 CPUs than serial `for_each` (see
 [Performance](#performance)).
