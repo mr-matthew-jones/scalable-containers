@@ -7,6 +7,7 @@ audience:
   - LEWG
 author:
   - name: Matthew Jones
+    email: matthew.jones@framestore.com
 toc: true
 toc-depth: 2
 ---
@@ -19,6 +20,17 @@ This paper proposes three additions to C++26 `std::hive` ([P0447](https://wg21.l
 2. a member `for_each(f)` whose function object may not insert or erase;
 3. a member `blocks()` that returns the active blocks as a sized range of block views, with
    `block(pos)` to find the block holding an element.
+
+Together they target the large datasets, from hundreds of millions to billions of elements,
+where a hive's constant-time guarantees matter most. On a common workload, erasing elements
+through stored pointers, item 1 turns a quadratic loop into a linear one: projected from measured
+per-call times, erasing 10% of a 100M-element hive takes 0.82 s instead of 6.8 minutes (block
+search) or 10.9 hours (the reference implementation), a speed-up of roughly 500 to 48,000 times.
+The gap grows in proportion to the hive's size, so it widens further at a billion elements;
+that figure is an extrapolation, not a measurement. Items 2 and 3 speed up traversal: `for_each` is up to
+2 times faster than a plain loop when traversal is bound by computation or cache, and splitting
+a full 10M-element hive by block runs 3.3 times faster on 4 CPUs than serial `for_each` (see
+[Performance](#performance)).
 
 Item 1 tightens an existing bound and changes no interface, though it may affect implementations
 that have already shipped (see [Impact on implementations](#impact-on-implementations)). Items 2
