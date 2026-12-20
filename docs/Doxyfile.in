@@ -17,11 +17,11 @@ RECURSIVE              = YES
 FILTER_PATTERNS        = "*.md=python3 @PROJECT_SOURCE_DIR@/tools/docs/md_filter.py"
 FILTER_SOURCE_FILES    = NO
 FILE_PATTERNS          = *.hpp *.md
-# Implementation headers: block layouts, iterators and the pointer links. Their types reach the
-# reference only through the container typedefs (iterator, const_iterator).
+# Implementation headers: block layouts, iterators, the pointer links and the block index.
+# Their types reach the reference only through the container typedefs (iterator, const_iterator).
 EXCLUDE_PATTERNS       = */hive_bitmap/block.hpp */hive_bitmap/iterator.hpp \
                          */hive_skipfield/block.hpp */hive_skipfield/iterator.hpp \
-                         */hive_link.hpp */index_storage.hpp
+                         */hive_link.hpp */hive_address_index.hpp */index_storage.hpp
 STRIP_FROM_PATH        = "@PROJECT_SOURCE_DIR@/include" "@PROJECT_SOURCE_DIR@"
 STRIP_FROM_INC_PATH    = "@PROJECT_SOURCE_DIR@/include"
 USE_MDFILE_AS_MAINPAGE = "@PROJECT_SOURCE_DIR@/docs/api/mainpage.md"
@@ -38,6 +38,7 @@ EXCLUDE_SYMBOLS        = bitmap_detail skipfield_detail \
                          relocation_granularity_v \
                          storage_for \
                          prefetch* \
+                         reserve_step next_reserve_step \
                          hive_checked_fail hive_checked_next_generation \
                          MMJ_NO_UNIQUE_ADDRESS MMJ_NOINLINE MMJ_INDEX_SET_*
 EXTRACT_ALL            = NO
