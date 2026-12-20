@@ -157,14 +157,21 @@ proposal.
    that is a vendor's internal choice: it cannot be relied on portably, and a hive that is not
    the vendor's own cannot hook into it.
 
-**Precedent.** The standard already restricts what function objects passed to algorithms may do:
-\[algorithms.requirements\] forbids a predicate from applying non-constant functions through the
-dereferenced iterator. `for_each`'s function object is deliberately free of that rule, since
-modifying the element is its purpose, and nothing restricts what it does to the container. The
-proposed precondition is narrower than the predicate rule: elements may be modified, only the
-hive's structure may not. A debugging implementation can check it at run time (see
-[Implementation experience](#implementation-experience)), so it adds no undiagnosable
-undefined behaviour in practice.
+**Precedent.** The standard already gives containers member versions of algorithms when the
+container's structure lets them do better than the generic algorithm: `list::sort`,
+`list::remove_if`, `list::unique` and `list::merge`; the associative and unordered `find`,
+`count` and `contains`; and in C++26 `hive::sort`, `hive::unique` and `hive::splice`. A member
+`for_each` is the same kind of addition: an algorithm the generic version cannot match because
+it cannot see the container's structure.
+
+The precondition also has precedent, though it is the lesser point. \[algorithms.requirements\]
+already forbids a predicate from applying non-constant functions through the dereferenced
+iterator. `for_each`'s function object is deliberately free of that rule, since modifying the
+element is its purpose, and nothing restricts what it does to the container. The proposed
+precondition is narrower than the predicate rule: elements may be modified, only the hive's
+structure may not. A debugging implementation can check it at run time (see
+[Implementation experience](#implementation-experience)), so it adds no undiagnosable undefined
+behaviour in practice.
 
 **What it permits.** With the hive known not to change, an implementation may visit each block
 with the cheapest loop its layout allows: a full block as a contiguous array of `T`, a partly
@@ -174,12 +181,9 @@ optimised as ordinary array code.
 
 **Design choices.**
 
-- _Member, not free function._ The standard makes an algorithm a member when the container's
-  structure lets it do better than the generic algorithm: `list::sort`, `list::remove_if`,
-  `list::unique`, `list::merge`, the associative `find` and `contains`, and in C++26
-  `hive::sort`, `hive::unique` and `hive::splice`. `for_each` fits that pattern, its precondition
-  is specific to hive, and it matches the block view's own `b.for_each(f)`. Scalable Containers
-  first shipped a free `for_each(h, f)` and has since replaced it with the member.
+- _Member, not free function._ See Precedent above. `for_each` also matches the block view's own
+  `b.for_each(f)`. Scalable Containers first shipped a free `for_each(h, f)` and has since
+  replaced it with the member.
 - _Why not a `std::for_each` overload._ A free `for_each(h, f)` or a hidden friend would be found
   by an unqualified call, but `std::ranges::for_each` is a function object that deliberately
   bypasses argument-dependent lookup, so `ranges::for_each(h, f)` would never reach it. Users
@@ -251,13 +255,13 @@ let programs inspect and traverse each bucket (see the precedent below).
 
 **What it permits.**
 
-- `h.blocks().size()` and each block's `size()` are O(1), so `h.size() / h.blocks().size()` is a
-  constant-time fragmentation check.
-- Blocks are the natural unit of parallel work: our `parallel_for_each` is a few lines over
-  `blocks()` and a task library.
-- A block view's `for_each(f)` gives the same fast path as item 2, per block.
-- A full loop through `blocks()` costs within about 10% of a plain loop, so walking a hive by block
-  costs nothing over walking it by element.
+- Block-level iteration: a block view's `for_each(f)` gives the same fast path as item 2, one
+  block at a time, and a full loop through `blocks()` costs within about 10% of a plain loop, so
+  walking a hive by block costs nothing over walking it by element.
+- Parallelism: blocks are the natural unit of parallel work. Our `parallel_for_each` is a few
+  lines over `blocks()` and a task library, and a sender's `bulk` can do the same.
+- Inspection: `h.blocks().size()` and each block's `size()` are O(1), so
+  `h.size() / h.blocks().size()` is a constant-time fragmentation check.
 
 The cost to an implementation is small. O(1) `blocks().size()` needs a count of active blocks,
 which an implementation that does not already keep one must maintain on block allocation and
