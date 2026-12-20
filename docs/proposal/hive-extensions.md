@@ -579,6 +579,18 @@ ABI, so the logarithmic bound does not avoid an ABI change; what it avoids is po
 arithmetic. The practical consequence is one of
 timing: the change is cheapest before implementations ship `std::hive` with ABI guarantees.
 
+**Constant evaluation.** C++26 does not make `get_iterator` `constexpr`, but
+[P3933](https://wg21.link/p3933) proposes making all of `std::hive` `constexpr` for C++29. During
+constant evaluation pointers have no global order, so neither the built-in `<` nor `std::less` can
+compare pointers into different blocks, and no `get_iterator` with a bound in blocks, linear or
+logarithmic, can be written in portable code. P3933 relies on [P3852](https://wg21.link/p3852)
+(`std::is_pointer_within`) or [P3952](https://wg21.link/p3952) (`is_pointer_in_range`), or on a
+builtin available only to the library, to test which block holds a pointer. Those tests answer
+whether a pointer lies in a block, not how two blocks are ordered, so with them alone a lookup is
+linear in the number of blocks; the logarithmic bound would need an ordering test, or a builtin,
+under constant evaluation too. Comparing the pointer for equality with every slot is permitted but
+linear in the number of elements, so it meets neither bound.
+
 **Items 2 and 3.** Both are additions. A conforming `for_each` may simply loop over the hive's
 iterators, so an implementation can provide item 2 at no cost and optimise it later. Item 3 needs
 a count of active blocks and a small view type; it does not constrain the block layout beyond
@@ -803,6 +815,9 @@ under [Feature-test macros](#feature-test-macros).
   latest working draft.
 - Should constant time be required instead of the logarithmic bound, at the cost of
   conformance on platforms without flat addressing?
+- If `std::hive` becomes `constexpr` ([P3933](https://wg21.link/p3933)), should the logarithmic
+  bound apply during constant evaluation, which needs an ordering test for pointers into
+  different blocks there, or only at run time?
 - Name of the block view type: `hive::block_type`, `hive_block`, or unspecified?
 - Should `erase_if` gain the same explicit wording, so that implementations may evaluate
   predicates a block at a time?

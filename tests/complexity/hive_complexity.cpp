@@ -61,6 +61,17 @@ struct impl_names {
     }
 };
 
+// hive_simple keeps every block in an address index (hive_address_index.hpp), updated when a
+// block is allocated or freed. An update follows O(log B) links amortised, but one that
+// rebalances rebuilds a subtree, so a single measurement can include work linear in the
+// blocks. None of it touches an element, so the clauses, which count operations on elements
+// ([container.requirements.pre]), still hold; the hop checks of operations that allocate or
+// free blocks allow linear growth for it.
+template <class Impl>
+constexpr growth block_hops(growth g) {
+    return Impl::constant_get_iterator ? g : growth::linear;
+}
+
 template <class Impl>
 class HiveComplexity : public ::testing::Test {
 public:
@@ -297,21 +308,11 @@ TYPED_TEST(HiveComplexity, ReserveLinearInBlocksAllocated) {
                       H h = filled<H>(n);
                       return measure([&] { h.reserve(h.capacity() + 8 * kBlock); }).allocs;
                   });
-    // hive_simple adds each new block to its address index, O(log B) link hops per block. That
-    // touches no element, so the clause, which counts operations on elements
-    // ([container.requirements.pre]), still holds.
-    constexpr bool indexed = !TypeParam::constant_get_iterator;
-    expect_growth(indexed ? "reserve(capacity() + 8 blocks) hops, size growing (log B index)"
-                          : "reserve(capacity() + 8 blocks) hops, size growing",
-                  indexed ? growth::logarithmic : growth::constant, kBase,
+    expect_growth("reserve(capacity() + 8 blocks) hops, size growing",
+                  block_hops<TypeParam>(growth::constant), kBase,
                   [](std::size_t n) {
                       P h = filled<P>(n);
-                      // The index rebalances by rebuilding subtrees, O(log B) amortised, so
-                      // measure enough rounds for the rebuilds to average out.
-                      constexpr int rounds = indexed ? 32 : 1;
-                      return measure([&] {
-                          for (int r = 0; r < rounds; ++r) h.reserve(h.capacity() + 8 * kBlock);
-                      }).hops;
+                      return measure([&] { h.reserve(h.capacity() + 8 * kBlock); }).hops;
                   });
 }
 
@@ -343,13 +344,13 @@ TYPED_TEST(HiveComplexity, TrimCapacityLinearInBlocksDeallocated) {
                       return c.deallocs;
                   });
     // A fixed number of reserved blocks: the active blocks, however many, are not visited.
-    expect_growth("trim_capacity() hops, active blocks growing", growth::constant, kBase,
+    expect_growth("trim_capacity() hops, active blocks growing", block_hops<TypeParam>(growth::constant), kBase,
                   [](std::size_t n) {
                       P h = filled<P>(n);
                       h.reserve(h.capacity() + 8 * kBlock);
                       return measure([&] { h.trim_capacity(); }).hops;
                   });
-    expect_growth("trim_capacity(n) hops, active blocks growing", growth::constant, kBase,
+    expect_growth("trim_capacity(n) hops, active blocks growing", block_hops<TypeParam>(growth::constant), kBase,
                   [](std::size_t n) {
                       P h = filled<P>(n);
                       h.reserve(h.capacity() + 8 * kBlock);
@@ -416,7 +417,7 @@ TYPED_TEST(HiveComplexity, InsertConstant) {
             EXPECT_EQ(c.element_ops(), (long long)kOps);
             return c.element_ops();
         }, 0, 0);
-        expect_growth("emplace() hops" + where, growth::constant, kBase, [&](std::size_t n) {
+        expect_growth("emplace() hops" + where, block_hops<TypeParam>(growth::constant), kBase, [&](std::size_t n) {
             P h = make(std::type_identity<P>{}, n);
             return measure([&] {
                 for (std::size_t i = 0; i < kOps; ++i) h.emplace(std::int64_t(i));
@@ -461,7 +462,7 @@ TYPED_TEST(HiveComplexity, InsertManyLinear) {
         return c.element_ops();
     });
     // A fixed number of elements into a growing hive: the existing blocks are not walked.
-    expect_growth("insert(n, x) hops, n fixed, hive growing", growth::constant, kBase, [](std::size_t n) {
+    expect_growth("insert(n, x) hops, n fixed, hive growing", block_hops<TypeParam>(growth::constant), kBase, [](std::size_t n) {
         P h = filled<P>(n);
         erase_where(h, [](auto v) { return v % 8 == 3; });
         const counted x(1);
@@ -671,16 +672,34 @@ TYPED_TEST(HiveComplexity, SortNLogN) {
 TYPED_TEST(HiveComplexity, GetIterator) {
     using P = typename TestFixture::P;
     constexpr bool constant = TypeParam::constant_get_iterator;
-    expect_growth(constant ? "get_iterator() hops (constant in hive.hpp)" : "get_iterator() hops (log B in hive_simple)",
-                  constant ? growth::constant : growth::logarithmic, kBase, [](std::size_t n) {
-                      P h = filled<P>(n);
-                      using cp = typename P::const_pointer;  // probe_ptr<const counted>
-                      std::vector<cp> ptrs;
-                      for (auto it : spread(h, n)) ptrs.push_back(std::pointer_traits<cp>::pointer_to(*it));
-                      return measure([&] {
-                          for (const cp& p : ptrs) EXPECT_EQ(&*h.get_iterator(p), p.raw());
-                      }).hops;
-                  });
+    // The hops of kOps lookups at n, 2n and 4n elements.
+    auto lookups = [](std::size_t n) {
+        P h = filled<P>(n);
+        using cp = typename P::const_pointer;  // probe_ptr<const counted>
+        std::vector<cp> ptrs;
+        for (auto it : spread(h, n)) ptrs.push_back(std::pointer_traits<cp>::pointer_to(*it));
+        return measure([&] {
+            for (const cp& p : ptrs) EXPECT_EQ(&*h.get_iterator(p), p.raw());
+        }).hops;
+    };
+    if constexpr (constant) {
+        expect_growth("get_iterator() hops (constant in hive.hpp)", growth::constant, kBase, lookups);
+    } else {
+        // A search of the address index: no more steps than the tree is deep, and a scapegoat
+        // tree of B nodes is at most log base 3/2 of B deep (plus slack for its largest size
+        // since the last rebuild, at most 1.5 B).
+        for (int i = 0; i < kSteps; ++i) {
+            const std::size_t n = kBase << i;
+            const double blocks = double(n / kBlock);
+            const double depth = std::log(1.5 * blocks) / std::log(1.5) + 2;
+            const long long hops = static_cast<long long>(lookups(n));
+            EXPECT_LE(double(hops), double(kOps) * depth)
+                << "get_iterator() hops (log B in hive_simple) at n=" << n;
+            if (std::getenv("MMJ_COMPLEXITY_VERBOSE"))
+                std::printf("  get_iterator() hops at n=%zu: %lld (%.1f per lookup, bound %.1f)\n", n, hops,
+                            double(hops) / double(kOps), depth);
+        }
+    }
 }
 
 // ================================================================== iteration

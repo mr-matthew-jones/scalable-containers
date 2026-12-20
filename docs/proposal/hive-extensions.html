@@ -2706,6 +2706,30 @@ pointer arithmetic. The practical consequence is one of timing: the
 change is cheapest before implementations ship
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>
 with ABI guarantees.</p>
+<p><strong>Constant evaluation.</strong> C++26 does not make
+<code class="sourceCode cpp">get_iterator</code>
+<code class="sourceCode cpp"><span class="kw">constexpr</span></code>,
+but <a href="https://wg21.link/p3933">P3933</a> proposes making all of
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>
+<code class="sourceCode cpp"><span class="kw">constexpr</span></code>
+for C++29. During constant evaluation pointers have no global order, so
+neither the built-in
+<code class="sourceCode cpp"><span class="op">&lt;</span></code> nor
+<code class="sourceCode cpp">std<span class="op">::</span>less</code>
+can compare pointers into different blocks, and no
+<code class="sourceCode cpp">get_iterator</code> with a bound in blocks,
+linear or logarithmic, can be written in portable code. P3933 relies on
+<a href="https://wg21.link/p3852">P3852</a>
+(<code class="sourceCode cpp">std<span class="op">::</span>is_pointer_within</code>)
+or <a href="https://wg21.link/p3952">P3952</a>
+(<code class="sourceCode cpp">is_pointer_in_range</code>), or on a
+builtin available only to the library, to test which block holds a
+pointer. Those tests answer whether a pointer lies in a block, not how
+two blocks are ordered, so with them alone a lookup is linear in the
+number of blocks; the logarithmic bound would need an ordering test, or
+a builtin, under constant evaluation too. Comparing the pointer for
+equality with every slot is permitted but linear in the number of
+elements, so it meets neither bound.</p>
 <p><strong>Items 2 and 3.</strong> Both are additions. A conforming
 <code class="sourceCode cpp">for_each</code> may simply loop over the
 hive’s iterators, so an implementation can provide item 2 at no cost and
@@ -3028,6 +3052,13 @@ provides.</li>
 latest working draft.</li>
 <li>Should constant time be required instead of the logarithmic bound,
 at the cost of conformance on platforms without flat addressing?</li>
+<li>If
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>
+becomes
+<code class="sourceCode cpp"><span class="kw">constexpr</span></code>
+(<a href="https://wg21.link/p3933">P3933</a>), should the logarithmic
+bound apply during constant evaluation, which needs an ordering test for
+pointers into different blocks there, or only at run time?</li>
 <li>Name of the block view type:
 <code class="sourceCode cpp">hive<span class="op">::</span>block_type</code>,
 <code class="sourceCode cpp">hive_block</code>, or unspecified?</li>
