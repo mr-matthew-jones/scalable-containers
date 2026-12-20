@@ -9,42 +9,37 @@
 // erase, splice, and allocation through the allocator. What the container is and
 // how it compares with the other layouts is in hive.hpp and hive_skipfield.hpp.
 //
-// CONTENTS   (in file order; each part below opens with a "// ---- name" banner)
+// CONTENTS
+//   The file is split by two kinds of banner, so a search for the title finds the part:
+//     // ==== TITLE ====    a major part (shown below as == TITLE ==)
+//     // ---- Title ----    a section within it (shown below as -- Title)
+//
 //   class hive_skipfield
-//     implementation notes  the free lists of erased runs, and why markers are written
-//                           lazily; read this first
-//     (no banner)           block helpers by short name, member types,
-//                           block_capacity_hard_limits(), block_capacity_default_limits(),
-//                           and the data members:
-//                             head_, tail_   the active blocks, in iteration order
-//                             erased_        active blocks with at least one erased run
-//                             reserved_      empty blocks kept for reuse
-//                             size_, blocks_, capacity_, limits_, alloc_
-//   Public, the std::hive interface in the standard's order:
-//     construct / destroy   constructors, destructor, operator=, assign, get_allocator
-//     iterators             begin/end and the reverse and const forms; the extensions
-//                           blocks(), block(pos) and for_each(f)
-//     capacity              empty, size, max_size, capacity, reserve, shrink_to_fit,
-//                           trim_capacity, block_capacity_limits, reshape
-//     modifiers             emplace, emplace_hint, insert, insert_range, erase, swap, clear
-//     operations            splice, unique, sort, get_iterator (O(1))
-//   Private helpers (the longer ones are only declared here; see out-of-class machinery):
-//     iterators             first, block_begin, past_end, mutable_iter, find (behind
-//                           get_iterator)
-//     limits / sizing       within, checked, adopt_limits, relocate_outside, give_reserved,
-//                           free_active, next_capacity, rebuild, reserve_blocks
-//     elements              element, construct
-//     runs and the erased_ list
-//                           push_run, drop_run, skip_slot (erase one slot),
-//                           emplace_into_run (insert into a free run), seal_tail
-//     group lists           link_back, renumber, unlink, list_erased, unlist_erased,
-//                           push_reserved, drop_reserved_if
-//     allocation            allocate_group, deallocate_group, steal, release
-//   out-of-class machinery  definitions of rebuild, reserve_blocks, skip_slot,
-//                           emplace_into_run, seal_tail, allocate_group, deallocate_group,
-//                           each with a comment on how it works
-//   free functions          swap, erase_if, erase
-//   deduction guides        from iterators and from ranges, with and without hive_limits
+//     == IMPLEMENTATION NOTES ==        free lists of erased runs; why markers are written late
+//     -- Block helpers and allocator types
+//     -- Member types and block limits  block_capacity_hard_limits, _default_limits
+//     -- Data members                   head_, tail_   active blocks, in iteration order
+//                                       erased_        active blocks with at least one erased run
+//                                       reserved_      empty blocks kept for reuse
+//     == PUBLIC INTERFACE ==
+//     -- Construct, assign, destroy     constructors, destructor, operator=, assign
+//     -- Iterators                      begin, end, ...; extensions blocks, block, for_each
+//     -- Capacity                       size, capacity, reserve, shrink_to_fit, reshape, ...
+//     -- Modifiers                      emplace, insert, erase, swap, clear
+//     -- Operations                     splice, unique, sort, get_iterator (O(1))
+//     == PRIVATE HELPERS ==
+//     -- Iterator helpers               first, past_end, find (behind get_iterator), ...
+//     -- Limits and sizing              checked, relocate_outside (reshape), rebuild, ...
+//     -- Elements                       element, construct
+//     -- Erased runs and the erased_ list  push_run, drop_run, skip_slot (erase one slot),
+//                                       emplace_into_run (insert into a run), seal_tail
+//     -- Block lists                    link_back, unlink, list_erased, renumber, ...
+//     -- Allocation                     allocate_group, deallocate_group, steal, release
+//   == OUT-OF-CLASS DEFINITIONS ==      bodies of the longer private helpers: rebuild,
+//                                       reserve_blocks, skip_slot, emplace_into_run, seal_tail,
+//                                       allocate_group, deallocate_group
+//   -- Free functions                   swap, erase_if, erase
+//   -- Deduction guides
 //
 #ifndef MMJ_HIVE_SKIPFIELD_HIVE_HPP
 #define MMJ_HIVE_SKIPFIELD_HIVE_HPP
@@ -83,7 +78,7 @@ class hive_skipfield : private skipfield_detail::block<T, detail::storage_for<Al
     // already are), and the marker spacing is capped at
     // hive_relocation_granularity<Allocator> (hive_link.hpp, hive_common.hpp).
 
-    // ======================================================= implementation notes
+    // =================================== IMPLEMENTATION NOTES ====================================
     //
     // Block layout, markers and the skipfield: see hive_skipfield/block.hpp.
     // Iterators: see hive_skipfield/iterator.hpp.
@@ -98,6 +93,7 @@ class hive_skipfield : private skipfield_detail::block<T, detail::storage_for<Al
     // when space sealed by splice is first reused (sealed_from), so creating
     // a block and splicing cost O(1) per block.
 
+    // ---- Block helpers and allocator types ------------------------------------------------------
     // The block's types, geometry and helpers (hive_skipfield/block.hpp), by their
     // short names.
     using storage = detail::storage_for<Allocator>;
@@ -145,6 +141,7 @@ class hive_skipfield : private skipfield_detail::block<T, detail::storage_for<Al
         skipfield_detail::hive_iterator<T, typename alloc_traits::difference_type, C, storage>;
 
 public:
+    // ---- Member types and block limits ----------------------------------------------------------
     using value_type = T;
     using allocator_type = Allocator;
     using pointer = typename alloc_traits::pointer;
@@ -177,6 +174,7 @@ public:
     }
 
 private:
+    // ---- Data members ---------------------------------------------------------------------------
     using group_link = typename block_base::template stored<group>;
     group_link head_ = nullptr;
     group_link tail_ = nullptr;
@@ -188,8 +186,9 @@ private:
     hive_limits limits_ = block_capacity_default_limits();
     MMJ_NO_UNIQUE_ADDRESS Allocator alloc_;
 
+    // =================== PUBLIC INTERFACE: std::hive, in the standard's order ====================
 public:
-    // ------------------------------------------------------ construct / destroy
+    // ---- Construct, assign, destroy -------------------------------------------------------------
     constexpr hive_skipfield() noexcept(noexcept(Allocator())) : hive_skipfield(Allocator()) {}
     constexpr explicit hive_skipfield(const Allocator& a) noexcept : alloc_(a) {}
     constexpr explicit hive_skipfield(hive_limits l) : hive_skipfield(l, Allocator()) {}
@@ -309,7 +308,7 @@ public:
 
     allocator_type get_allocator() const noexcept { return alloc_; }
 
-    // --------------------------------------------------------------- iterators
+    // ---- Iterators ------------------------------------------------------------------------------
     iterator begin() noexcept { return first<false>(); }
     const_iterator begin() const noexcept { return first<true>(); }
     iterator end() noexcept { return past_end<false>(); }
@@ -358,7 +357,7 @@ public:
     const_reverse_iterator crbegin() const noexcept { return rbegin(); }
     const_reverse_iterator crend() const noexcept { return rend(); }
 
-    // ---------------------------------------------------------------- capacity
+    // ---- Capacity -------------------------------------------------------------------------------
     bool empty() const noexcept { return size_ == 0; }
     size_type size() const noexcept { return size_; }
     size_type max_size() const noexcept {
@@ -410,7 +409,7 @@ public:
         }
     }
 
-    // --------------------------------------------------------------- modifiers
+    // ---- Modifiers ------------------------------------------------------------------------------
     // Insert, preferring in order: an erased slot in any block; the next slot
     // of the tail block (stepping over a dead marker slot first if appending
     // has reached one); a reserved block; a newly allocated block.
@@ -556,7 +555,7 @@ public:
         blocks_ = 0;
     }
 
-    // -------------------------------------------------------------- operations
+    // ---- Operations -----------------------------------------------------------------------------
     // Move all of x's blocks to the end of this hive, without moving elements.
     // Cost is linear in the number of blocks of x.
     void splice(hive_skipfield& x) {
@@ -681,8 +680,9 @@ public:
     iterator get_iterator(const_pointer p) noexcept { return find<false>(p); }
     const_iterator get_iterator(const_pointer p) const noexcept { return find<true>(p); }
 
+    // ====================================== PRIVATE HELPERS ======================================
 private:
-    // ------------------------------------------------------------- iterators
+    // ---- Iterator helpers -----------------------------------------------------------------------
     template <bool C>
     basic_iterator<C> first() const noexcept {
         return head_ ? basic_iterator<C>(head_, head_->skip[0]) : basic_iterator<C>();
@@ -715,7 +715,7 @@ private:
         return {elem, block_base::counter_of(base, elem)};
     }
 
-    // ------------------------------------------------------- limits / sizing
+    // ---- Limits and sizing ----------------------------------------------------------------------
     static bool within(std::size_t cap, hive_limits l) noexcept {
         return l.min <= cap && cap <= l.max;
     }
@@ -816,7 +816,7 @@ private:
     // Allocate reserved blocks until capacity reaches n.
     void reserve_blocks(size_type n, bool tight);
 
-    // ------------------------------------------------------------ elements
+    // ---- Elements -------------------------------------------------------------------------------
     static T* element(group* g, std::size_t i) noexcept {
         return std::launder(reinterpret_cast<T*>(g->slots + i));
     }
@@ -826,7 +826,7 @@ private:
                                 std::forward<Args>(args)...);
     }
 
-    // ------------------------------------------ runs and the erased_ list
+    // ---- Erased runs and the erased_ list -------------------------------------------------------
     // A block's free list of runs is described in hive_skipfield/block.hpp. Adding
     // the first run puts the block on erased_; removing the last takes it off.
     void push_run(group* g, std::size_t k) noexcept {
@@ -857,7 +857,7 @@ private:
     // Turn the tail block's unused slots into a reusable gap (for splice).
     void seal_tail() noexcept;
 
-    // ------------------------------------------------------------- group lists
+    // ---- Block lists ----------------------------------------------------------------------------
     void link_back(group* g) noexcept {
         g->prev = tail_;
         g->next = nullptr;
@@ -932,7 +932,7 @@ private:
             }
         }
     }
-    // ------------------------------------------------------------ allocation
+    // ---- Allocation -----------------------------------------------------------------------------
     group* allocate_group(size_type cap) { return allocate_group(cap, limits_.max); }
 
     // Allocate a block for cap elements (up to cmax_in with leftover room).
@@ -958,7 +958,7 @@ private:
     }
 };
 
-// ===================================================== out-of-class machinery
+// =================================== OUT-OF-CLASS DEFINITIONS ====================================
 //
 // The longer private member functions, defined here so the class body reads as
 // an overview.
@@ -1192,7 +1192,7 @@ void hive_skipfield<T, Allocator>::deallocate_group(group* g) noexcept {
         ga, std::pointer_traits<typename group_traits::pointer>::pointer_to(*g), 1);
 }
 
-// ---------------------------------------------------------------- free functions
+// ---- Free functions -----------------------------------------------------------------------------
 template <class T, class A>
 void swap(hive_skipfield<T, A>& a, hive_skipfield<T, A>& b) noexcept(noexcept(a.swap(b))) {
     a.swap(b);
@@ -1221,7 +1221,7 @@ typename hive_skipfield<T, A>::size_type erase(hive_skipfield<T, A>& c, const U&
     return erase_if(c, [&](const T& e) { return e == value; });
 }
 
-// ----------------------------------------------------------- deduction guides
+// ---- Deduction guides ---------------------------------------------------------------------------
 template <std::input_iterator It, class A = std::allocator<std::iter_value_t<It>>>
 hive_skipfield(It, It, A = A()) -> hive_skipfield<std::iter_value_t<It>, A>;
 

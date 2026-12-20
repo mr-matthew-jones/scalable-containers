@@ -11,34 +11,31 @@
 // the allocator. What the container is and how it compares with the other
 // layouts is in hive.hpp and hive_bitmap.hpp.
 //
-// CONTENTS   (in file order; each part below opens with a "// ---- name" banner)
+// CONTENTS
+//   The file is split by two kinds of banner, so a search for the title finds the part:
+//     // ==== TITLE ====    a major part (shown below as == TITLE ==)
+//     // ---- Title ----    a section within it (shown below as -- Title)
+//
 //   class hive_bitmap
-//     (no banner)           block helpers by short name, member types,
-//                           block_capacity_hard_limits(), block_capacity_default_limits(),
-//                           and the data members:
-//                             head_, tail_   the active blocks, in iteration order
-//                             free_          active blocks with a usable free slot
-//                             reserved_      empty blocks kept for reuse
-//                             size_, blocks_, capacity_, limits_, alloc_
-//   Public, the std::hive interface in the standard's order:
-//     construct / destroy   constructors, destructor, operator=, assign, get_allocator
-//     iterators             begin/end and the reverse and const forms; the extensions
-//                           blocks(), block(pos) and for_each(f)
-//     capacity              empty, size, max_size, capacity, reserve, shrink_to_fit,
-//                           trim_capacity, block_capacity_limits, reshape
-//     modifiers             emplace, emplace_hint, insert, insert_range, erase, swap, clear
-//     operations            splice, unique, sort, get_iterator (O(1))
-//   Private helpers:
-//     iterators             first, block_begin, past_end, mutable_iter, find (behind
-//                           get_iterator)
-//     limits / sizing       within, checked, adopt_limits, relocate_outside, give_reserved,
-//                           free_active, next_capacity, rebuild
-//     elements              emplace_into_new_block, element, for_each_slot, destroy_all
-//     group lists           link_back, unlink, list_free, unlist_free, erase_slot,
-//                           erase_if_impl, push_reserved, drop_reserved_if
-//     allocation            allocate_group, deallocate_group, steal, release
-//   free functions          swap, erase_if, erase
-//   deduction guides        from iterators and from ranges, with and without hive_limits
+//     -- Block helpers and allocator types
+//     -- Member types and block limits  block_capacity_hard_limits, _default_limits
+//     -- Data members                   head_, tail_   active blocks, in iteration order
+//                                       free_          active blocks with a usable free slot
+//                                       reserved_      empty blocks kept for reuse
+//     == PUBLIC INTERFACE ==
+//     -- Construct, assign, destroy     constructors, destructor, operator=, assign
+//     -- Iterators                      begin, end, ...; extensions blocks, block, for_each
+//     -- Capacity                       size, capacity, reserve, shrink_to_fit, reshape, ...
+//     -- Modifiers                      emplace, insert, erase, swap, clear
+//     -- Operations                     splice, unique, sort, get_iterator (O(1))
+//     == PRIVATE HELPERS ==
+//     -- Iterator helpers               first, past_end, find (behind get_iterator), ...
+//     -- Limits and sizing              checked, relocate_outside (reshape), rebuild, ...
+//     -- Elements                       emplace_into_new_block, element, destroy_all
+//     -- Block lists                    link_back, unlink, list_free, erase_slot, ...
+//     -- Allocation                     allocate_group, deallocate_group, steal, release
+//   -- Free functions                   swap, erase_if, erase
+//   -- Deduction guides
 //
 // INVARIANTS
 //   * every active block has size > 0
@@ -86,6 +83,7 @@ class hive_bitmap : private bitmap_detail::block<T, detail::storage_for<Allocato
     // markers hold self-relative offsets, and the marker spacing is capped at
     // hive_relocation_granularity<Allocator> (hive_link.hpp, hive_common.hpp).
 
+    // ---- Block helpers and allocator types ------------------------------------------------------
     // The block's types, geometry and helpers (hive_bitmap/block.hpp),
     // by their short names.
     using storage = detail::storage_for<Allocator>;
@@ -123,6 +121,7 @@ class hive_bitmap : private bitmap_detail::block<T, detail::storage_for<Allocato
         bitmap_detail::hive_iterator<T, typename alloc_traits::difference_type, C, storage>;
 
 public:
+    // ---- Member types and block limits ----------------------------------------------------------
     using value_type = T;
     using allocator_type = Allocator;
     using pointer = typename alloc_traits::pointer;
@@ -157,6 +156,7 @@ public:
     }
 
 private:
+    // ---- Data members ---------------------------------------------------------------------------
     using group_link = typename block_base::template stored<group>;
     group_link head_ = nullptr;
     group_link tail_ = nullptr;
@@ -168,8 +168,9 @@ private:
     hive_limits limits_ = block_capacity_default_limits();
     MMJ_NO_UNIQUE_ADDRESS Allocator alloc_;
 
+    // =================== PUBLIC INTERFACE: std::hive, in the standard's order ====================
 public:
-    // ------------------------------------------------------ construct / destroy
+    // ---- Construct, assign, destroy -------------------------------------------------------------
     constexpr hive_bitmap() noexcept(noexcept(Allocator())) : hive_bitmap(Allocator()) {}
     constexpr explicit hive_bitmap(const Allocator& a) noexcept : alloc_(a) {}
     constexpr explicit hive_bitmap(hive_limits l) : hive_bitmap(l, Allocator()) {}
@@ -301,7 +302,7 @@ public:
 
     allocator_type get_allocator() const noexcept { return alloc_; }
 
-    // --------------------------------------------------------------- iterators
+    // ---- Iterators ------------------------------------------------------------------------------
     iterator begin() noexcept { return first<false>(); }
     const_iterator begin() const noexcept { return first<true>(); }
     iterator end() noexcept { return past_end<false>(); }
@@ -350,7 +351,7 @@ public:
     const_reverse_iterator crbegin() const noexcept { return rbegin(); }
     const_reverse_iterator crend() const noexcept { return rend(); }
 
-    // ---------------------------------------------------------------- capacity
+    // ---- Capacity -------------------------------------------------------------------------------
     bool empty() const noexcept { return size_ == 0; }
     size_type size() const noexcept { return size_; }
     size_type max_size() const noexcept {
@@ -408,7 +409,7 @@ public:
         }
     }
 
-    // --------------------------------------------------------------- modifiers
+    // ---- Modifiers ------------------------------------------------------------------------------
     template <class... Args>
     iterator emplace(Args&&... args) {
         group* g = free_;
@@ -519,7 +520,7 @@ public:
         blocks_ = 0;
     }
 
-    // -------------------------------------------------------------- operations
+    // ---- Operations -----------------------------------------------------------------------------
     void splice(hive_bitmap& x) {
         if (this == &x || !x.head_) {
             return;
@@ -619,8 +620,9 @@ public:
     iterator get_iterator(const_pointer p) noexcept { return find<false>(p); }
     const_iterator get_iterator(const_pointer p) const noexcept { return find<true>(p); }
 
+    // ====================================== PRIVATE HELPERS ======================================
 private:
-    // ------------------------------------------------------------- iterators
+    // ---- Iterator helpers -----------------------------------------------------------------------
     template <bool C>
     basic_iterator<C> first() const noexcept {
         if (!head_) {
@@ -654,7 +656,7 @@ private:
         return {s, header_at(address)};
     }
 
-    // ------------------------------------------------------- limits / sizing
+    // ---- Limits and sizing ----------------------------------------------------------------------
     static bool within(std::size_t cap, hive_limits l) noexcept {
         return l.min <= cap && cap <= l.max;
     }
@@ -767,7 +769,7 @@ private:
         swap(tmp);  // same allocator, so only the contents move
     }
 
-    // ------------------------------------------------------------ elements
+    // ---- Elements -------------------------------------------------------------------------------
     // No block has room: start a new one at the back, reusing a reserved
     // block before allocating. Kept out of line so emplace stays small.
     template <class... Args>
@@ -815,7 +817,7 @@ private:
         for_each_slot(g, [&](std::size_t i) { alloc_traits::destroy(alloc_, element(g, i)); });
     }
 
-    // ------------------------------------------------------------- group lists
+    // ---- Block lists ----------------------------------------------------------------------------
     void link_back(group* g) noexcept {
         g->prev = tail_;
         g->next = nullptr;
@@ -924,7 +926,7 @@ private:
         }
     }
 
-    // ------------------------------------------------------------ allocation
+    // ---- Allocation -----------------------------------------------------------------------------
     // The allocator's pointer for an address it handed out (the identity for
     // raw pointers; pointer_to for fancy ones).
     template <class Traits, class U>
@@ -992,7 +994,7 @@ private:
     }
 };
 
-// ---------------------------------------------------------------- free functions
+// ---- Free functions -----------------------------------------------------------------------------
 template <class T, class A>
 void swap(hive_bitmap<T, A>& a,
           hive_bitmap<T, A>& b) noexcept(noexcept(a.swap(b))) {
@@ -1010,7 +1012,7 @@ typename hive_bitmap<T, A>::size_type erase(hive_bitmap<T, A>& c,
     return erase_if(c, [&](const T& e) { return e == value; });
 }
 
-// ----------------------------------------------------------- deduction guides
+// ---- Deduction guides ---------------------------------------------------------------------------
 template <std::input_iterator It, class A = std::allocator<std::iter_value_t<It>>>
 hive_bitmap(It, It, A = A()) -> hive_bitmap<std::iter_value_t<It>, A>;
 
