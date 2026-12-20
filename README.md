@@ -23,10 +23,6 @@ libc++ but `index_set` needs libc++ 19 or later there.
 
 [//]: # (/gen:intro)
 
-Class names are short: `mmj::containers::hive<T>` (bitmap layout by default, or
-`hive<T, Allocator, hive_layout::skipfield>`), `mmj::containers::index_set` and
-`mmj::containers::index_map<std::uint32_t, double, index_map_layout::dense>`. "Scalable
-Containers" is the project name only.
 The documentation is online at
 [mr-matthew-jones.github.io/scalable-containers](https://mr-matthew-jones.github.io/scalable-containers/):
 the [API reference](https://mr-matthew-jones.github.io/scalable-containers/), the
@@ -36,6 +32,18 @@ the [API reference](https://mr-matthew-jones.github.io/scalable-containers/), th
 [index containers reference](https://mr-matthew-jones.github.io/scalable-containers/index_set/index_containers_reference.html).
 The same pages are in this repository, starting at [docs/index.html](docs/index.html), or all in
 one file: [docs/scalable_containers.html](docs/scalable_containers.html).
+
+## Containers
+
+| Container | Full name | Layouts |
+|---|---|---|
+| hive | `mmj::containers::hive<T, Allocator, Layout>` | `hive_layout::bitmap` (the default) or `hive_layout::skipfield` |
+| index set | `mmj::containers::index_set` | one layout |
+| index map | `mmj::containers::index_map<K, V, Layout>` | `index_map_layout::dense` or `index_map_layout::packed`, always written out |
+
+For example, `hive<Particle>` is a bitmap hive, `hive<Particle, std::allocator<Particle>,
+hive_layout::skipfield>` a skipfield one, and `index_map<std::uint32_t, double,
+index_map_layout::dense>` maps vertex numbers to weights.
 
 ## Highlights
 
