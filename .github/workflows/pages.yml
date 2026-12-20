@@ -1,13 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-# Publishes the HTML documentation in docs/ to GitHub Pages on every push to main.
-# The site root is docs/, so docs/index.html is the home page. Links that leave docs/ (such as
-# ../benchmarks/workloads/RESULTS.md) are rewritten to point at the file on GitHub, so the pages
-# keep their relative links when opened straight from a checkout.
+# Publishes the documentation to GitHub Pages on every push to main: the Doxygen API reference
+# (cmake target docs) at the site root, with the interactive benchmark results page beside it as
+# results.html, and the hand-written guides from docs/ at their usual paths (overview.html, the
+# old docs/index.html; hive/hive_reference.html; index_set/index_containers_reference.html;
+# scalable_containers.html; proposal/). Links that leave docs/ (such as
+# ../benchmarks/workloads/RESULTS.md) are rewritten to point at the file on GitHub.
 name: Pages
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "benchmarks/workloads/RESULTS.md", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "include/**", "tools/docs/**", "benchmarks/workloads/RESULTS.md",
+            "CMakeLists.txt", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,13 +27,22 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Install Doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen ninja-build
+      - name: Build the API reference
+        run: |
+          cmake -S . -B build-docs -G Ninja -DMMJ_BUILD_DOCS=ON -DBUILD_TESTING=OFF
+          cmake --build build-docs --target docs
       - name: Assemble the site
         env:
           BLOB: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}
         run: |
           mkdir _site
+          # The guides first, then the reference on top: its index.html is the home page.
           cp -r docs/. _site/
-          rm -rf _site/tools
+          rm -rf _site/tools _site/api _site/Doxyfile.in
+          mv _site/index.html _site/overview.html
+          cp -r build-docs/docs/html/. _site/
           # Links out of docs/ go to the repository instead.
           find _site -name '*.html' -print0 | xargs -0 sed -i -E \
             -e "s#href=\"(\.\./)+benchmarks/#href=\"${BLOB}/benchmarks/#g"
@@ -42,7 +54,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-
   deploy:
     needs: build
     runs-on: ubuntu-24.04

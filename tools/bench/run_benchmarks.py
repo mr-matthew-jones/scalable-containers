@@ -20,7 +20,7 @@ replaces only the metrics it measured.
 Writes benchmarks/results/metrics.json (every metric, with a note of where and when it was
 measured), benchmarks/hive/results.csv (the hive benchmark's own table, also read by the
 dashboard in tools/hive/dashboard), then runs fill_docs.py and rebuilds
-docs/scalable_containers.html. Benchmarks that are not rerun keep their earlier results.
+docs/scalable_containers.html and the interactive results page, docs/results.html. Benchmarks that are not rerun keep their earlier results.
 """
 import argparse
 import csv
@@ -250,6 +250,7 @@ def main():
 
     status = fill_docs.main([])
     sh([sys.executable, '-I', os.path.join(ROOT, 'docs', 'tools', 'combine_docs.py'), ROOT])
+    sh([sys.executable, '-I', os.path.join(ROOT, 'tools', 'docs', 'build_results.py')])
     return status
 
 

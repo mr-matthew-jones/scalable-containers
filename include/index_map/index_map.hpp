@@ -43,6 +43,8 @@
 // Each class's header documents the interface, guarantees and complexity in full. The members
 // both share are checked below by the index_map_interface concept, so the two cannot drift
 // apart unnoticed.
+/// @file
+/// @brief index_map: a map from 32-bit indices to values, in a dense or a packed layout. The header to include for maps.
 #pragma once
 #include "index_map_common.hpp"
 #include "index_map_dense.hpp"
@@ -57,15 +59,48 @@
 
 namespace mmj::containers {
 
-enum class index_map_layout { dense, packed };
+/// @brief Selects the implementation behind `index_map<K, V, Layout>`. There is no default, so the choice is always written down.
+///
+/// packed is smaller when `E / C < (s - 4) / (s + 4)`, with `s = sizeof(V)`, `C` the capacity and
+/// `E` the number of entries: never for `s <= 4`, below about a third of the keys for a double,
+/// and almost always for large structs.
+enum class index_map_layout {
+    dense,   ///< One value slot per possible key (index_map_dense): references to values never move.
+    packed   ///< The values in one contiguous vector (index_map_packed): smaller for large values or few entries, size() is O(1).
+};
 
+/// @brief A map from unsigned integer keys in `[0, capacity)`, such as vertex or element numbers, to values, with an interface close to `std::map<K, V>`.
+///
+/// Its keys are an index_set, so insert, erase, lookup and each iteration step take constant
+/// time, iteration is in ascending key order, and the keys support set algebra, as in
+/// `(m.keys() - done).for_each(f)`. Use it to attach data to indices when a good share of the
+/// range has entries.
+/// @code
+/// #include "index_map/index_map.hpp"
+/// using mmj::containers::index_map, mmj::containers::index_map_layout;
+///
+/// index_map<std::uint32_t, double, index_map_layout::dense> weight(vertexCount);
+/// weight[v] += 1.0;                     // inserts a default value if v is absent
+/// weight.try_emplace(v, 2.0);           // inserts only if absent
+/// if (auto it = weight.find(v); it != weight.end()) use(it->second);
+/// for (auto [v, w] : weight) ...        // ascending keys; w is a reference
+/// weight.for_each([&](std::uint32_t v, double& w) { ... });   // faster, no modification
+/// @endcode
+/// Both layouts share one interface, checked by the index_map_interface concept, and each is
+/// documented on its class.
+///
+/// [Benchmark results for index_map](results.html#index_map)
+/// @tparam K The key type: an unsigned integer of at most 32 bits.
+/// @tparam V The value type.
+/// @tparam Layout index_map_layout::dense or index_map_layout::packed.
+/// @see index_map_dense, index_map_packed, index_set
 template <index_key K, class V, index_map_layout Layout>
 using index_map = std::conditional_t<Layout == index_map_layout::dense,
                                      detail::index_map_dense<K, V>,
                                      detail::index_map_packed<K, V>>;
 
-// The interface both layouts provide. A member added to one and not the other fails the
-// static_asserts at the end of this file.
+/// @brief The interface both index_map layouts provide; a member added to one and not the other fails the static_asserts in index_map.hpp.
+/// @tparam M The map type to test.
 template <class M>
 concept index_map_interface =
     std::movable<M> && std::default_initializable<M> && std::constructible_from<M, std::size_t> &&
@@ -110,7 +145,8 @@ concept index_map_interface =
         m.shrink_to_fit();
     };
 
-// The members that need copyable or movable values.
+/// @brief The index_map members that need copyable or movable values: clone(), extract() and operator[].
+/// @tparam M The map type to test.
 template <class M>
 concept index_map_value_interface = index_map_interface<M> && requires(M m, const M cm, typename M::key_type k) {
     { cm.clone() } -> std::same_as<M>;

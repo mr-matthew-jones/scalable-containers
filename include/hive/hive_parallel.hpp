@@ -17,6 +17,8 @@
 //   handed out one at a time as TBB asks for them; this suits blocks of a few hundred elements
 //   or more and a cost per element that is not tiny.
 // Complexity: O(size() + number of blocks) work in total.
+/// @file
+/// @brief parallel_for_each() for hives, on oneTBB (extension). Link mmj::hive_tbb.
 #pragma once
 #include "hive_common.hpp"
 #if !MMJ_HIVE_EXTENSIONS
@@ -29,8 +31,22 @@
 
 namespace mmj::containers {
 
-// H is a hive or hive_simple, const or not: anything whose blocks() is a range of hive_block
-// views (an index_set's blocks() is not, so its own parallel_for_each is chosen for it).
+/// @brief Calls `f(x)` for every element of a hive on many threads, through `tbb::parallel_for_each` over `h.blocks()` (extension).
+///
+/// @code
+/// parallel_for_each(particles, [&](particle& p) { p.advance(dt); });
+/// @endcode
+/// Each element is visited exactly once, so `f` may modify the element it is given. The work
+/// is split between blocks, never inside one, and the blocks are handed out one at a time as
+/// TBB asks for them; this suits blocks of a few hundred elements or more and a cost per
+/// element that is not tiny. The order of the calls is unspecified. O(size() + number of
+/// blocks) work in total. Debug builds, without NDEBUG, check after each call that the hive's
+/// size and block count are unchanged.
+/// @tparam H A hive or hive_simple, const or not.
+/// @tparam F A callable taking a reference to the element.
+/// @param h The hive. It must not be modified, moved or destroyed until the call returns.
+/// @param f The function to call, concurrently from several threads, so it must be thread-safe.
+/// @pre `f` must not insert into or erase from `h`.
 template <class H, class F>
     requires is_hive_block_v<std::remove_cvref_t<decltype(*std::declval<H&>().blocks().begin())>>
 void parallel_for_each(H& h, F&& f) {  // EXTENSION

@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Doxygen configuration for the API reference, configured by CMake (target `docs`, option
+# MMJ_BUILD_DOCS). Comments in the headers use only commands that MrDocs also reads (@brief,
+# @param, @tparam, @return, @pre, @note, @see, @code) and Markdown.
+PROJECT_NAME           = "Scalable Containers"
+PROJECT_BRIEF          = "C++26 std::hive with constant-time get_iterator, and compact index sets and maps"
+OUTPUT_DIRECTORY       = "@MMJ_DOCS_OUT@"
+INPUT                  = "@PROJECT_SOURCE_DIR@/docs/api/mainpage.md" \
+                         "@PROJECT_SOURCE_DIR@/docs/api/results.md" \
+                         "@PROJECT_SOURCE_DIR@/docs/hive/README.md" \
+                         "@PROJECT_SOURCE_DIR@/docs/hive/hive_variants_and_features.md" \
+                         "@PROJECT_SOURCE_DIR@/docs/hive/storage_layout_skipfield_hive.md" \
+                         "@PROJECT_SOURCE_DIR@/docs/index_set/README.md" \
+                         "@PROJECT_SOURCE_DIR@/include"
+RECURSIVE              = YES
+# The Markdown pages lose the benchmark markers and gain heading ids (tools/docs/md_filter.py).
+FILTER_PATTERNS        = "*.md=python3 @PROJECT_SOURCE_DIR@/tools/docs/md_filter.py"
+FILTER_SOURCE_FILES    = NO
+FILE_PATTERNS          = *.hpp *.md
+# Implementation headers: block layouts, iterators and the pointer links. Their types reach the
+# reference only through the container typedefs (iterator, const_iterator).
+EXCLUDE_PATTERNS       = */hive_bitmap/block.hpp */hive_bitmap/iterator.hpp \
+                         */hive_skipfield/block.hpp */hive_skipfield/iterator.hpp \
+                         */hive_link.hpp */index_storage.hpp
+STRIP_FROM_PATH        = "@PROJECT_SOURCE_DIR@/include" "@PROJECT_SOURCE_DIR@"
+STRIP_FROM_INC_PATH    = "@PROJECT_SOURCE_DIR@/include"
+USE_MDFILE_AS_MAINPAGE = "@PROJECT_SOURCE_DIR@/docs/api/mainpage.md"
+# The container classes live in namespace detail (hive is an alias that picks one), so detail
+# itself is documented; everything else in it is internal and left out here.
+EXCLUDE_SYMBOLS        = bitmap_detail skipfield_detail \
+                         mmj::containers::detail::*_impl* \
+                         mmj::containers::detail::hive_block_range \
+                         mmj::containers::detail::hive_borrowed_view \
+                         hive_for_each \
+                         compatible_range \
+                         default_relocation_granularity \
+                         marker_spacing_v \
+                         relocation_granularity_v \
+                         storage_for \
+                         prefetch* \
+                         hive_checked_fail hive_checked_next_generation \
+                         MMJ_NO_UNIQUE_ADDRESS MMJ_NOINLINE MMJ_INDEX_SET_*
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+HIDE_UNDOC_MEMBERS     = NO
+HIDE_UNDOC_CLASSES     = NO
+HIDE_FRIEND_COMPOUNDS  = YES
+JAVADOC_AUTOBRIEF      = NO
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES
+BUILTIN_STL_SUPPORT    = YES
+DISTRIBUTE_GROUP_DOC   = NO
+SORT_MEMBER_DOCS       = NO
+# The hives' extensions are documented (MMJ_HIVE_EXTENSIONS defaults to 1; 0 compiles them out).
+# MMJ_DOXYGEN hides the few declarations Doxygen cannot parse.
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = MMJ_NO_UNIQUE_ADDRESS= MMJ_DOXYGEN=1
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+QUIET                  = YES
+GENERATE_LATEX         = NO
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_TREEVIEW      = YES
+DISABLE_INDEX          = NO
+FULL_SIDEBAR           = NO
+HTML_COLORSTYLE        = LIGHT
+HTML_EXTRA_STYLESHEET  = "@MMJ_DOXYGEN_AWESOME@/doxygen-awesome.css" \
+                         "@MMJ_DOXYGEN_AWESOME@/doxygen-awesome-sidebar-only.css"
+# The interactive benchmark results page (tools/docs/build_results.py writes docs/results.html).
+HTML_EXTRA_FILES       = "@PROJECT_SOURCE_DIR@/docs/results.html"
+IMAGE_PATH             = "@PROJECT_SOURCE_DIR@/docs/hive"
+SOURCE_BROWSER         = NO
+HAVE_DOT               = NO
+# No inheritance diagrams: the only bases are implementation details.
+CLASS_GRAPH            = NO

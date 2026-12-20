@@ -69,3 +69,23 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure -j 4
+
+  docs:
+    name: API reference (Doxygen)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Results page up to date (docs/results.html matches benchmarks/results/metrics.json)
+        run: python3 tools/docs/build_results.py --check
+      - name: Install Doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen ninja-build
+      - name: Configure
+        run: cmake -S . -B build-docs -G Ninja -DMMJ_BUILD_DOCS=ON -DBUILD_TESTING=OFF
+      - name: Build (Doxygen warnings are errors, so undocumented public API fails)
+        run: cmake --build build-docs --target docs
+      - name: Upload the HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-reference
+          path: build-docs/docs/html
+          retention-days: 14
