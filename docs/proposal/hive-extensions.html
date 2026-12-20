@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="mpark/wg21" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="dcterms.date" content="2026-12-19" />
+  <meta name="dcterms.date" content="2026-12-20" />
   <title>Extensions to `std::hive`: constant-time `get_iterator`, member
 `for_each`, and block ranges</title>
   <style>
@@ -1575,7 +1575,7 @@ constant-time <code class="sourceCode cpp">get_iterator</code>, member
   </tr>
   <tr>
     <td>Date:</td>
-    <td>2026-12-19</td>
+    <td>2026-12-20</td>
   </tr>
   <tr>
     <td style="vertical-align:top">Project:</td>
@@ -1591,7 +1591,7 @@ constant-time <code class="sourceCode cpp">get_iterator</code>, member
   <tr>
     <td style="vertical-align:top">Reply-to:</td>
     <td>
-      Matthew Jones<br>&lt;&gt;<br>
+      Matthew Jones<br><matthew.jones@framestore.com><br>
     </td>
   </tr>
 </table>
@@ -1675,6 +1675,21 @@ that returns the active blocks as a sized range of block views, with
 <code class="sourceCode cpp">block<span class="op">(</span>pos<span class="op">)</span></code>
 to find the block holding an element.</li>
 </ol>
+<p>Together they target large datasets, of hundreds of millions of
+elements, where a hive’s constant-time guarantees matter most. On a
+common workload, erasing elements through stored pointers, item 1 turns
+a quadratic loop into a linear one: projected from measured per-call
+times, erasing 10% of a 100M-element hive takes 0.82 s instead of 6.8
+minutes (block search) or 10.9 hours (the reference implementation), a
+speed-up of roughly 500 to 48,000 times. The gap grows in proportion to
+the hive’s size. The author uses these extensions in production on large
+datasets, where loops built on a block-searching
+<code class="sourceCode cpp">get_iterator<span class="op">()</span></code>
+would run for hours. Items 2 and 3 speed up traversal:
+<code class="sourceCode cpp">for_each</code> is up to 2 times faster
+than a plain loop when traversal is bound by computation or cache, and
+splitting a full 10M-element hive by block runs 3.3 times faster on 4
+CPUs than serial <code class="sourceCode cpp">for_each</code> (see <a href="#performance">Performance</a>).</p>
 <p>Item 1 tightens an existing bound and changes no interface, though it
 may affect implementations that have already shipped (see <a href="#impact-on-implementations">Impact on implementations</a>). Items
 2 and 3 are pure additions; item 3 completes the block model that the
@@ -1705,23 +1720,26 @@ which C++26 permits to take time linear in the number of active blocks.
 It is the only per-element operation of
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>
 whose cost depends on the size of the container.</p>
-<p><em>Linear in blocks is linear in elements.</em> Every hive has a
-fixed maximum block capacity, reported by
+<p><em>More elements means more blocks.</em> Every hive has a maximum
+block size, reported by
 <code class="sourceCode cpp">block_capacity_hard_limits<span class="op">()</span></code>,
 because each slot’s skip or index entry has a fixed width: 8-bit
 skipfield entries cap plf::hive’s blocks at 255 slots for small
 elements, 16-bit entries cap our skipfield layout at about 65,000, and
-our bitmap layout caps at 4,096. So a hive of <em>N</em> elements has at
-least <em>N</em> / <em>C</em> active blocks, where <em>C</em> is the
-hard limit: <em>B</em> is Θ(<em>N</em>) in the worst case, and the
-standard’s O(<em>B</em>) bound is in practice O(<em>N</em>) per call.
-Larger blocks cannot fix this. The cap is in the data structure, and
-<code class="sourceCode cpp">hive_limits</code> lets users choose
-smaller blocks, never larger than the hard limit.</p>
-<p><em>Linear per call is quadratic per loop.</em> A program that erases
-a fixed fraction of <em>N</em> elements through stored pointers makes
-O(<em>N</em>) calls, each costing O(<em>N</em> / <em>C</em>), so the
-loop is quadratic per loop. The constant <em>C</em> keeps small hives
+our bitmap layout caps at 4,096. Once blocks reach that size, the only
+way for a hive to grow is to add more of them: ten times the elements
+means at least ten times the blocks. A lookup that searches the blocks
+therefore slows down in step with the number of elements, and the
+standard’s “linear in the number of blocks” amounts in practice to
+“linear in the number of elements”. Users cannot avoid this by asking
+for larger blocks: <code class="sourceCode cpp">hive_limits</code> can
+make blocks smaller, never larger than the built-in maximum.</p>
+<p><em>So the overall loop is quadratic.</em> A program that erases,
+say, 10% of its elements through stored pointers makes a number of
+lookups that grows with the hive, and each lookup also gets slower as
+the hive grows. Doubling the data doubles the lookups and doubles the
+cost of each, so the loop takes four times as long; ten times the data
+takes a hundred times as long. The large block size keeps small hives
 fast, which is why the problem is easy to miss in testing and appears
 only as data grows. Programs with this pattern include the following
 (the library’s
@@ -1869,15 +1887,33 @@ art</a>), but that is a vendor’s internal choice: it cannot be relied on
 portably, and a hive that is not the vendor’s own cannot hook into
 it.</li>
 </ol>
-<p><strong>Precedent.</strong> The standard already restricts what
-function objects passed to algorithms may do: [algorithms.requirements]
-forbids a predicate from applying non-constant functions through the
-dereferenced iterator. <code class="sourceCode cpp">for_each</code>’s
-function object is deliberately free of that rule, since modifying the
-element is its purpose, and nothing restricts what it does to the
-container. The proposed precondition is narrower than the predicate
-rule: elements may be modified, only the hive’s structure may not. A
-debugging implementation can check it at run time (see <a href="#implementation-experience">Implementation experience</a>), so it
+<p><strong>Precedent.</strong> The standard already gives containers
+member versions of algorithms when the container’s structure lets them
+do better than the generic algorithm:
+<code class="sourceCode cpp">list<span class="op">::</span>sort</code>,
+<code class="sourceCode cpp">list<span class="op">::</span>remove_if</code>,
+<code class="sourceCode cpp">list<span class="op">::</span>unique</code>
+and
+<code class="sourceCode cpp">list<span class="op">::</span>merge</code>;
+the associative and unordered <code class="sourceCode cpp">find</code>,
+<code class="sourceCode cpp">count</code> and
+<code class="sourceCode cpp">contains</code>; and in C++26
+<code class="sourceCode cpp">hive<span class="op">::</span>sort</code>,
+<code class="sourceCode cpp">hive<span class="op">::</span>unique</code>
+and
+<code class="sourceCode cpp">hive<span class="op">::</span>splice</code>.
+A member <code class="sourceCode cpp">for_each</code> is the same kind
+of addition: an algorithm the generic version cannot match because it
+cannot see the container’s structure.</p>
+<p>The precondition also has precedent, though it is the lesser point.
+[algorithms.requirements] already forbids a predicate from applying
+non-constant functions through the dereferenced iterator.
+<code class="sourceCode cpp">for_each</code>’s function object is
+deliberately free of that rule, since modifying the element is its
+purpose, and nothing restricts what it does to the container. The
+proposed precondition is narrower than the predicate rule: elements may
+be modified, only the hive’s structure may not. A debugging
+implementation can check it at run time (see <a href="#implementation-experience">Implementation experience</a>), so it
 adds no undiagnosable undefined behaviour in practice.</p>
 <p><strong>What it permits.</strong> With the hive known not to change,
 an implementation may visit each block with the cheapest loop its layout
@@ -1888,21 +1924,9 @@ The function object is then called from inside a simple per-block loop,
 where it can be inlined and optimised as ordinary array code.</p>
 <p><strong>Design choices.</strong></p>
 <ul>
-<li><em>Member, not free function.</em> The standard makes an algorithm
-a member when the container’s structure lets it do better than the
-generic algorithm:
-<code class="sourceCode cpp">list<span class="op">::</span>sort</code>,
-<code class="sourceCode cpp">list<span class="op">::</span>remove_if</code>,
-<code class="sourceCode cpp">list<span class="op">::</span>unique</code>,
-<code class="sourceCode cpp">list<span class="op">::</span>merge</code>,
-the associative <code class="sourceCode cpp">find</code> and
-<code class="sourceCode cpp">contains</code>, and in C++26
-<code class="sourceCode cpp">hive<span class="op">::</span>sort</code>,
-<code class="sourceCode cpp">hive<span class="op">::</span>unique</code>
-and
-<code class="sourceCode cpp">hive<span class="op">::</span>splice</code>.
-<code class="sourceCode cpp">for_each</code> fits that pattern, its
-precondition is specific to hive, and it matches the block view’s own
+<li><em>Member, not free function.</em> See Precedent above.
+<code class="sourceCode cpp">for_each</code> also matches the block
+view’s own
 <code class="sourceCode cpp">b<span class="op">.</span>for_each<span class="op">(</span>f<span class="op">)</span></code>.
 Scalable Containers first shipped a free
 <code class="sourceCode cpp">for_each<span class="op">(</span>h<span class="op">,</span> f<span class="op">)</span></code>
@@ -2043,24 +2067,26 @@ as the unordered containers already let programs inspect and traverse
 each bucket (see the precedent below).</p>
 <p><strong>What it permits.</strong></p>
 <ul>
-<li><code class="sourceCode cpp">h<span class="op">.</span>blocks<span class="op">().</span>size<span class="op">()</span></code>
+<li>Block-level iteration: a block view’s
+<code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>
+gives the same fast path as item 2, one block at a time, and a full loop
+through
+<code class="sourceCode cpp">blocks<span class="op">()</span></code>
+costs within about 10% of a plain loop, so walking a hive by block costs
+nothing over walking it by element.</li>
+<li>Parallelism: blocks are the natural unit of parallel work. Our
+<code class="sourceCode cpp">parallel_for_each</code> is a few lines
+over
+<code class="sourceCode cpp">blocks<span class="op">()</span></code> and
+a task library, and a sender’s <code class="sourceCode cpp">bulk</code>
+can do the same.</li>
+<li>Inspection:
+<code class="sourceCode cpp">h<span class="op">.</span>blocks<span class="op">().</span>size<span class="op">()</span></code>
 and each block’s
 <code class="sourceCode cpp">size<span class="op">()</span></code> are
 O(1), so
 <code class="sourceCode cpp">h<span class="op">.</span>size<span class="op">()</span> <span class="op">/</span> h<span class="op">.</span>blocks<span class="op">().</span>size<span class="op">()</span></code>
 is a constant-time fragmentation check.</li>
-<li>Blocks are the natural unit of parallel work: our
-<code class="sourceCode cpp">parallel_for_each</code> is a few lines
-over
-<code class="sourceCode cpp">blocks<span class="op">()</span></code> and
-a task library.</li>
-<li>A block view’s
-<code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>
-gives the same fast path as item 2, per block.</li>
-<li>A full loop through
-<code class="sourceCode cpp">blocks<span class="op">()</span></code>
-costs within about 10% of a plain loop, so walking a hive by block costs
-nothing over walking it by element.</li>
 </ul>
 <p>The cost to an implementation is small. O(1)
 <code class="sourceCode cpp">blocks<span class="op">().</span>size<span class="op">()</span></code>
