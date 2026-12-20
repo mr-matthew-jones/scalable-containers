@@ -52,18 +52,21 @@ a pointer to. That requires `get_iterator(p)`, which C++26
 permits to take time linear in the number of active blocks. It is the only per-element operation
 of `std::hive` whose cost depends on the size of the container.
 
-_Linear in blocks is linear in elements._ Every hive has a fixed maximum block capacity,
-reported by `block_capacity_hard_limits()`, because each slot's skip or index entry has a fixed
-width: 8-bit skipfield entries cap plf::hive's blocks at 255 slots for small elements, 16-bit
-entries cap our skipfield layout at about 65,000, and our bitmap layout caps at 4,096. So a hive
-of _N_ elements has at least _N_ / _C_ active blocks, where _C_ is the hard limit: _B_ is
-Θ(_N_) in the worst case, and the standard's O(_B_) bound is in practice O(_N_) per call. Larger
-blocks cannot fix this. The cap is in the data structure, and `hive_limits` lets users choose
-smaller blocks, never larger than the hard limit.
+_More elements means more blocks._ Every hive has a maximum block size, reported by
+`block_capacity_hard_limits()`, because each slot's skip or index entry has a fixed width:
+8-bit skipfield entries cap plf::hive's blocks at 255 slots for small elements, 16-bit entries
+cap our skipfield layout at about 65,000, and our bitmap layout caps at 4,096. Once blocks reach
+that size, the only way for a hive to grow is to add more of them: ten times the elements means
+at least ten times the blocks. A lookup that searches the blocks therefore slows down in step
+with the number of elements, and the standard's "linear in the number of blocks" amounts in
+practice to "linear in the number of elements". Users cannot avoid this by asking for larger
+blocks: `hive_limits` can make blocks smaller, never larger than the built-in maximum.
 
-_Linear per call is quadratic per loop._ A program that erases a fixed fraction of _N_ elements
-through stored pointers makes O(_N_) calls, each costing O(_N_ / _C_), so the loop is quadratic per
-loop. The constant _C_ keeps small hives fast, which is why the problem is easy to miss in testing
+_So the overall loop is quadratic._ A program that erases, say, 10% of its elements through
+stored pointers makes a number of lookups that grows with the hive, and each lookup also gets
+slower as the hive grows. Doubling the data doubles the lookups and doubles the cost of each,
+so the loop takes four times as long; ten times the data takes a hundred times as long. The
+large block size keeps small hives fast, which is why the problem is easy to miss in testing
 and appears only as data grows. Programs with this pattern include the following (the library's
 `examples/hive/` has a complete program for the first and third):
 
