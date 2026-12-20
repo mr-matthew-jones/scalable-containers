@@ -354,6 +354,12 @@ mmj_gtest(hive.std.no_extensions_check ${TS}/hive/no_extensions_check.cpp LIBS m
 foreach(e ex_hive ex_get_iterator ex_limits delaunay)
     mmj_test(hive.${e} ${EX}/hive/${e}.cpp LIBS mmj::hive LABELS "hive;example")
 endforeach()
+# 32-bit near pointers (BASE + 16 * index) as the allocator's pointer type: a mesh with
+# 4-byte vertex handles (standard interface only). 100M vertices by default; the test runs it on 1M.
+mmj_target(hive.near_pointers ${EX}/hive/near_pointers.cpp LIBS mmj::hive)
+add_test(NAME hive.near_pointers COMMAND hive.near_pointers 1000000)
+set_tests_properties(hive.near_pointers PROPERTIES LABELS "hive;example"
+    ENVIRONMENT "ASAN_OPTIONS=max_malloc_fill_size=0")
 mmj_gtest(hive.allocator_check ${TS}/hive/allocator_check.cpp LIBS mmj::hive LABELS hive)
 mmj_gtest(hive.address_index_test ${TS}/hive/address_index_test.cpp LIBS mmj::hive LABELS hive)
 mmj_gtest(hive.cached_iterator_check ${TS}/hive/cached_iterator_check.cpp LIBS mmj::hive LABELS hive)
