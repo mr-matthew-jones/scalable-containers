@@ -12,10 +12,6 @@
 // layouts is in hive.hpp and hive_bitmap.hpp.
 //
 // SYNOPSIS
-//   One line per class and function, under the banner it sits beneath. Banners in the file
-//   read '// ---- Title ----' (sections) and '// ==== TITLE ====' (major parts), so searching
-//   for a title below finds it.
-//
 //   class hive_bitmap<T, Allocator>        the container (std::hive interface)
 //
 //     -- Block helpers and allocator types  short names for block.hpp; allocator rebinds

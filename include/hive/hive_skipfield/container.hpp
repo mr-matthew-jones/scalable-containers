@@ -10,10 +10,6 @@
 // how it compares with the other layouts is in hive.hpp and hive_skipfield.hpp.
 //
 // SYNOPSIS
-//   One line per class and function, under the banner it sits beneath. Banners in the file
-//   read '// ---- Title ----' (sections) and '// ==== TITLE ====' (major parts), so searching
-//   for a title below finds it.
-//
 //   class hive_skipfield<T, Allocator>     the container (std::hive interface)
 //
 //     == IMPLEMENTATION NOTES ==           free lists of erased runs; lazy markers
