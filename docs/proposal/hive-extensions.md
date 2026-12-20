@@ -1,5 +1,5 @@
 ---
-title: "Extensions to `std::hive`: constant-time `get_iterator`, member `for_each`, and block ranges"
+title: "Scaling `std::hive`: constant-time `get_iterator` and block traversal"
 document: D0000R0
 date: today
 audience:
