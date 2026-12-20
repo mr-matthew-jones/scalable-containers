@@ -1,5 +1,5 @@
 ---
-title: "Extensions to `std::hive`: constant-time `get_iterator`, member `for_each`, and block ranges"
+title: "Scalable `std::hive`: constant-time `get_iterator` and block traversal"
 document: D0000R0
 date: today
 audience:
@@ -20,6 +20,13 @@ This paper proposes three additions to C++26 `std::hive` ([P0447](https://wg21.l
 2. a member `for_each(f)` whose function object may not insert or erase;
 3. a member `blocks()` that returns the active blocks as a sized range of block views, with
    `block(pos)` to find the block holding an element.
+
+The extensions make `std::hive` scalable in two senses. First, item 1 removes the only
+per-element operation whose cost grows with the container, so every per-element operation is
+constant time whatever the hive's size. Second, items 2 and 3 let work scale across cores: blocks
+can be gathered and dispatched as independent tasks in time proportional to the number of blocks,
+and their O(1) `size()` lets a scheduler balance the load, which the current interface, with no
+way to find block boundaries short of a linear pass over the elements, cannot do.
 
 Together they target large datasets, of hundreds of millions of elements,
 where a hive's constant-time guarantees matter most. On a common workload, erasing elements
