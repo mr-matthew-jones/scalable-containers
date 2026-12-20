@@ -529,11 +529,15 @@ small elements, is slowest.
 Erasing 10% of the hive through stored pointers, projected from the per-call times (lookups
 only):
 
-| Hive size | Markers (bitmap hive) | Address index (reference hive) | Block search (plf::hive) |
-|-----------|----------------------:|-------------------------------:|-------------------------:|
+| Hive size | O(1): markers (bitmap hive) | O(log _B_) = O(log _N_): address index (reference hive) | O(_B_) = O(_N_): block search (plf::hive) |
+|-----------|----------------------------:|--------------------------------------------------------:|------------------------------------------:|
 | 1M        | 1.5 ms                | 4.4 ms                         | 0.63 s                   |
 | 10M       | 49 ms                 | 81 ms                          | 4.8 min                  |
 | 100M      | 0.82 s                | 2.6 s                          | 10.9 h                   |
+
+_B_ is the number of active blocks and _N_ the number of elements. Every active block holds at
+least one element and at most the hard maximum _C_, so _N_ / _C_ ≤ _B_ ≤ _N_: _B_ grows in
+proportion to _N_, and log _B_ in proportion to log _N_.
 
 With markers each call stays one memory read, at most 82 ns once the hive outgrows the cache, so
 the loop grows with the number of erasures. With the address index each call is a tree search

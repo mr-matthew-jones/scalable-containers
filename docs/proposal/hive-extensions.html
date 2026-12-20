@@ -2507,10 +2507,10 @@ per-call times (lookups only):</p>
 <div class="table-wrapper">
 <table>
 <colgroup>
-<col style="width: 11%" />
-<col style="width: 25%" />
-<col style="width: 34%" />
-<col style="width: 28%" />
+<col style="width: 7%" />
+<col style="width: 20%" />
+<col style="width: 40%" />
+<col style="width: 30%" />
 </colgroup>
 <thead>
 <tr>
@@ -2518,13 +2518,14 @@ per-call times (lookups only):</p>
 <strong>Hive size</strong>
 </div></th>
 <th style="text-align: right;"><div style="text-align:center">
-<strong>Markers (bitmap hive)</strong>
+<strong>O(1): markers (bitmap hive)</strong>
 </div></th>
 <th style="text-align: right;"><div style="text-align:center">
-<strong>Address index (reference hive)</strong>
+<strong>O(log <em>B</em>) = O(log <em>N</em>): address index (reference
+hive)</strong>
 </div></th>
 <th style="text-align: right;"><div style="text-align:center">
-<strong>Block search (plf::hive)</strong>
+<strong>O(<em>B</em>) = O(<em>N</em>): block search (plf::hive)</strong>
 </div></th>
 </tr>
 </thead>
@@ -2550,6 +2551,11 @@ per-call times (lookups only):</p>
 </tbody>
 </table>
 </div>
+<p><em>B</em> is the number of active blocks and <em>N</em> the number
+of elements. Every active block holds at least one element and at most
+the hard maximum <em>C</em>, so <em>N</em> / <em>C</em> ≤ <em>B</em> ≤
+<em>N</em>: <em>B</em> grows in proportion to <em>N</em>, and log
+<em>B</em> in proportion to log <em>N</em>.</p>
 <p>With markers each call stays one memory read, at most 82 ns once the
 hive outgrows the cache, so the loop grows with the number of erasures.
 With the address index each call is a tree search of about
