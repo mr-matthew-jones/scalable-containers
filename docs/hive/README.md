@@ -88,6 +88,10 @@ Tutorials, each a complete, commented program that checks its own answer (and ru
 - [`examples/hive/entities.cpp`](../../examples/hive/entities.cpp): a tiny game world. Rocks
   and missiles spawn and die every frame, missiles point at their rocks, and the pointer to the
   ship stays valid all game.
+- [`examples/hive/load_balance.cpp`](../../examples/hive/load_balance.cpp): splitting a 100M-element
+  hive whose blocks are unevenly full across 10 threads. Equal numbers of blocks per thread give
+  some threads almost twice the average work; summing each block's O(1) `size()` from
+  `blocks()` cuts runs of whole blocks with equal numbers of elements, to within one block.
 
 ## Fancy-pointer allocators (EXTENSION)
 

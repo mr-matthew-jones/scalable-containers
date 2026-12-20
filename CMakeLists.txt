@@ -344,6 +344,11 @@ if(MMJ_HIVE_EXTENSIONS)
 foreach(e ex_choose ex_ops ex_blocks entities)
     mmj_test(hive.${e} ${EX}/hive/${e}.cpp LIBS mmj::hive LABELS "hive;example")
 endforeach()
+# 100M elements by default; the test runs it on 1M, still on 10 threads.
+mmj_target(hive.load_balance ${EX}/hive/load_balance.cpp LIBS mmj::hive Threads::Threads)
+add_test(NAME hive.load_balance COMMAND hive.load_balance 1000000 10)
+set_tests_properties(hive.load_balance PROPERTIES LABELS "hive;example"
+    ENVIRONMENT "ASAN_OPTIONS=max_malloc_fill_size=0")
 # Fancy-pointer allocators (offset pointers): in place, relocated, saved and loaded.
 # Its test allocator maps memory with mmap or VirtualAlloc.
 mmj_gtest(hive.fancy_pointer_check ${TS}/hive/fancy_pointer_check.cpp LIBS mmj::hive LABELS hive)
