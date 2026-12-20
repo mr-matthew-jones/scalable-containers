@@ -92,6 +92,12 @@ Tutorials, each a complete, commented program that checks its own answer (and ru
   hive whose blocks are unevenly full across 10 threads. Equal numbers of blocks per thread give
   some threads almost twice the average work; summing each block's O(1) `size()` from
   `blocks()` cuts runs of whole blocks with equal numbers of elements, to within one block.
+- [`examples/hive/near_pointers.cpp`](../../examples/hive/near_pointers.cpp): 32-bit "near"
+  pointers. An arena allocator whose `pointer` is a 4-byte index of 16-byte units from one base
+  (64 GiB of address space), so `hive::pointer` is 4 bytes. A 100M-vertex grid mesh keeps its
+  triangles' vertex references in it, erases a hole through them with `get_iterator`, and
+  compares memory and time with 8-byte `Vertex*`: 4.16 against 6.77 GiB, 38% less.
+  The comments explain how the hive's block headers and storage come from the same arena.
 
 ## Fancy-pointer allocators (EXTENSION)
 
