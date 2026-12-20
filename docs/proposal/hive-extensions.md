@@ -358,55 +358,74 @@ decide when to compact with `shrink_to_fit()` or `reshape()`.
 
 # Implementation experience
 
-Scalable Containers implements all three items in two hive layouts, one tracking live slots with
-a bitmap and one with a skipfield. `mmj::containers::hive<T, Allocator, Layout>` defaults to the
-bitmap layout, so `hive<T>` and `hive<T, Allocator>` are drop-in replacements for `std::hive<T>`
-and `std::hive<T, Allocator>`; the layout parameter is a library extension and is not proposed
-here. Both layouts pass the same test suite as a plain reference implementation, with and
-without the extensions.
+Scalable Containers implements all three items in three hives, all passing the same test suite,
+with and without the extensions:
 
-The reference implementation, `hive_simple`, meets the proposed bound exactly as item 1
-describes: its blocks sit in an intrusive scapegoat tree ordered by address with `std::less`,
-which needs only a left and a right link in each block header, allocates nothing, and keeps the
-tree's height within log~3/2~ _B_. The index changes when a block is allocated or freed, or when
-`splice` moves blocks between hives, never when an element is inserted or erased. Counted from
-outside, its lookups grow logarithmically with the number of blocks; at 10M 8-byte elements a
-lookup takes 81 ns, against 1.4 µs before, when it searched the blocks one by one. `splice`
-rebuilds both indexes in time linear in their blocks, which the current `splice` bound allows.
+- `hive_simple`, the reference implementation: logarithmic `get_iterator`, the proposed bound.
+- The bitmap and skipfield hives, `mmj::containers::hive<T, Allocator, Layout>`: constant-time
+  `get_iterator`, beyond the proposed bound.
 
-The test suite also runs every hive under `hive_checked<H>`, a wrapper that diagnoses what the
-standard leaves undefined. Among its checks are the use of an invalidated iterator and, for this
-proposal, any insertion into or erasure from the hive inside `for_each` or `erase_if`: the
-precondition of item 2 is checkable at run time in a debugging build.
+## `hive_simple`: logarithmic `get_iterator`
 
-Our implementation goes beyond the proposed bound: its `get_iterator()` is constant time. It uses **markers**: every _M_ bytes of block memory, _M_ a power of
-two, one slot holds a link to its block. Rounding an element's address down to a multiple of _M_
-finds a marker, so pointer to iterator is one dependent memory read at any hive size. The slots a
-marker overlaps are never used for elements.
+**At 10M 8-byte elements a lookup takes 81 ns, against 1.4 µs when the same hive searched its
+blocks one by one, and the gap grows with the hive.** This is the portable technique item 1
+describes.
 
-The costs:
+- **Index.** The blocks sit in an intrusive scapegoat tree ordered by address with `std::less`.
+  Each block header gains a left and a right link; the tree allocates nothing and its height
+  stays within log~3/2~ _B_.
+- **Updates.** The index changes when a block is allocated or freed, or moved between hives,
+  never when an element is inserted or erased.
+- **Measured from outside.** The complexity tests count link hops: lookups stay within the
+  tree's depth bound at every size.
+- **Cost.** `splice` rebuilds both indexes, in time linear in their blocks, which the current
+  `splice` bound allows.
+
+## Bitmap and skipfield hives: constant-time `get_iterator`
+
+**A lookup is one dependent memory read at any size: 14–16 ns at 10M 8-byte elements, at most
+82 ns at 100M once the hive outgrows the cache.** `hive<T>` (bitmap layout, the default) and
+`hive<T, Allocator>` are drop-in replacements for `std::hive<T>` and `std::hive<T, Allocator>`;
+the layout parameter is a library extension and is not proposed here.
+
+The technique is **markers**: every _M_ bytes of block memory, _M_ a power of two, one slot holds
+a link to its block. Rounding an element's address down to a multiple of _M_ finds a marker. The
+slots a marker overlaps are never used for elements.
 
 - **Memory.** One slot in every _M_ bytes is lost to a marker. _M_ is chosen per element type;
   for 8-byte elements the bitmap hive's total overhead is about 6% at 1M elements, markers
   included.
 - **Writes.** Markers are written as appending reaches them (lazily in the skipfield layout), so
   creating a block and `splice` stay O(1) per block.
-- **Address arithmetic.** The scheme assumes a flat address space. It converts an element
-  pointer to `std::uintptr_t`, rounds the value down to a multiple of _M_ and converts it back.
-  The standard leaves the meaning of a pointer's integer value implementation-defined, so this
-  relies on the integer being the address, as it is on every mainstream platform. A standard
-  library is written for known platforms and can rely on what they guarantee. The proposed
-  bound does not require this technique: the address-ordered index described under item 1
-  meets it portably, since `std::less` gives a strict total order over all pointers, where the
-  built-in `<` between pointers into different blocks gives an unspecified result.
-  Fancy-pointer allocators work if memory moves only by multiples of _M_ (our default cap is
-  4096). Capability hardware such as CHERI needs a different scheme (see
-  [Open questions](#open-questions)).
+- **Flat address space.** The scheme converts an element pointer to `std::uintptr_t`, rounds the
+  value down to a multiple of _M_ and converts it back. The standard leaves the meaning of a
+  pointer's integer value implementation-defined, so this relies on the integer being the
+  address, as it is on every mainstream platform. A standard library is written for known
+  platforms and can rely on what they guarantee; the proposed bound does not require this
+  technique.
+- **Fancy pointers and capability hardware.** Fancy-pointer allocators work if memory moves only
+  by multiples of _M_ (our default cap is 4096). Capability hardware such as CHERI needs a
+  different scheme (see [Open questions](#open-questions)).
 
-The library's `reshape()` also goes beyond the draft's requirements: it moves only the elements
-of blocks outside the new limits, keeps reserved blocks that fit, and gives the strong guarantee
-if allocation fails. This is not proposed, but it shows that the compaction step a program takes
-after inspecting `blocks()` can be cheap.
+## `for_each` and `blocks()`
+
+**Both are implemented in both scalable layouts and in `hive_simple`.** In our implementation
+`for_each` runs 1.5–2.7 times faster than a loop on full hives of 1M elements, and splitting a
+10M-element hive by block runs 3.3 times faster on 4 CPUs than serial `for_each` (see
+[Performance](#performance)).
+
+## Checking the preconditions
+
+**Every hive also runs under `hive_checked<H>`, a wrapper that diagnoses what the standard leaves
+undefined.** Among its checks are the use of an invalidated iterator and, for this proposal, any
+insertion into or erasure from the hive inside `for_each` or `erase_if`: the precondition of
+item 2 is checkable at run time in a debugging build.
+
+## `reshape()` beyond the draft
+
+**`reshape()` moves only the elements of blocks outside the new limits, keeps reserved blocks that
+fit, and gives the strong guarantee if allocation fails.** This is not proposed, but it shows that
+the compaction step a program takes after inspecting `blocks()` can be cheap.
 
 # Implementation latitude (informative)
 

@@ -1618,7 +1618,22 @@ traversal</h1>
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>:
 the hive as a range of blocks</a></li>
 </ul></li>
-<li><a href="#implementation-experience" id="toc-implementation-experience"><span class="toc-section-number">4</span> Implementation experience</a></li>
+<li><a href="#implementation-experience" id="toc-implementation-experience"><span class="toc-section-number">4</span> Implementation experience</a>
+<ul>
+<li><a href="#hive_simple-logarithmic-get_iterator" id="toc-hive_simple-logarithmic-get_iterator"><span class="toc-section-number">4.1</span>
+<code class="sourceCode cpp">hive_simple</code>: logarithmic
+<code class="sourceCode cpp">get_iterator</code></a></li>
+<li><a href="#bitmap-and-skipfield-hives-constant-time-get_iterator" id="toc-bitmap-and-skipfield-hives-constant-time-get_iterator"><span class="toc-section-number">4.2</span> Bitmap and skipfield hives:
+constant-time <code class="sourceCode cpp">get_iterator</code></a></li>
+<li><a href="#for_each-and-blocks" id="toc-for_each-and-blocks"><span class="toc-section-number">4.3</span>
+<code class="sourceCode cpp">for_each</code> and
+<code class="sourceCode cpp">blocks<span class="op">()</span></code></a></li>
+<li><a href="#checking-the-preconditions" id="toc-checking-the-preconditions"><span class="toc-section-number">4.4</span> Checking the
+preconditions</a></li>
+<li><a href="#reshape-beyond-the-draft" id="toc-reshape-beyond-the-draft"><span class="toc-section-number">4.5</span>
+<code class="sourceCode cpp">reshape<span class="op">()</span></code>
+beyond the draft</a></li>
+</ul></li>
 <li><a href="#implementation-latitude-informative" id="toc-implementation-latitude-informative"><span class="toc-section-number">5</span> Implementation latitude
 (informative)</a>
 <ul>
@@ -2261,53 +2276,60 @@ compact with
 or
 <code class="sourceCode cpp">reshape<span class="op">()</span></code>.</p>
 <h1 data-number="4" id="implementation-experience"><span class="header-section-number">4</span> Implementation experience<a href="#implementation-experience" class="self-link"></a></h1>
-<p>Scalable Containers implements all three items in two hive layouts,
-one tracking live slots with a bitmap and one with a skipfield.
-<code class="sourceCode cpp">mmj<span class="op">::</span>containers<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">,</span> Allocator<span class="op">,</span> Layout<span class="op">&gt;</span></code>
-defaults to the bitmap layout, so
+<p>Scalable Containers implements all three items in three hives, all
+passing the same test suite, with and without the extensions:</p>
+<ul>
+<li><code class="sourceCode cpp">hive_simple</code>, the reference
+implementation: logarithmic
+<code class="sourceCode cpp">get_iterator</code>, the proposed
+bound.</li>
+<li>The bitmap and skipfield hives,
+<code class="sourceCode cpp">mmj<span class="op">::</span>containers<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">,</span> Allocator<span class="op">,</span> Layout<span class="op">&gt;</span></code>:
+constant-time <code class="sourceCode cpp">get_iterator</code>, beyond
+the proposed bound.</li>
+</ul>
+<h2 data-number="4.1" id="hive_simple-logarithmic-get_iterator"><span class="header-section-number">4.1</span>
+<code class="sourceCode cpp">hive_simple</code>: logarithmic
+<code class="sourceCode cpp">get_iterator</code><a href="#hive_simple-logarithmic-get_iterator" class="self-link"></a></h2>
+<p><strong>At 10M 8-byte elements a lookup takes 81 ns, against 1.4 µs
+when the same hive searched its blocks one by one, and the gap grows
+with the hive.</strong> This is the portable technique item 1
+describes.</p>
+<ul>
+<li><strong>Index.</strong> The blocks sit in an intrusive scapegoat
+tree ordered by address with
+<code class="sourceCode cpp">std<span class="op">::</span>less</code>.
+Each block header gains a left and a right link; the tree allocates
+nothing and its height stays within log<sub>3/2</sub> <em>B</em>.</li>
+<li><strong>Updates.</strong> The index changes when a block is
+allocated or freed, or moved between hives, never when an element is
+inserted or erased.</li>
+<li><strong>Measured from outside.</strong> The complexity tests count
+link hops: lookups stay within the tree’s depth bound at every
+size.</li>
+<li><strong>Cost.</strong> <code class="sourceCode cpp">splice</code>
+rebuilds both indexes, in time linear in their blocks, which the current
+<code class="sourceCode cpp">splice</code> bound allows.</li>
+</ul>
+<h2 data-number="4.2" id="bitmap-and-skipfield-hives-constant-time-get_iterator"><span class="header-section-number">4.2</span> Bitmap and skipfield hives:
+constant-time <code class="sourceCode cpp">get_iterator</code><a href="#bitmap-and-skipfield-hives-constant-time-get_iterator" class="self-link"></a></h2>
+<p><strong>A lookup is one dependent memory read at any size: 14–16 ns
+at 10M 8-byte elements, at most 82 ns at 100M once the hive outgrows the
+cache.</strong>
 <code class="sourceCode cpp">hive<span class="op">&lt;</span>T<span class="op">&gt;</span></code>
-and
+(bitmap layout, the default) and
 <code class="sourceCode cpp">hive<span class="op">&lt;</span>T<span class="op">,</span> Allocator<span class="op">&gt;</span></code>
 are drop-in replacements for
 <code class="sourceCode cpp">std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span></code>
 and
 <code class="sourceCode cpp">std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">,</span> Allocator<span class="op">&gt;</span></code>;
-the layout parameter is a library extension and is not proposed here.
-Both layouts pass the same test suite as a plain reference
-implementation, with and without the extensions.</p>
-<p>The reference implementation,
-<code class="sourceCode cpp">hive_simple</code>, meets the proposed
-bound exactly as item 1 describes: its blocks sit in an intrusive
-scapegoat tree ordered by address with
-<code class="sourceCode cpp">std<span class="op">::</span>less</code>,
-which needs only a left and a right link in each block header, allocates
-nothing, and keeps the tree’s height within log<sub>3/2</sub>
-<em>B</em>. The index changes when a block is allocated or freed, or
-when <code class="sourceCode cpp">splice</code> moves blocks between
-hives, never when an element is inserted or erased. Counted from
-outside, its lookups grow logarithmically with the number of blocks; at
-10M 8-byte elements a lookup takes 81 ns, against 1.4 µs before, when it
-searched the blocks one by one.
-<code class="sourceCode cpp">splice</code> rebuilds both indexes in time
-linear in their blocks, which the current
-<code class="sourceCode cpp">splice</code> bound allows.</p>
-<p>The test suite also runs every hive under
-<code class="sourceCode cpp">hive_checked<span class="op">&lt;</span>H<span class="op">&gt;</span></code>,
-a wrapper that diagnoses what the standard leaves undefined. Among its
-checks are the use of an invalidated iterator and, for this proposal,
-any insertion into or erasure from the hive inside
-<code class="sourceCode cpp">for_each</code> or
-<code class="sourceCode cpp">erase_if</code>: the precondition of item 2
-is checkable at run time in a debugging build.</p>
-<p>Our implementation goes beyond the proposed bound: its
-<code class="sourceCode cpp">get_iterator<span class="op">()</span></code>
-is constant time. It uses <strong>markers</strong>: every <em>M</em>
-bytes of block memory, <em>M</em> a power of two, one slot holds a link
-to its block. Rounding an element’s address down to a multiple of
-<em>M</em> finds a marker, so pointer to iterator is one dependent
-memory read at any hive size. The slots a marker overlaps are never used
-for elements.</p>
-<p>The costs:</p>
+the layout parameter is a library extension and is not proposed
+here.</p>
+<p>The technique is <strong>markers</strong>: every <em>M</em> bytes of
+block memory, <em>M</em> a power of two, one slot holds a link to its
+block. Rounding an element’s address down to a multiple of <em>M</em>
+finds a marker. The slots a marker overlaps are never used for
+elements.</p>
 <ul>
 <li><strong>Memory.</strong> One slot in every <em>M</em> bytes is lost
 to a marker. <em>M</em> is chosen per element type; for 8-byte elements
@@ -2316,31 +2338,47 @@ included.</li>
 <li><strong>Writes.</strong> Markers are written as appending reaches
 them (lazily in the skipfield layout), so creating a block and
 <code class="sourceCode cpp">splice</code> stay O(1) per block.</li>
-<li><strong>Address arithmetic.</strong> The scheme assumes a flat
-address space. It converts an element pointer to
+<li><strong>Flat address space.</strong> The scheme converts an element
+pointer to
 <code class="sourceCode cpp">std<span class="op">::</span><span class="dt">uintptr_t</span></code>,
 rounds the value down to a multiple of <em>M</em> and converts it back.
 The standard leaves the meaning of a pointer’s integer value
 implementation-defined, so this relies on the integer being the address,
 as it is on every mainstream platform. A standard library is written for
-known platforms and can rely on what they guarantee. The proposed bound
-does not require this technique: the address-ordered index described
-under item 1 meets it portably, since
-<code class="sourceCode cpp">std<span class="op">::</span>less</code>
-gives a strict total order over all pointers, where the built-in
-<code class="sourceCode cpp"><span class="op">&lt;</span></code> between
-pointers into different blocks gives an unspecified result.
+known platforms and can rely on what they guarantee; the proposed bound
+does not require this technique.</li>
+<li><strong>Fancy pointers and capability hardware.</strong>
 Fancy-pointer allocators work if memory moves only by multiples of
 <em>M</em> (our default cap is 4096). Capability hardware such as CHERI
 needs a different scheme (see <a href="#open-questions">Open
 questions</a>).</li>
 </ul>
-<p>The library’s
+<h2 data-number="4.3" id="for_each-and-blocks"><span class="header-section-number">4.3</span>
+<code class="sourceCode cpp">for_each</code> and
+<code class="sourceCode cpp">blocks<span class="op">()</span></code><a href="#for_each-and-blocks" class="self-link"></a></h2>
+<p><strong>Both are implemented in both scalable layouts and in
+<code class="sourceCode cpp">hive_simple</code>.</strong> In our
+implementation <code class="sourceCode cpp">for_each</code> runs 1.5–2.7
+times faster than a loop on full hives of 1M elements, and splitting a
+10M-element hive by block runs 3.3 times faster on 4 CPUs than serial
+<code class="sourceCode cpp">for_each</code> (see <a href="#performance">Performance</a>).</p>
+<h2 data-number="4.4" id="checking-the-preconditions"><span class="header-section-number">4.4</span> Checking the preconditions<a href="#checking-the-preconditions" class="self-link"></a></h2>
+<p><strong>Every hive also runs under
+<code class="sourceCode cpp">hive_checked<span class="op">&lt;</span>H<span class="op">&gt;</span></code>,
+a wrapper that diagnoses what the standard leaves undefined.</strong>
+Among its checks are the use of an invalidated iterator and, for this
+proposal, any insertion into or erasure from the hive inside
+<code class="sourceCode cpp">for_each</code> or
+<code class="sourceCode cpp">erase_if</code>: the precondition of item 2
+is checkable at run time in a debugging build.</p>
+<h2 data-number="4.5" id="reshape-beyond-the-draft"><span class="header-section-number">4.5</span>
 <code class="sourceCode cpp">reshape<span class="op">()</span></code>
-also goes beyond the draft’s requirements: it moves only the elements of
-blocks outside the new limits, keeps reserved blocks that fit, and gives
-the strong guarantee if allocation fails. This is not proposed, but it
-shows that the compaction step a program takes after inspecting
+beyond the draft<a href="#reshape-beyond-the-draft" class="self-link"></a></h2>
+<p><strong><code class="sourceCode cpp">reshape<span class="op">()</span></code>
+moves only the elements of blocks outside the new limits, keeps reserved
+blocks that fit, and gives the strong guarantee if allocation
+fails.</strong> This is not proposed, but it shows that the compaction
+step a program takes after inspecting
 <code class="sourceCode cpp">blocks<span class="op">()</span></code> can
 be cheap.</p>
 <h1 data-number="5" id="implementation-latitude-informative"><span class="header-section-number">5</span> Implementation latitude
