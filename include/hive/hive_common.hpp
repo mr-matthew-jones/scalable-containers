@@ -150,6 +150,25 @@ struct hive_limits {
 };
 
 namespace detail {
+// The next step of reserve(n) for a hive with capacity cap < n and limits l, which adds
+// whole blocks of l.min to l.max slots each. The fewest blocks that reach n is
+// k = ceil((n - cap) / l.max), and k blocks hold at least k * l.min, which overshoots n
+// when the limits are tight. So `total` is the least capacity reserve() can end with, and
+// reserve() throws length_error when it exceeds max_size() (LWG4379). `block` is the size
+// to request next: an even share of total - cap over the k blocks, so that every block,
+// the last included, stays within l.
+struct reserve_step {
+    std::size_t total;
+    std::size_t block;
+};
+constexpr reserve_step next_reserve_step(std::size_t cap, std::size_t n, hive_limits l) noexcept {
+    const std::size_t need = n - cap;
+    const std::size_t k = need / l.max + (need % l.max != 0);
+    const std::size_t lo = k * l.min;  // no overflow: k * l.min <= k * l.max < need + l.max
+    const std::size_t add = lo > need ? lo : need;
+    return {cap + add, add / k + (add % k != 0)};
+}
+
 template <class R, class T>
 concept compatible_range =
     std::ranges::input_range<R> && std::convertible_to<std::ranges::range_reference_t<R>, T>;

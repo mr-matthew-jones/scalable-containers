@@ -112,6 +112,52 @@ TEST_F(HiveReserve, AboveMaxSizeThrowsLengthError) {
     EXPECT_EQ(h.size(), 3u);
 }
 
+#ifndef HIVE_PLF
+namespace {
+// std::allocator with a small max_size(), so that reserve() can reach it.
+template <class T>
+struct CappedAllocator {
+    using value_type = T;
+    CappedAllocator() = default;
+    template <class U>
+    CappedAllocator(const CappedAllocator<U>&) noexcept {}
+    T* allocate(std::size_t n) { return std::allocator<T>().allocate(n); }
+    void deallocate(T* p, std::size_t n) noexcept { std::allocator<T>().deallocate(p, n); }
+    std::size_t max_size() const noexcept { return (std::size_t(1) << 20) / sizeof(T); }
+    friend bool operator==(const CappedAllocator&, const CappedAllocator&) noexcept { return true; }
+};
+}  // namespace
+
+// LWG4379: reserve() adds whole blocks, so with tight limits it can overshoot n. It throws
+// when the least capacity it can reach would exceed max_size(), even though n does not.
+TEST_F(HiveReserve, ThrowsWhenWholeBlocksWouldExceedMaxSize) {
+    using H = hive<int, CappedAllocator<int>>;
+    const std::size_t most = H().max_size();
+    std::size_t l = 100;
+    while (most % l == 0) ++l;
+    ASSERT_TRUE(H::is_within_hard_limits(hive_limits(l, l)));
+    const std::size_t fit = most / l * l;  // the most whole blocks of l slots allow
+
+    H h(hive_limits(l, l));
+    EXPECT_THROW(h.reserve(fit + 1), std::length_error);  // fit + 1 <= max_size()
+    EXPECT_EQ(h.capacity(), 0u);
+
+    h.reserve(fit);
+    EXPECT_GE(h.capacity(), fit);
+    EXPECT_LE(h.capacity(), h.max_size());
+}
+
+// With limits wider than one size, reserve() splits what it adds so the last block is no
+// smaller than min, and ends with no more capacity than the limits force.
+TEST_F(HiveReserve, ReachesTheLeastCapacityTheLimitsAllow) {
+    using H = hive<int, CappedAllocator<int>>;
+    H h(hive_limits(300, 400));
+    h.reserve(500);  // two blocks are needed, and two blocks hold at least 600
+    EXPECT_GE(h.capacity(), 600u);
+    EXPECT_LE(h.capacity(), 800u);
+}
+#endif
+
 // ================================================================================================
 // [hive.capacity]: shrink_to_fit
 // ================================================================================================

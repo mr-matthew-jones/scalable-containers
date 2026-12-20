@@ -79,6 +79,25 @@ TEST_F(HiveErasure, EraseRemovesEveryEqualElement) {
     EXPECT_EQ(h.size(), 3u);
 }
 
+// LWG4233: erase(c, value) works when == returns a type that only converts to bool.
+namespace {
+struct Truthy {
+    bool v;
+    operator bool() const noexcept { return v; }
+};
+struct Tagged {
+    int x;
+    friend Truthy operator==(const Tagged& a, const Tagged& b) noexcept { return {a.x == b.x}; }
+};
+}  // namespace
+
+TEST_F(HiveErasure, EraseAcceptsAnEqualityThatReturnsABooleanLikeType) {
+    hive<Tagged> h{Tagged{1}, Tagged{2}, Tagged{1}};
+    EXPECT_EQ(erase(h, Tagged{1}), 2u);
+    ASSERT_EQ(h.size(), 1u);
+    EXPECT_EQ(h.begin()->x, 2);
+}
+
 // The value type U may differ from T, compared with == (plf::hive takes only T).
 #ifndef HIVE_PLF
 TEST_F(HiveErasure, EraseAcceptsAComparableValueOfAnotherType) {

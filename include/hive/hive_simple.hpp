@@ -655,13 +655,13 @@ public:
         if (n <= capacity_) {
             return;
         }
-        if (n > max_size()) {
-            throw std::length_error("hive_simple::reserve: n > max_size()");
-        }
+        const size_type most = max_size();
         while (capacity_ < n) {
-            group* g =
-                allocate_group(std::clamp<size_type>(n - capacity_, limits_.min, limits_.max));
-            push_reserved(g);
+            const detail::reserve_step step = detail::next_reserve_step(capacity_, n, limits_);
+            if (n > most || step.total > most) {
+                throw std::length_error("hive_simple::reserve: capacity would exceed max_size()");
+            }
+            push_reserved(allocate_group(step.block));
         }
     }
 
@@ -1287,7 +1287,7 @@ typename hive_simple<T, A>::size_type erase_if(hive_simple<T, A>& c, Pred pred) 
 
 template <class T, class A, class U = T>
 typename hive_simple<T, A>::size_type erase(hive_simple<T, A>& c, const U& value) {
-    return erase_if(c, [&](const T& e) { return e == value; });
+    return erase_if(c, [&](const T& e) -> bool { return e == value; });
 }
 
 // ----------------------------------------------------------- deduction guides
