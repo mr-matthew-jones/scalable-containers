@@ -5,8 +5,8 @@
   <meta name="generator" content="mpark/wg21" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="dcterms.date" content="2026-12-20" />
-  <title>Extensions to `std::hive`: constant-time `get_iterator`, member
-`for_each`, and block ranges</title>
+  <title>Scalable `std::hive`: constant-time `get_iterator` and block
+traversal</title>
   <style>
 
 span.smallcaps{font-variant: small-caps;}
@@ -1511,10 +1511,10 @@ background-color: #4b6345;
 </head>
 <body class="has-toc" data-syntax-highlighting="on" data-deleted-text="show">
 <header class="toc-mobile-bar">
-<div class="toc-mobile-title">Extensions to
+<div class="toc-mobile-title">Scalable
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>:
-constant-time <code class="sourceCode cpp">get_iterator</code>, member
-<code class="sourceCode cpp">for_each</code>, and block ranges</div>
+constant-time <code class="sourceCode cpp">get_iterator</code> and block
+traversal</div>
 <form class="view-controls">
 <fieldset class="theme-switcher">
 <legend>Theme</legend>
@@ -1546,10 +1546,10 @@ constant-time <code class="sourceCode cpp">get_iterator</code>, member
 <header class="toc-dialog-header">
 <div class="toc-dialog-heading">
 <div class="toc-dialog-eyebrow">Contents</div>
-<h2 id="toc-dialog-title" class="toc-dialog-title">Extensions to
+<h2 id="toc-dialog-title" class="toc-dialog-title">Scalable
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>:
-constant-time <code class="sourceCode cpp">get_iterator</code>, member
-<code class="sourceCode cpp">for_each</code>, and block ranges</h2>
+constant-time <code class="sourceCode cpp">get_iterator</code> and block
+traversal</h2>
 </div>
 <button class="toc-dialog-close" type="button" aria-label="Close table of contents">×</button>
 </header>
@@ -1558,10 +1558,10 @@ constant-time <code class="sourceCode cpp">get_iterator</code>, member
 </dialog>
 <div class="wrapper">
 <header id="title-block-header">
-<h1 class="title" style="text-align:center">Extensions to
+<h1 class="title" style="text-align:center">Scalable
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>:
-constant-time <code class="sourceCode cpp">get_iterator</code>, member
-<code class="sourceCode cpp">for_each</code>, and block ranges</h1>
+constant-time <code class="sourceCode cpp">get_iterator</code> and block
+traversal</h1>
 <table>
   <tr>
     <td>Document #:</td>
@@ -1675,6 +1675,18 @@ that returns the active blocks as a sized range of block views, with
 <code class="sourceCode cpp">block<span class="op">(</span>pos<span class="op">)</span></code>
 to find the block holding an element.</li>
 </ol>
+<p>The extensions make
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>
+scalable in two senses. First, item 1 removes the only per-element
+operation whose cost grows with the container, so every per-element
+operation is constant time whatever the hive’s size. Second, items 2 and
+3 let work scale across cores: blocks can be gathered and dispatched as
+independent tasks in time proportional to the number of blocks, and
+their O(1)
+<code class="sourceCode cpp">size<span class="op">()</span></code> lets
+a scheduler balance the load, which the current interface, with no way
+to find block boundaries short of a linear pass over the elements,
+cannot do.</p>
 <p>Together they target large datasets, of hundreds of millions of
 elements, where a hive’s constant-time guarantees matter most. On a
 common workload, erasing elements through stored pointers, item 1 turns
