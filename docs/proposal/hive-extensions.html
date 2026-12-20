@@ -1795,6 +1795,20 @@ treats as plain array code (see <a href="#implementation-latitude-informative">I
 latitude</a>). These measurements are of one implementation; the
 argument does not rest on them.</p>
 <h1 data-number="3" id="proposed-extensions"><span class="header-section-number">3</span> Proposed extensions<a href="#proposed-extensions" class="self-link"></a></h1>
+<p><strong>Three independent additions, each with its own poll and
+feature-test macro:</strong></p>
+<ul>
+<li><strong>Logarithmic
+<code class="sourceCode cpp">get_iterator<span class="op">()</span></code>:</strong>
+a tighter bound, with no change to the interface.</li>
+<li><strong>Member
+<code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>:</strong>
+a traversal whose function object may not insert or erase.</li>
+<li><strong><code class="sourceCode cpp">blocks<span class="op">()</span></code>
+and
+<code class="sourceCode cpp">block<span class="op">(</span>pos<span class="op">)</span></code>:</strong>
+the hive’s active blocks as a range of views.</li>
+</ul>
 <h2 data-number="3.1" id="logarithmic-get_iterator"><span class="header-section-number">3.1</span> Logarithmic
 <code class="sourceCode cpp">get_iterator<span class="op">()</span></code><a href="#logarithmic-get_iterator" class="self-link"></a></h2>
 <p><strong>Change the complexity of
@@ -2183,19 +2197,33 @@ Hive-wide,
 <code class="sourceCode cpp">size<span class="op">()</span> <span class="op">/</span> capacity<span class="op">()</span></code>
 also counts reserved empty blocks.</p>
 <h1 data-number="4" id="implementation-experience"><span class="header-section-number">4</span> Implementation experience<a href="#implementation-experience" class="self-link"></a></h1>
-<p><strong>Scalable Containers implements all three items in three
-hives</strong>, all passing the same test suite, with and without the
-extensions:</p>
+<p><strong>We have implemented all three items in three hives</strong>,
+in the Scalable Containers library. All three pass the same test suite,
+with and without the extensions:</p>
 <ul>
-<li><code class="sourceCode cpp">hive_simple</code>, the reference
-implementation: logarithmic
-<code class="sourceCode cpp">get_iterator</code>, the proposed
-bound.</li>
-<li>The bitmap and skipfield hives,
-<code class="sourceCode cpp">mmj<span class="op">::</span>containers<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">,</span> Allocator<span class="op">,</span> Layout<span class="op">&gt;</span></code>:
-constant-time <code class="sourceCode cpp">get_iterator</code>, beyond
-the proposed bound.</li>
+<li><strong><code class="sourceCode cpp">hive_simple</code>: O(log
+<em>B</em>) <code class="sourceCode cpp">get_iterator</code>, the
+proposed bound.</strong> The reference implementation, written for
+clarity: a block index ordered with
+<code class="sourceCode cpp">std<span class="op">::</span>less</code>,
+and plain per-slot loops.</li>
+<li><strong>Bitmap hive (the default): O(1)
+<code class="sourceCode cpp">get_iterator</code>, beyond the
+bound.</strong> One live bit per slot, 64-bit words with a summary word
+per block, and markers for lookup. Highly optimised: bit-scan traversal,
+cached bitmap words in the iterator, branch hints on the hot paths, and
+software prefetching in
+<code class="sourceCode cpp">for_each</code>.</li>
+<li><strong>Skipfield hive: O(1)
+<code class="sourceCode cpp">get_iterator</code>, beyond the
+bound.</strong> A 16-bit skip count per slot, and markers for lookup.
+Highly optimised: SIMD live-slot masks in
+<code class="sourceCode cpp">for_each</code> (SSE2 on x86-64, NEON on
+ARM64), branch hints on the hot paths, and software prefetching in
+<code class="sourceCode cpp">for_each</code>.</li>
 </ul>
+<p>The subsections below give the result for each, then the shared
+pieces.</p>
 <h2 data-number="4.1" id="hive_simple-logarithmic-get_iterator"><span class="header-section-number">4.1</span>
 <code class="sourceCode cpp">hive_simple</code>: logarithmic
 <code class="sourceCode cpp">get_iterator</code><a href="#hive_simple-logarithmic-get_iterator" class="self-link"></a></h2>
@@ -2294,8 +2322,18 @@ be cheap.</p>
 <p><strong>This section shows what
 <code class="sourceCode cpp">for_each</code> and
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
-allow an implementation to do. None of it is proposed as a
-requirement.</strong></p>
+allow an implementation to do.</strong> None of it is proposed as a
+requirement. There are four techniques, all used in our hives:</p>
+<ul>
+<li><strong>Per-block loops:</strong> the visitor is compiled into plain
+array code for each block.</li>
+<li><strong>Vectorised live-slot masks:</strong> 64 slots’ state turned
+into one mask with SIMD.</li>
+<li><strong>Parallel traversal by block:</strong> whole blocks handed to
+tasks.</li>
+<li><strong>Software prefetching:</strong> fetches issued ahead across
+page and block boundaries.</li>
+</ul>
 <h2 data-number="5.1" id="the-main-benefit-the-visitor-joins-the-per-block-loop"><span class="header-section-number">5.1</span> The main benefit: the visitor
 joins the per-block loop<a href="#the-main-benefit-the-visitor-joins-the-per-block-loop" class="self-link"></a></h2>
 <p><strong>Through iterators, the hive’s state must be re-read after
@@ -2363,17 +2401,31 @@ both layouts; it helps traversals limited by cache misses. A loop over
 iterators cannot, because it learns the next address one step at a
 time.</p>
 <h1 data-number="6" id="performance"><span class="header-section-number">6</span> Performance<a href="#performance" class="self-link"></a></h1>
+<p><strong>The headline results:</strong></p>
+<ul>
+<li><strong><code class="sourceCode cpp">get_iterator</code>:</strong>
+15,000 to 48,000 times faster than block search at 100M elements, and
+the gap grows with the hive.</li>
+<li><strong><code class="sourceCode cpp">for_each</code>:</strong> up to
+2.7 times faster than a plain loop on 1M elements.</li>
+<li><strong><code class="sourceCode cpp">blocks<span class="op">()</span></code>:</strong>
+a block-by-block walk costs within 10% of a plain loop, and a parallel
+split gives 3.3× on 4 CPUs.</li>
+</ul>
 <p><strong>All figures are from Scalable Containers’ benchmarks</strong>
 (GCC 13.3,
 <code class="sourceCode cpp"><span class="op">-</span>O3</code>, a 4-CPU
 Intel Xeon cloud machine). Differences under about 10–15% are noise.</p>
 <p><strong>The figures come from one implementation, compiler and
-machine, and the case does not rest on them.</strong> Item 1 rests on
-the complexity argument; items 2 and 3 on what the interface permits.
-The <code class="sourceCode cpp">get_iterator</code> loop costs are
-projected from measured per-call times. CI runs the benchmarks with
-Clang and MSVC without recording timings; a later revision will add
-other platforms.</p>
+machine, and the case does not rest on them.</strong></p>
+<ul>
+<li>Item 1 rests on the complexity argument; items 2 and 3 on what the
+interface permits.</li>
+<li>The <code class="sourceCode cpp">get_iterator</code> loop costs are
+projected from measured per-call times.</li>
+<li>CI runs the benchmarks with Clang and MSVC without recording
+timings; a later revision will add other platforms.</li>
+</ul>
 <h2 data-number="6.1" id="get_iterator"><span class="header-section-number">6.1</span>
 <code class="sourceCode cpp">get_iterator<span class="op">()</span></code><a href="#get_iterator" class="self-link"></a></h2>
 <p><strong>At 100M elements one
@@ -2612,6 +2664,9 @@ the parallel figure is 0.31 against 1.03 ns per element for serial
 <code class="sourceCode cpp">for_each</code> (bitmap hive, full, cheap
 body).</p>
 <h1 data-number="7" id="impact-on-implementations"><span class="header-section-number">7</span> Impact on implementations<a href="#impact-on-implementations" class="self-link"></a></h1>
+<p><strong>Only item 1 can affect an implementation that has shipped;
+items 2 and 3 are additions, and no user code changes
+meaning.</strong></p>
 <p><strong>Item 1 is the only part that can affect a shipped
 implementation, so it is cheapest before
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>
@@ -2893,6 +2948,8 @@ follows it.</p>
 <code class="sourceCode cpp">__cpp_lib_hive_blocks</code>, as listed
 under <a href="#feature-test-macros">Feature-test macros</a>.</p>
 <h1 data-number="11" id="design-alternatives"><span class="header-section-number">11</span> Design alternatives<a href="#design-alternatives" class="self-link"></a></h1>
+<p><strong>We considered these alternatives and chose against
+each:</strong></p>
 <ul>
 <li><strong>Constant-time
 <code class="sourceCode cpp">get_iterator</code> required.</strong> The
@@ -2952,6 +3009,8 @@ standard algorithms and task libraries that a range of blocks
 provides.</li>
 </ul>
 <h1 data-number="12" id="open-questions"><span class="header-section-number">12</span> Open questions<a href="#open-questions" class="self-link"></a></h1>
+<p><strong>These are the points we would like the committee’s view
+on:</strong></p>
 <ul>
 <li>Confirm the exact C++26 complexity wording and the current
 <code class="sourceCode cpp">__cpp_lib_hive</code> value against the

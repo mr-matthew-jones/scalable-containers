@@ -98,6 +98,12 @@ implementation; the argument does not rest on them.
 
 # Proposed extensions
 
+**Three independent additions, each with its own poll and feature-test macro:**
+
+- **Logarithmic `get_iterator()`:** a tighter bound, with no change to the interface.
+- **Member `for_each(f)`:** a traversal whose function object may not insert or erase.
+- **`blocks()` and `block(pos)`:** the hive's active blocks as a range of views.
+
 ## Logarithmic `get_iterator()`
 
 **Change the complexity of `get_iterator(const_pointer p)` from linear to logarithmic in the
@@ -309,12 +315,20 @@ reserved empty blocks.
 
 # Implementation experience
 
-**Scalable Containers implements all three items in three hives**, all passing the same test
-suite, with and without the extensions:
+**We have implemented all three items in three hives**, in the Scalable Containers library. All
+three pass the same test suite, with and without the extensions:
 
-- `hive_simple`, the reference implementation: logarithmic `get_iterator`, the proposed bound.
-- The bitmap and skipfield hives, `mmj::containers::hive<T, Allocator, Layout>`: constant-time
-  `get_iterator`, beyond the proposed bound.
+- **`hive_simple`: O(log _B_) `get_iterator`, the proposed bound.** The reference implementation,
+  written for clarity: a block index ordered with `std::less`, and plain per-slot loops.
+- **Bitmap hive (the default): O(1) `get_iterator`, beyond the bound.** One live bit per slot,
+  64-bit words with a summary word per block, and markers for lookup. Highly optimised: bit-scan
+  traversal, cached bitmap words in the iterator, branch hints on the hot paths, and software
+  prefetching in `for_each`.
+- **Skipfield hive: O(1) `get_iterator`, beyond the bound.** A 16-bit skip count per slot, and
+  markers for lookup. Highly optimised: SIMD live-slot masks in `for_each` (SSE2 on x86-64, NEON
+  on ARM64), branch hints on the hot paths, and software prefetching in `for_each`.
+
+The subsections below give the result for each, then the shared pieces.
 
 ## `hive_simple`: logarithmic `get_iterator`
 
@@ -380,8 +394,13 @@ the compaction step a program takes after inspecting `blocks()` can be cheap.
 
 # Implementation latitude (informative)
 
-**This section shows what `for_each` and `blocks()` allow an implementation to do. None of it is
-proposed as a requirement.**
+**This section shows what `for_each` and `blocks()` allow an implementation to do.** None of it is
+proposed as a requirement. There are four techniques, all used in our hives:
+
+- **Per-block loops:** the visitor is compiled into plain array code for each block.
+- **Vectorised live-slot masks:** 64 slots' state turned into one mask with SIMD.
+- **Parallel traversal by block:** whole blocks handed to tasks.
+- **Software prefetching:** fetches issued ahead across page and block boundaries.
 
 ## The main benefit: the visitor joins the per-block loop
 
@@ -438,13 +457,24 @@ misses. A loop over iterators cannot, because it learns the next address one ste
 
 # Performance
 
+**The headline results:**
+
+- **`get_iterator`:** 15,000 to 48,000 times faster than block search at 100M elements, and the
+  gap grows with the hive.
+- **`for_each`:** up to 2.7 times faster than a plain loop on 1M elements.
+- **`blocks()`:** a block-by-block walk costs within 10% of a plain loop, and a parallel split
+  gives 3.3× on 4 CPUs.
+
 **All figures are from Scalable Containers' benchmarks** (GCC 13.3, `-O3`, a 4-CPU Intel Xeon
 cloud machine). Differences under about 10–15% are noise.
 
 **The figures come from one implementation, compiler and machine, and the case does not rest on
-them.** Item 1 rests on the complexity argument; items 2 and 3 on what the interface permits. The
-`get_iterator` loop costs are projected from measured per-call times. CI runs the benchmarks with
-Clang and MSVC without recording timings; a later revision will add other platforms.
+them.**
+
+- Item 1 rests on the complexity argument; items 2 and 3 on what the interface permits.
+- The `get_iterator` loop costs are projected from measured per-call times.
+- CI runs the benchmarks with Clang and MSVC without recording timings; a later revision will add
+  other platforms.
 
 ## `get_iterator()`
 
@@ -514,6 +544,9 @@ misses; at 1M slots (16 MB, largely cached) the same visitor gains up to 2× at 
 `for_each` (bitmap hive, full, cheap body).
 
 # Impact on implementations
+
+**Only item 1 can affect an implementation that has shipped; items 2 and 3 are additions, and no
+user code changes meaning.**
 
 **Item 1 is the only part that can affect a shipped implementation, so it is cheapest before
 `std::hive` ships with ABI guarantees.** A block-searching implementation such as plf::hive needs
@@ -712,6 +745,8 @@ under [Feature-test macros](#feature-test-macros).
 
 # Design alternatives
 
+**We considered these alternatives and chose against each:**
+
 - **Constant-time `get_iterator` required.** The bound could be constant rather than
   logarithmic, as in our implementation, making every per-element operation constant time.
   Markers meet it at small cost, but they rely on flat addressing, and capability hardware such
@@ -748,6 +783,8 @@ under [Feature-test macros](#feature-test-macros).
   libraries that a range of blocks provides.
 
 # Open questions
+
+**These are the points we would like the committee's view on:**
 
 - Confirm the exact C++26 complexity wording and the current `__cpp_lib_hive` value against the
   latest working draft.
