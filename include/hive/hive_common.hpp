@@ -156,14 +156,34 @@ concept compatible_range =
 }  // namespace detail
 
 #if MMJ_HIVE_EXTENSIONS
+namespace detail {
+// Base of the block range and block view types: each is a cheap, non-owning handle whose
+// iterators refer into the hive, not into the handle, so each is a std::ranges::view (by
+// deriving from view_base) and a borrowed range (by the enable_borrowed_range specialisation
+// after this namespace). Its iterators stay valid after the handle is gone, for as long as the
+// hive's own iterators would.
+struct hive_borrowed_view : std::ranges::view_base {};
+}  // namespace detail
+}  // namespace mmj::containers
+
+// Block ranges and block views are borrowed ranges: see detail::hive_borrowed_view. Declared
+// here, before any use, so that no enable_borrowed_range is instantiated before it.
+template <class R>
+    requires std::derived_from<R, mmj::containers::detail::hive_borrowed_view>
+inline constexpr bool std::ranges::enable_borrowed_range<R> = true;
+
+namespace mmj::containers {
+
 // One block of a hive (an extension: std::hive has no block access): the block's live elements,
 // as a pair of the hive's own iterators, their number, and the block's capacity. Iterate it like
 // any range:
 //   for (auto b : h.blocks()) for (auto& x : b) ...
+// It is a sized, common, bidirectional range (as bidirectional as the hive's iterators), a
+// std::ranges::view and a borrowed range.
 // b.size() and b.capacity() are O(1). A block view is a small value; it is invalidated by anything that invalidates
 // its iterators, and by inserting into or erasing from its block or the next one.
 template <class It>
-class hive_block {  // EXTENSION
+class hive_block : public detail::hive_borrowed_view {  // EXTENSION
 public:
     hive_block() = default;
     hive_block(It first, It last, std::size_t n, std::size_t cap) noexcept
@@ -197,6 +217,10 @@ private:
     std::size_t size_ = 0, capacity_ = 0;
 };
 
+static_assert(std::ranges::view<hive_block<int*>> && std::ranges::borrowed_range<hive_block<int*>> &&
+              std::ranges::sized_range<hive_block<int*>> && std::ranges::common_range<hive_block<int*>> &&
+              std::is_trivially_copyable_v<hive_block<int*>>);
+
 template <class T> inline constexpr bool is_hive_block_v = false;  // EXTENSION
 template <class It> inline constexpr bool is_hive_block_v<hive_block<It>> = true;
 
@@ -224,7 +248,8 @@ F hive_for_each(H& h, F f) {
 
 namespace detail {
 // What h.blocks() returns, and what makes h.block(pos): a sized forward range over the active blocks of a hive, in iteration order,
-// as hive_block values. Each block's end is the next block's first element (or end()), so the
+// as hive_block values. It is also a common range, a std::ranges::view and a borrowed range; it
+// is forward only because blocks are singly linked. Each block's end is the next block's first element (or end()), so the
 // blocks reuse the hive's iterators and together visit exactly what begin()..end() visits.
 // A hive opts in by declaring this template a friend and providing, privately:
 //   head_ (the first active block), blocks_ (how many there are), group::next, group::size,
@@ -232,7 +257,7 @@ namespace detail {
 //   template <bool C> block_begin(group*) const  (the first live element of a block) and
 //   template <bool C> past_end() const           (end()).
 template <class Hive, bool Const>
-class hive_block_range {  // EXTENSION: what blocks() returns
+class hive_block_range : public hive_borrowed_view {  // EXTENSION: what blocks() returns
     using group_ptr = typename Hive::group*;  // raw, even when the hive stores fancy links
     using It = std::conditional_t<Const, typename Hive::const_iterator, typename Hive::iterator>;
 
@@ -349,5 +374,6 @@ using storage_for = hive_storage<typename std::allocator_traits<Allocator>::void
 }  // namespace detail
 
 }  // namespace mmj::containers
+
 
 #endif  // MMJ_CONTAINERS_HIVE_COMMON_HPP

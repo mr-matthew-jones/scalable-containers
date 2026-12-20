@@ -247,7 +247,10 @@ left as future work.
 
 `blocks()` returns the active blocks in iteration order as a sized forward range. Each element
 is a block view: a small value holding the block's first live element, its end, and its live
-count, which is itself a sized range of the hive's own iterators. Together the blocks visit
+count, which is itself a sized bidirectional range of the hive's own iterators. Both the range
+and its block views are cheap, non-owning views and borrowed ranges: their iterators refer into
+the hive, so they compose with `std::views` and stay valid after the view object is gone, for as
+long as the hive's own iterators would. Together the blocks visit
 exactly what `begin()`..`end()` visits, in the same order; empty reserved blocks are never
 visited.
 
@@ -653,9 +656,9 @@ Add a new subclause after \[hive.operations\]:
 **Block access \[hive.blocks\]**
 
 [#]{.pnum} A _block view_ refers to one active block of a hive. `block_type` and
-`const_block_type` are block view types. Each models `ranges::sized_range` and
-`ranges::forward_range`, with iterator type `iterator` (respectively `const_iterator`), and is
-trivially copyable. For a block view `b`, `b.begin()`, `b.end()`, `b.size()` and `b.capacity()`
+`const_block_type` are block view types. Each models `ranges::bidirectional_range`,
+`ranges::sized_range`, `ranges::common_range`, `ranges::view` and `ranges::borrowed_range`, with
+iterator type `iterator` (respectively `const_iterator`), and is trivially copyable. For a block view `b`, `b.begin()`, `b.end()`, `b.size()` and `b.capacity()`
 are constant time; `b.size()` is the number of elements in the block, and `b.capacity()` is the
 number of elements the block can hold. `b.for_each(f)` has the effects, preconditions and return
 value of `for_each(f)` restricted to the elements of the block.
@@ -665,8 +668,9 @@ value of `for_each(f)` restricted to the elements of the block.
 @_const-block-range_@ blocks() const noexcept;
 ```
 
-[#]{.pnum} _Returns_: A sized forward range whose elements are block views of the active blocks
-of `*this`, in iteration order. No block view in the range is empty. Concatenating the elements
+[#]{.pnum} _Returns_: A range that models `ranges::forward_range`, `ranges::sized_range`,
+`ranges::common_range`, `ranges::view` and `ranges::borrowed_range`, whose elements are block
+views of the active blocks of `*this`, in iteration order. No block view in the range is empty. Concatenating the elements
 of the block views in order yields the sequence \[`begin()`, `end()`).
 
 [#]{.pnum} _Complexity_: Constant, as are the range's `size()` and each increment of its

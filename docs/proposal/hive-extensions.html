@@ -2027,8 +2027,13 @@ the hive as a range of blocks<a href="#blocks-the-hive-as-a-range-of-blocks" cla
 <p><code class="sourceCode cpp">blocks<span class="op">()</span></code>
 returns the active blocks in iteration order as a sized forward range.
 Each element is a block view: a small value holding the block’s first
-live element, its end, and its live count, which is itself a sized range
-of the hive’s own iterators. Together the blocks visit exactly what
+live element, its end, and its live count, which is itself a sized
+bidirectional range of the hive’s own iterators. Both the range and its
+block views are cheap, non-owning views and borrowed ranges: their
+iterators refer into the hive, so they compose with
+<code class="sourceCode cpp">std<span class="op">::</span>views</code>
+and stay valid after the view object is gone, for as long as the hive’s
+own iterators would. Together the blocks visit exactly what
 <code class="sourceCode cpp">begin<span class="op">()</span></code>..<code class="sourceCode cpp">end<span class="op">()</span></code>
 visits, in the same order; empty reserved blocks are never visited.</p>
 <p><strong>Why the current interface cannot provide this.</strong>
@@ -2795,8 +2800,11 @@ active block of a hive.
 <code class="sourceCode default cpp">block_type</code> and
 <code class="sourceCode default cpp">const_block_type</code> are block
 view types. Each models
-<code class="sourceCode default cpp">ranges::sized_range</code> and
-<code class="sourceCode default cpp">ranges::forward_range</code>, with
+<code class="sourceCode default cpp">ranges::bidirectional_range</code>,
+<code class="sourceCode default cpp">ranges::sized_range</code>,
+<code class="sourceCode default cpp">ranges::common_range</code>,
+<code class="sourceCode default cpp">ranges::view</code> and
+<code class="sourceCode default cpp">ranges::borrowed_range</code>, with
 iterator type <code class="sourceCode default cpp">iterator</code>
 (respectively
 <code class="sourceCode default cpp">const_iterator</code>), and is
@@ -2816,8 +2824,13 @@ effects, preconditions and return value of
 the elements of the block.</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><em>block-range</em> blocks() noexcept;</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><em>const-block-range</em> blocks() const noexcept;</span></code></pre></div>
-<p><span class="marginalizedparent"><a href="#pnum-9" id="pnum-9" class="marginalized">2</a></span> <em>Returns</em>: A sized forward
-range whose elements are block views of the active blocks of
+<p><span class="marginalizedparent"><a href="#pnum-9" id="pnum-9" class="marginalized">2</a></span> <em>Returns</em>: A range that models
+<code class="sourceCode default cpp">ranges::forward_range</code>,
+<code class="sourceCode default cpp">ranges::sized_range</code>,
+<code class="sourceCode default cpp">ranges::common_range</code>,
+<code class="sourceCode default cpp">ranges::view</code> and
+<code class="sourceCode default cpp">ranges::borrowed_range</code>,
+whose elements are block views of the active blocks of
 <code class="sourceCode default cpp">*this</code>, in iteration order.
 No block view in the range is empty. Concatenating the elements of the
 block views in order yields the sequence
