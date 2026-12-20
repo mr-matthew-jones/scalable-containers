@@ -2271,10 +2271,25 @@ included.</li>
 <li><strong>Writes.</strong> Markers are written as appending reaches
 them (lazily in the skipfield layout), so creating a block and
 <code class="sourceCode cpp">splice</code> stay O(1) per block.</li>
-<li><strong>Address arithmetic.</strong> The scheme rounds pointers,
-which needs a flat address space. Fancy-pointer allocators work if
-memory moves only by multiples of <em>M</em> (our default cap is 4096).
-Capability hardware such as CHERI needs a different scheme (see <a href="#open-questions">Open questions</a>).</li>
+<li><strong>Address arithmetic.</strong> The scheme assumes a flat
+address space. It converts an element pointer to
+<code class="sourceCode cpp">std<span class="op">::</span><span class="dt">uintptr_t</span></code>,
+rounds the value down to a multiple of <em>M</em> and converts it back.
+The standard leaves the meaning of a pointer’s integer value
+implementation-defined, so this relies on the integer being the address,
+as it is on every mainstream platform. A standard library is written for
+known platforms and can rely on what they guarantee; the proposed bound
+does not require this technique, and a library on a platform without
+flat addressing can meet it another way (see <a href="#design-alternatives">Design alternatives</a>). The search that
+C++26 permits is portable without the assumption: the built-in
+<code class="sourceCode cpp"><span class="op">&lt;</span></code> between
+pointers into different blocks gives an unspecified result, but
+<code class="sourceCode cpp">std<span class="op">::</span>less</code>
+gives a strict total order over all pointers, so a library can test
+which block’s address range holds a pointer. Fancy-pointer allocators
+work if memory moves only by multiples of <em>M</em> (our default cap is
+4096). Capability hardware such as CHERI needs a different scheme (see
+<a href="#open-questions">Open questions</a>).</li>
 </ul>
 <p>The library’s
 <code class="sourceCode cpp">reshape<span class="op">()</span></code>

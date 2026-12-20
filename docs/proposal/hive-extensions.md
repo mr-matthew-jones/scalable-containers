@@ -365,7 +365,16 @@ The costs:
   included.
 - **Writes.** Markers are written as appending reaches them (lazily in the skipfield layout), so
   creating a block and `splice` stay O(1) per block.
-- **Address arithmetic.** The scheme rounds pointers, which needs a flat address space.
+- **Address arithmetic.** The scheme assumes a flat address space. It converts an element
+  pointer to `std::uintptr_t`, rounds the value down to a multiple of _M_ and converts it back.
+  The standard leaves the meaning of a pointer's integer value implementation-defined, so this
+  relies on the integer being the address, as it is on every mainstream platform. A standard
+  library is written for known platforms and can rely on what they guarantee; the proposed
+  bound does not require this technique, and a library on a platform without flat addressing
+  can meet it another way (see [Design alternatives](#design-alternatives)). The search that
+  C++26 permits is portable without the assumption: the built-in `<` between pointers into
+  different blocks gives an unspecified result, but `std::less` gives a strict total order over
+  all pointers, so a library can test which block's address range holds a pointer.
   Fancy-pointer allocators work if memory moves only by multiples of _M_ (our default cap is
   4096). Capability hardware such as CHERI needs a different scheme (see
   [Open questions](#open-questions)).
