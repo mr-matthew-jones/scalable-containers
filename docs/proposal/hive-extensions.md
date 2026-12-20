@@ -1,5 +1,5 @@
 ---
-title: "Scaling `std::hive`: constant-time `get_iterator` and block traversal"
+title: "`std::hive` extensions for large datasets: O(1) `get_iterator` and block access"
 document: D0000R0
 date: today
 audience:
