@@ -2039,8 +2039,13 @@ the hive as a range of blocks<a href="#blocks-the-hive-as-a-range-of-blocks" cla
 <p><code class="sourceCode cpp">blocks<span class="op">()</span></code>
 returns the active blocks in iteration order as a sized forward range.
 Each element is a block view: a small value holding the block’s first
-live element, its end, and its live count, which is itself a sized range
-of the hive’s own iterators. Together the blocks visit exactly what
+live element, its end, and its live count, which is itself a sized
+bidirectional range of the hive’s own iterators. Both the range and its
+block views are cheap, non-owning views and borrowed ranges: their
+iterators refer into the hive, so they compose with
+<code class="sourceCode cpp">std<span class="op">::</span>views</code>
+and stay valid after the view object is gone, for as long as the hive’s
+own iterators would. Together the blocks visit exactly what
 <code class="sourceCode cpp">begin<span class="op">()</span></code>..<code class="sourceCode cpp">end<span class="op">()</span></code>
 visits, in the same order; empty reserved blocks are never visited.</p>
 <p><strong>Why the current interface cannot provide this.</strong>
@@ -2057,14 +2062,9 @@ and
 <code class="sourceCode cpp">trim_capacity<span class="op">()</span></code>.
 What the standard does not provide is any way to use blocks when
 traversing a hive: a program can neither count the active blocks nor
-find where one ends and the next begins. Splitting a hive into
-independent pieces of work therefore needs a linear pre-pass with
-<code class="sourceCode cpp">std<span class="op">::</span>distance</code>
-or
-<code class="sourceCode cpp">std<span class="op">::</span>next</code>,
-and the pieces it produces cut across blocks, so neighbouring tasks
-contend for the same block’s memory. Nothing in the iterator interface
-lets an implementation offer block boundaries without a new member.</p>
+find where one ends and the next begins. Nothing in the iterator
+interface lets an implementation offer block boundaries without a new
+member.</p>
 <p>This proposal completes that interface rather than adding a new
 concept. It makes the block a first-class part of the interface: a block
 view that can be obtained from the hive or from any element, measured
@@ -2091,7 +2091,11 @@ nothing over walking it by element.</li>
 over
 <code class="sourceCode cpp">blocks<span class="op">()</span></code> and
 a task library, and a sender’s <code class="sourceCode cpp">bulk</code>
-can do the same.</li>
+can do the same. Summing each block’s O(1)
+<code class="sourceCode cpp">size<span class="op">()</span></code>
+splits a hive into runs of whole blocks with equal numbers of elements,
+each within one block of its ideal share, in one pass over the blocks
+that touches no element.</li>
 <li>Inspection:
 <code class="sourceCode cpp">h<span class="op">.</span>blocks<span class="op">().</span>size<span class="op">()</span></code>
 and each block’s
@@ -2099,6 +2103,26 @@ and each block’s
 O(1), so
 <code class="sourceCode cpp">h<span class="op">.</span>size<span class="op">()</span> <span class="op">/</span> h<span class="op">.</span>blocks<span class="op">().</span>size<span class="op">()</span></code>
 is a constant-time fragmentation check.</li>
+</ul>
+<p><strong>Block access and parallel work.</strong> Handing a hive to
+several threads by block gives each task:</p>
+<ul>
+<li><em>Whole blocks.</em> No two tasks share a block, or its header and
+bitmap or skipfield.</li>
+<li><em>A known amount of work.</em> Each block view’s
+<code class="sourceCode cpp">size<span class="op">()</span></code> is
+O(1), so a task can split its share again, or a work-stealing scheduler
+can divide it, without visiting any element.</li>
+<li><em>The per-block fast path.</em> Each task runs
+<code class="sourceCode cpp">for_each</code> over its blocks with the
+tight loop of item 2.</li>
+<li><em>Output sized up front.</em>
+<code class="sourceCode cpp">h<span class="op">.</span>blocks<span class="op">().</span>size<span class="op">()</span></code>
+and each block’s
+<code class="sourceCode cpp">size<span class="op">()</span></code> are
+O(1), so a program can allocate one result slot or output buffer per
+block, of the right size, before any traversal, and each task writes
+only its own.</li>
 </ul>
 <p>The cost to an implementation is small. O(1)
 <code class="sourceCode cpp">blocks<span class="op">().</span>size<span class="op">()</span></code>
@@ -2807,8 +2831,11 @@ active block of a hive.
 <code class="sourceCode default cpp">block_type</code> and
 <code class="sourceCode default cpp">const_block_type</code> are block
 view types. Each models
-<code class="sourceCode default cpp">ranges::sized_range</code> and
-<code class="sourceCode default cpp">ranges::forward_range</code>, with
+<code class="sourceCode default cpp">ranges::bidirectional_range</code>,
+<code class="sourceCode default cpp">ranges::sized_range</code>,
+<code class="sourceCode default cpp">ranges::common_range</code>,
+<code class="sourceCode default cpp">ranges::view</code> and
+<code class="sourceCode default cpp">ranges::borrowed_range</code>, with
 iterator type <code class="sourceCode default cpp">iterator</code>
 (respectively
 <code class="sourceCode default cpp">const_iterator</code>), and is
@@ -2828,8 +2855,13 @@ effects, preconditions and return value of
 the elements of the block.</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><em>block-range</em> blocks() noexcept;</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><em>const-block-range</em> blocks() const noexcept;</span></code></pre></div>
-<p><span class="marginalizedparent"><a href="#pnum-9" id="pnum-9" class="marginalized">2</a></span> <em>Returns</em>: A sized forward
-range whose elements are block views of the active blocks of
+<p><span class="marginalizedparent"><a href="#pnum-9" id="pnum-9" class="marginalized">2</a></span> <em>Returns</em>: A range that models
+<code class="sourceCode default cpp">ranges::forward_range</code>,
+<code class="sourceCode default cpp">ranges::sized_range</code>,
+<code class="sourceCode default cpp">ranges::common_range</code>,
+<code class="sourceCode default cpp">ranges::view</code> and
+<code class="sourceCode default cpp">ranges::borrowed_range</code>,
+whose elements are block views of the active blocks of
 <code class="sourceCode default cpp">*this</code>, in iteration order.
 No block view in the range is empty. Concatenating the elements of the
 block views in order yields the sequence

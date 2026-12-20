@@ -685,9 +685,10 @@ public:
         return hive_.for_each(std::move(f));
     }
 
-    // What blocks() returns: H's blocks, each as a hive_block of checked iterators.
+    // What blocks() returns: H's blocks, each as a hive_block of checked iterators. Like H's, a
+    // sized, common forward range, a std::ranges::view and a borrowed range.
     template <bool C>
-    class block_range {
+    class block_range : public detail::hive_borrowed_view {
         using base_range =
             decltype(std::declval<std::conditional_t<C, const H&, H&>>().blocks());
         using base_iterator = decltype(std::declval<const base_range&>().begin());

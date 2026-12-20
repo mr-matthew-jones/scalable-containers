@@ -12,7 +12,9 @@
 
 #include <cstdio>
 #include <random>
+#include <type_traits>
 #include <utility>
+#include <ranges>
 
 namespace {
 
@@ -45,9 +47,26 @@ hive<int> varied_hive(std::mt19937_64& r, int round) {
 // blocks(): a forward, sized range of hive_block views over the active blocks
 // ================================================================================================
 
+// The range categories that blocks() and its block views promise, for the mutable and const
+// forms. blocks() is forward only (blocks are singly linked); a block view is as bidirectional
+// as the hive's iterators. Both are cheap non-owning handles: views and borrowed ranges.
+template <class R>
+constexpr bool is_block_range_v = std::ranges::forward_range<R> && !std::ranges::bidirectional_range<R> &&
+                                  std::ranges::sized_range<R> && std::ranges::common_range<R> &&
+                                  std::ranges::view<R> && std::ranges::borrowed_range<R>;
+template <class B>
+constexpr bool is_block_view_v = std::ranges::bidirectional_range<B> && std::ranges::sized_range<B> &&
+                                 std::ranges::common_range<B> && std::ranges::view<B> &&
+                                 std::ranges::borrowed_range<B> && std::is_trivially_copyable_v<B>;
+using MutableBlocks = decltype(std::declval<hive<int>&>().blocks());
+using ConstBlocks = decltype(std::declval<const hive<int>&>().blocks());
+static_assert(is_block_range_v<MutableBlocks> && is_block_range_v<ConstBlocks>);
+static_assert(is_block_view_v<std::ranges::range_value_t<MutableBlocks>> &&
+              is_block_view_v<std::ranges::range_value_t<ConstBlocks>>);
+static_assert(std::is_same_v<std::ranges::range_value_t<MutableBlocks>,
+                             decltype(std::declval<hive<int>&>().block(std::declval<hive<int>&>().cbegin()))>);
+
 TEST_F(HiveBlocks, IsASizedForwardRange) {
-    static_assert(std::ranges::sized_range<decltype(std::declval<hive<int>&>().blocks())>);
-    static_assert(std::ranges::sized_range<decltype(std::declval<const hive<int>&>().blocks())>);
     hive<int> empty;
     static_assert(std::forward_iterator<decltype(empty.blocks().begin())>);
     EXPECT_TRUE(empty.blocks().empty());

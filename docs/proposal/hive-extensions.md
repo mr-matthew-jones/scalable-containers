@@ -254,7 +254,10 @@ left as future work.
 
 `blocks()` returns the active blocks in iteration order as a sized forward range. Each element
 is a block view: a small value holding the block's first live element, its end, and its live
-count, which is itself a sized range of the hive's own iterators. Together the blocks visit
+count, which is itself a sized bidirectional range of the hive's own iterators. Both the range
+and its block views are cheap, non-owning views and borrowed ranges: their iterators refer into
+the hive, so they compose with `std::views` and stay valid after the view object is gone, for as
+long as the hive's own iterators would. Together the blocks visit
 exactly what `begin()`..`end()` visits, in the same order; empty reserved blocks are never
 visited.
 
@@ -263,11 +266,8 @@ specification, which describes them in detail. The wording describes elements as
 of the number of active blocks, and lets the user control block sizes through `hive_limits`,
 `block_capacity_limits()`, `block_capacity_hard_limits()`, `reshape()` and `trim_capacity()`.
 What the standard does not provide is any way to use blocks when traversing a hive: a program
-can neither count the active blocks nor find where one ends and the next begins. Splitting a
-hive into independent pieces of work therefore needs a linear pre-pass with `std::distance` or
-`std::next`, and the pieces it produces cut across blocks, so neighbouring tasks contend for the
-same block's memory. Nothing in the iterator interface lets an implementation offer block
-boundaries without a new member.
+can neither count the active blocks nor find where one ends and the next begins. Nothing in the
+iterator interface lets an implementation offer block boundaries without a new member.
 
 This proposal completes that interface rather than adding a new concept. It makes the block a
 first-class part of the interface: a block view that can be
@@ -281,9 +281,22 @@ let programs inspect and traverse each bucket (see the precedent below).
   block at a time, and a full loop through `blocks()` costs within about 10% of a plain loop, so
   walking a hive by block costs nothing over walking it by element.
 - Parallelism: blocks are the natural unit of parallel work. Our `parallel_for_each` is a few
-  lines over `blocks()` and a task library, and a sender's `bulk` can do the same.
+  lines over `blocks()` and a task library, and a sender's `bulk` can do the same. Summing each
+  block's O(1) `size()` splits a hive into runs of whole blocks with equal numbers of elements,
+  each within one block of its ideal share, in one pass over the blocks that touches no element.
 - Inspection: `h.blocks().size()` and each block's `size()` are O(1), so
   `h.size() / h.blocks().size()` is a constant-time fragmentation check.
+
+**Block access and parallel work.** Handing a hive to several threads by block gives each task:
+
+- _Whole blocks._ No two tasks share a block, or its header and bitmap or skipfield.
+- _A known amount of work._ Each block view's `size()` is O(1), so a task can split its share
+  again, or a work-stealing scheduler can divide it, without visiting any element.
+- _The per-block fast path._ Each task runs `for_each` over its blocks with the tight loop of
+  item 2.
+- _Output sized up front._ `h.blocks().size()` and each block's `size()` are O(1), so a program
+  can allocate one result slot or output buffer per block, of the right size, before any
+  traversal, and each task writes only its own.
 
 The cost to an implementation is small. O(1) `blocks().size()` needs a count of active blocks,
 which an implementation that does not already keep one must maintain on block allocation and
@@ -660,9 +673,9 @@ Add a new subclause after \[hive.operations\]:
 **Block access \[hive.blocks\]**
 
 [#]{.pnum} A _block view_ refers to one active block of a hive. `block_type` and
-`const_block_type` are block view types. Each models `ranges::sized_range` and
-`ranges::forward_range`, with iterator type `iterator` (respectively `const_iterator`), and is
-trivially copyable. For a block view `b`, `b.begin()`, `b.end()`, `b.size()` and `b.capacity()`
+`const_block_type` are block view types. Each models `ranges::bidirectional_range`,
+`ranges::sized_range`, `ranges::common_range`, `ranges::view` and `ranges::borrowed_range`, with
+iterator type `iterator` (respectively `const_iterator`), and is trivially copyable. For a block view `b`, `b.begin()`, `b.end()`, `b.size()` and `b.capacity()`
 are constant time; `b.size()` is the number of elements in the block, and `b.capacity()` is the
 number of elements the block can hold. `b.for_each(f)` has the effects, preconditions and return
 value of `for_each(f)` restricted to the elements of the block.
@@ -672,8 +685,9 @@ value of `for_each(f)` restricted to the elements of the block.
 @_const-block-range_@ blocks() const noexcept;
 ```
 
-[#]{.pnum} _Returns_: A sized forward range whose elements are block views of the active blocks
-of `*this`, in iteration order. No block view in the range is empty. Concatenating the elements
+[#]{.pnum} _Returns_: A range that models `ranges::forward_range`, `ranges::sized_range`,
+`ranges::common_range`, `ranges::view` and `ranges::borrowed_range`, whose elements are block
+views of the active blocks of `*this`, in iteration order. No block view in the range is empty. Concatenating the elements
 of the block views in order yields the sequence \[`begin()`, `end()`).
 
 [#]{.pnum} _Complexity_: Constant, as are the range's `size()` and each increment of its

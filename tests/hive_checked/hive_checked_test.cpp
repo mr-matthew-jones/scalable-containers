@@ -224,6 +224,17 @@ TYPED_TEST(DebugHive, OperationsAndErasure) {
 
 #if MMJ_HIVE_EXTENSIONS
 TYPED_TEST(DebugHive, Extensions) {
+    // blocks() keeps the categories of the wrapped hive's: a sized, common forward range of
+    // bidirectional block views, all views and borrowed ranges.
+    using R = decltype(std::declval<TypeParam&>().blocks());
+    using CR = decltype(std::declval<const TypeParam&>().blocks());
+    static_assert(std::ranges::forward_range<R> && std::ranges::sized_range<R> &&
+                  std::ranges::common_range<R> && std::ranges::view<R> && std::ranges::borrowed_range<R>);
+    static_assert(std::ranges::forward_range<CR> && std::ranges::sized_range<CR> &&
+                  std::ranges::view<CR> && std::ranges::borrowed_range<CR>);
+    static_assert(std::ranges::bidirectional_range<std::ranges::range_value_t<R>> &&
+                  std::ranges::view<std::ranges::range_value_t<R>> &&
+                  std::ranges::borrowed_range<std::ranges::range_value_t<R>>);
     TypeParam h(mc::hive_limits(8, 16));
     for (int i = 0; i < 200; ++i) h.insert(i);
     long sum = 0;
