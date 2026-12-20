@@ -1,9 +1,9 @@
 {
  "meta": {
   "hive": {
-   "date": "19 Dec 2026",
+   "date": "20 Dec 2026",
    "compiler": "GCC 13.3",
-   "machine": "4 logical CPUs, Intel Xeon Processor @ 2.30GHz",
+   "machine": "4 logical CPUs, Intel Xeon Processor @ 2.10GHz",
    "plf": true
   },
   "hive_blocks": {
@@ -232,34 +232,6 @@
    "value": 9.62,
    "unit": "ns"
   },
-  "hive.blocks.bitmap.50pct_occupancy.blocks": {
-   "value": 3.682,
-   "unit": "ns"
-  },
-  "hive.blocks.bitmap.50pct_occupancy.erase_if_scan": {
-   "value": 2.711,
-   "unit": "ns"
-  },
-  "hive.blocks.bitmap.50pct_occupancy.for_each": {
-   "value": 1.511,
-   "unit": "ns"
-  },
-  "hive.blocks.bitmap.50pct_occupancy.parallel_cheap": {
-   "value": 0.3949,
-   "unit": "ns"
-  },
-  "hive.blocks.bitmap.50pct_occupancy.parallel_heavy": {
-   "value": 2.603,
-   "unit": "ns"
-  },
-  "hive.blocks.bitmap.50pct_occupancy.plain": {
-   "value": 2.724,
-   "unit": "ns"
-  },
-  "hive.blocks.bitmap.50pct_occupancy.serial_heavy": {
-   "value": 11.67,
-   "unit": "ns"
-  },
   "hive.blocks.bitmap.10pct_occupancy.blocks": {
    "value": 7.392,
    "unit": "ns"
@@ -286,6 +258,34 @@
   },
   "hive.blocks.bitmap.10pct_occupancy.serial_heavy": {
    "value": 18.55,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_occupancy.blocks": {
+   "value": 3.682,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_occupancy.erase_if_scan": {
+   "value": 2.711,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_occupancy.for_each": {
+   "value": 1.511,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_occupancy.parallel_cheap": {
+   "value": 0.3949,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_occupancy.parallel_heavy": {
+   "value": 2.603,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_occupancy.plain": {
+   "value": 2.724,
+   "unit": "ns"
+  },
+  "hive.blocks.bitmap.50pct_occupancy.serial_heavy": {
+   "value": 11.67,
    "unit": "ns"
   },
   "hive.blocks.simple.100pct_occupancy.blocks": {
@@ -316,34 +316,6 @@
    "value": 9.075,
    "unit": "ns"
   },
-  "hive.blocks.simple.50pct_occupancy.blocks": {
-   "value": 2.953,
-   "unit": "ns"
-  },
-  "hive.blocks.simple.50pct_occupancy.erase_if_scan": {
-   "value": 3.949,
-   "unit": "ns"
-  },
-  "hive.blocks.simple.50pct_occupancy.for_each": {
-   "value": 2.936,
-   "unit": "ns"
-  },
-  "hive.blocks.simple.50pct_occupancy.parallel_cheap": {
-   "value": 0.5748,
-   "unit": "ns"
-  },
-  "hive.blocks.simple.50pct_occupancy.parallel_heavy": {
-   "value": 3.059,
-   "unit": "ns"
-  },
-  "hive.blocks.simple.50pct_occupancy.plain": {
-   "value": 2.992,
-   "unit": "ns"
-  },
-  "hive.blocks.simple.50pct_occupancy.serial_heavy": {
-   "value": 11.62,
-   "unit": "ns"
-  },
   "hive.blocks.simple.10pct_occupancy.blocks": {
    "value": 4.9,
    "unit": "ns"
@@ -370,6 +342,34 @@
   },
   "hive.blocks.simple.10pct_occupancy.serial_heavy": {
    "value": 15.24,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_occupancy.blocks": {
+   "value": 2.953,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_occupancy.erase_if_scan": {
+   "value": 3.949,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_occupancy.for_each": {
+   "value": 2.936,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_occupancy.parallel_cheap": {
+   "value": 0.5748,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_occupancy.parallel_heavy": {
+   "value": 3.059,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_occupancy.plain": {
+   "value": 2.992,
+   "unit": "ns"
+  },
+  "hive.blocks.simple.50pct_occupancy.serial_heavy": {
+   "value": 11.62,
    "unit": "ns"
   },
   "hive.blocks.skipfield.100pct_occupancy.blocks": {
@@ -400,34 +400,6 @@
    "value": 8.308,
    "unit": "ns"
   },
-  "hive.blocks.skipfield.50pct_occupancy.blocks": {
-   "value": 4.247,
-   "unit": "ns"
-  },
-  "hive.blocks.skipfield.50pct_occupancy.erase_if_scan": {
-   "value": 4.58,
-   "unit": "ns"
-  },
-  "hive.blocks.skipfield.50pct_occupancy.for_each": {
-   "value": 2.106,
-   "unit": "ns"
-  },
-  "hive.blocks.skipfield.50pct_occupancy.parallel_cheap": {
-   "value": 0.3952,
-   "unit": "ns"
-  },
-  "hive.blocks.skipfield.50pct_occupancy.parallel_heavy": {
-   "value": 2.762,
-   "unit": "ns"
-  },
-  "hive.blocks.skipfield.50pct_occupancy.plain": {
-   "value": 3.85,
-   "unit": "ns"
-  },
-  "hive.blocks.skipfield.50pct_occupancy.serial_heavy": {
-   "value": 11.36,
-   "unit": "ns"
-  },
   "hive.blocks.skipfield.10pct_occupancy.blocks": {
    "value": 6.438,
    "unit": "ns"
@@ -454,6 +426,34 @@
   },
   "hive.blocks.skipfield.10pct_occupancy.serial_heavy": {
    "value": 16.61,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_occupancy.blocks": {
+   "value": 4.247,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_occupancy.erase_if_scan": {
+   "value": 4.58,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_occupancy.for_each": {
+   "value": 2.106,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_occupancy.parallel_cheap": {
+   "value": 0.3952,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_occupancy.parallel_heavy": {
+   "value": 2.762,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_occupancy.plain": {
+   "value": 3.85,
+   "unit": "ns"
+  },
+  "hive.blocks.skipfield.50pct_occupancy.serial_heavy": {
+   "value": 11.36,
    "unit": "ns"
   },
   "hive.build_small.100_element_hive.8B.bitmap": {
@@ -513,7 +513,7 @@
    "unit": "ns"
   },
   "hive.get_iterator.100M_elements.8B.simple": {
-   "value": 96855.469,
+   "value": 261.46,
    "unit": "ns"
   },
   "hive.get_iterator.100M_elements.8B.skipfield": {
@@ -529,7 +529,7 @@
    "unit": "ns"
   },
   "hive.get_iterator.100k_elements.8B.simple": {
-   "value": 28.804,
+   "value": 24.343,
    "unit": "ns"
   },
   "hive.get_iterator.100k_elements.8B.skipfield": {
@@ -545,7 +545,7 @@
    "unit": "ns"
   },
   "hive.get_iterator.10M_elements.8B.simple": {
-   "value": 1396.88,
+   "value": 80.975,
    "unit": "ns"
   },
   "hive.get_iterator.10M_elements.8B.skipfield": {
@@ -561,7 +561,7 @@
    "unit": "ns"
   },
   "hive.get_iterator.10k_elements.8B.simple": {
-   "value": 14.92,
+   "value": 15.676,
    "unit": "ns"
   },
   "hive.get_iterator.10k_elements.8B.skipfield": {
@@ -577,7 +577,7 @@
    "unit": "ns"
   },
   "hive.get_iterator.1M_elements.8B.simple": {
-   "value": 198.332,
+   "value": 44.464,
    "unit": "ns"
   },
   "hive.get_iterator.1M_elements.8B.skipfield": {
@@ -593,7 +593,7 @@
    "unit": "ns"
   },
   "hive.get_iterator_occupancy.10M_slots_100pct_occupied.8B.simple": {
-   "value": 1463.857,
+   "value": 86.57,
    "unit": "ns"
   },
   "hive.get_iterator_occupancy.10M_slots_100pct_occupied.8B.skipfield": {
@@ -609,7 +609,7 @@
    "unit": "ns"
   },
   "hive.get_iterator_occupancy.10M_slots_10pct_occupied.8B.simple": {
-   "value": 1451.696,
+   "value": 80.102,
    "unit": "ns"
   },
   "hive.get_iterator_occupancy.10M_slots_10pct_occupied.8B.skipfield": {
@@ -625,7 +625,7 @@
    "unit": "ns"
   },
   "hive.get_iterator_occupancy.10M_slots_50pct_occupied.8B.simple": {
-   "value": 1449.085,
+   "value": 86.198,
    "unit": "ns"
   },
   "hive.get_iterator_occupancy.10M_slots_50pct_occupied.8B.skipfield": {
@@ -1464,70 +1464,6 @@
    "value": 9.567,
    "unit": "ns"
   },
-  "hive.ops.for_each_90pct_occupancy_scattered.64B.bitmap": {
-   "value": 3.447,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_90pct_occupancy_scattered.64B.plf": {
-   "value": 4.243,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_90pct_occupancy_scattered.64B.simple": {
-   "value": 4.877,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_90pct_occupancy_scattered.64B.skipfield": {
-   "value": 4.421,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_90pct_occupancy_scattered.8B.bitmap": {
-   "value": 0.549,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_90pct_occupancy_scattered.8B.plf": {
-   "value": 1.554,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_90pct_occupancy_scattered.8B.simple": {
-   "value": 1.652,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_90pct_occupancy_scattered.8B.skipfield": {
-   "value": 1.656,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_99pct_occupancy_scattered.64B.bitmap": {
-   "value": 3.041,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_99pct_occupancy_scattered.64B.plf": {
-   "value": 3.398,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_99pct_occupancy_scattered.64B.simple": {
-   "value": 4.608,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_99pct_occupancy_scattered.64B.skipfield": {
-   "value": 3.714,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_99pct_occupancy_scattered.8B.bitmap": {
-   "value": 0.562,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_99pct_occupancy_scattered.8B.plf": {
-   "value": 0.575,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_99pct_occupancy_scattered.8B.simple": {
-   "value": 1.625,
-   "unit": "ns"
-  },
-  "hive.ops.for_each_99pct_occupancy_scattered.8B.skipfield": {
-   "value": 1.663,
-   "unit": "ns"
-  },
   "hive.ops.for_each_50pct_occupancy_clustered_runs_of_32.64B.bitmap": {
    "value": 3.695,
    "unit": "ns"
@@ -1590,6 +1526,70 @@
   },
   "hive.ops.for_each_50pct_occupancy_scattered.8B.skipfield": {
    "value": 1.684,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_90pct_occupancy_scattered.64B.bitmap": {
+   "value": 3.447,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_90pct_occupancy_scattered.64B.plf": {
+   "value": 4.243,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_90pct_occupancy_scattered.64B.simple": {
+   "value": 4.877,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_90pct_occupancy_scattered.64B.skipfield": {
+   "value": 4.421,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_90pct_occupancy_scattered.8B.bitmap": {
+   "value": 0.549,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_90pct_occupancy_scattered.8B.plf": {
+   "value": 1.554,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_90pct_occupancy_scattered.8B.simple": {
+   "value": 1.652,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_90pct_occupancy_scattered.8B.skipfield": {
+   "value": 1.656,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_99pct_occupancy_scattered.64B.bitmap": {
+   "value": 3.041,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_99pct_occupancy_scattered.64B.plf": {
+   "value": 3.398,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_99pct_occupancy_scattered.64B.simple": {
+   "value": 4.608,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_99pct_occupancy_scattered.64B.skipfield": {
+   "value": 3.714,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_99pct_occupancy_scattered.8B.bitmap": {
+   "value": 0.562,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_99pct_occupancy_scattered.8B.plf": {
+   "value": 0.575,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_99pct_occupancy_scattered.8B.simple": {
+   "value": 1.625,
+   "unit": "ns"
+  },
+  "hive.ops.for_each_99pct_occupancy_scattered.8B.skipfield": {
+   "value": 1.663,
    "unit": "ns"
   },
   "hive.ops.for_each_dense.64B.bitmap": {
@@ -1688,70 +1688,6 @@
    "value": 9.557,
    "unit": "ns"
   },
-  "hive.ops.iterate_90pct_occupancy_scattered.64B.bitmap": {
-   "value": 7.368,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_90pct_occupancy_scattered.64B.plf": {
-   "value": 4.565,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_90pct_occupancy_scattered.64B.simple": {
-   "value": 6.232,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_90pct_occupancy_scattered.64B.skipfield": {
-   "value": 3.391,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_90pct_occupancy_scattered.8B.bitmap": {
-   "value": 1.834,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_90pct_occupancy_scattered.8B.plf": {
-   "value": 1.666,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_90pct_occupancy_scattered.8B.simple": {
-   "value": 1.676,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_90pct_occupancy_scattered.8B.skipfield": {
-   "value": 1.739,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_75pct_occupancy_scattered.64B.bitmap": {
-   "value": 11.189,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_75pct_occupancy_scattered.64B.plf": {
-   "value": 4.528,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_75pct_occupancy_scattered.64B.simple": {
-   "value": 4.741,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_75pct_occupancy_scattered.64B.skipfield": {
-   "value": 3.405,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_75pct_occupancy_scattered.8B.bitmap": {
-   "value": 1.683,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_75pct_occupancy_scattered.8B.plf": {
-   "value": 1.676,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_75pct_occupancy_scattered.8B.simple": {
-   "value": 1.688,
-   "unit": "ns"
-  },
-  "hive.ops.iterate_75pct_occupancy_scattered.8B.skipfield": {
-   "value": 2.104,
-   "unit": "ns"
-  },
   "hive.ops.iterate_50pct_occupancy_clustered_runs_of_32.64B.bitmap": {
    "value": 4.105,
    "unit": "ns"
@@ -1814,6 +1750,70 @@
   },
   "hive.ops.iterate_50pct_occupancy_scattered.8B.skipfield": {
    "value": 2.154,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_75pct_occupancy_scattered.64B.bitmap": {
+   "value": 11.189,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_75pct_occupancy_scattered.64B.plf": {
+   "value": 4.528,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_75pct_occupancy_scattered.64B.simple": {
+   "value": 4.741,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_75pct_occupancy_scattered.64B.skipfield": {
+   "value": 3.405,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_75pct_occupancy_scattered.8B.bitmap": {
+   "value": 1.683,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_75pct_occupancy_scattered.8B.plf": {
+   "value": 1.676,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_75pct_occupancy_scattered.8B.simple": {
+   "value": 1.688,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_75pct_occupancy_scattered.8B.skipfield": {
+   "value": 2.104,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_90pct_occupancy_scattered.64B.bitmap": {
+   "value": 7.368,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_90pct_occupancy_scattered.64B.plf": {
+   "value": 4.565,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_90pct_occupancy_scattered.64B.simple": {
+   "value": 6.232,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_90pct_occupancy_scattered.64B.skipfield": {
+   "value": 3.391,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_90pct_occupancy_scattered.8B.bitmap": {
+   "value": 1.834,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_90pct_occupancy_scattered.8B.plf": {
+   "value": 1.666,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_90pct_occupancy_scattered.8B.simple": {
+   "value": 1.676,
+   "unit": "ns"
+  },
+  "hive.ops.iterate_90pct_occupancy_scattered.8B.skipfield": {
+   "value": 1.739,
    "unit": "ns"
   },
   "hive.ops.iterate_dense.64B.bitmap": {
@@ -1889,7 +1889,7 @@
    "unit": "us"
   },
   "hive.ops.splice_25pct_of_n.64B.simple": {
-   "value": 2.054,
+   "value": 6.664,
    "unit": "us"
   },
   "hive.ops.splice_25pct_of_n.64B.skipfield": {
@@ -1905,7 +1905,7 @@
    "unit": "us"
   },
   "hive.ops.splice_25pct_of_n.8B.simple": {
-   "value": 0.788,
+   "value": 5.638,
    "unit": "us"
   },
   "hive.ops.splice_25pct_of_n.8B.skipfield": {
@@ -1969,7 +1969,7 @@
    "unit": "us"
   },
   "hive.workload.entity_frame_10k_entities_10pct_churn.32B.simple": {
-   "value": 49.947,
+   "value": 64.99,
    "unit": "us"
   },
   "hive.workload.entity_frame_10k_entities_10pct_churn.32B.skipfield": {
@@ -1985,7 +1985,7 @@
    "unit": "us"
   },
   "hive.workload.entity_frame_10k_entities_1pct_churn.32B.simple": {
-   "value": 19.458,
+   "value": 25.808,
    "unit": "us"
   },
   "hive.workload.entity_frame_10k_entities_1pct_churn.32B.skipfield": {
@@ -2001,7 +2001,7 @@
    "unit": "us"
   },
   "hive.workload.entity_frame_200k_entities_10pct_churn.32B.simple": {
-   "value": 2997.281,
+   "value": 2338.264,
    "unit": "us"
   },
   "hive.workload.entity_frame_200k_entities_10pct_churn.32B.skipfield": {
@@ -2017,7 +2017,7 @@
    "unit": "us"
   },
   "hive.workload.entity_frame_200k_entities_1pct_churn.32B.simple": {
-   "value": 744.389,
+   "value": 616.454,
    "unit": "us"
   },
   "hive.workload.entity_frame_200k_entities_1pct_churn.32B.skipfield": {
@@ -2033,7 +2033,7 @@
    "unit": "ns"
   },
   "hive.workload.handle_pool_10k_objects_erase_by_pointer_insert.32B.simple": {
-   "value": 28.68,
+   "value": 36.559,
    "unit": "ns"
   },
   "hive.workload.handle_pool_10k_objects_erase_by_pointer_insert.32B.skipfield": {

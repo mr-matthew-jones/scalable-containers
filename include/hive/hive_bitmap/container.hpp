@@ -437,12 +437,15 @@ public:
         if (n <= capacity_) {
             return;
         }
-        if (n > max_size()) {
-            throw std::length_error("hive_bitmap::reserve: n > max_size()");
-        }
+        const size_type most = max_size();
         while (capacity_ < n) {
-            const size_type want = std::clamp<size_type>(n - capacity_, limits_.min, limits_.max);
-            push_reserved(allocate_group(want, limits_.max));
+            const detail::reserve_step step = detail::next_reserve_step(capacity_, n, limits_);
+            if (n > most || step.total > most) {
+                throw std::length_error("hive_bitmap::reserve: capacity would exceed max_size()");
+            }
+            // Bonus slots may fill the block up to limits_.max, but never past max_size().
+            const size_type room = most - (step.total - step.block);
+            push_reserved(allocate_group(step.block, std::min<size_type>(limits_.max, room)));
         }
     }
 
@@ -1082,7 +1085,7 @@ typename hive_bitmap<T, A>::size_type erase_if(hive_bitmap<T, A>& c, Pred pred) 
 template <class T, class A, class U = T>
 typename hive_bitmap<T, A>::size_type erase(hive_bitmap<T, A>& c,
                                                      const U& value) {
-    return erase_if(c, [&](const T& e) { return e == value; });
+    return erase_if(c, [&](const T& e) -> bool { return e == value; });
 }
 
 // ---- Deduction guides ---------------------------------------------------------------------------

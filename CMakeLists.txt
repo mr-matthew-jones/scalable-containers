@@ -329,6 +329,7 @@ foreach(e ex_hive ex_get_iterator ex_limits delaunay)
     mmj_test(hive.${e} ${EX}/hive/${e}.cpp LIBS mmj::hive LABELS "hive;example")
 endforeach()
 mmj_gtest(hive.allocator_check ${TS}/hive/allocator_check.cpp LIBS mmj::hive LABELS hive)
+mmj_gtest(hive.address_index_test ${TS}/hive/address_index_test.cpp LIBS mmj::hive LABELS hive)
 mmj_gtest(hive.cached_iterator_check ${TS}/hive/cached_iterator_check.cpp LIBS mmj::hive LABELS hive)
 
 # hive_checked<H> (hive_checked.hpp), the opt-in checked wrapper: correct use raises no alarms, and

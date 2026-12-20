@@ -22,8 +22,8 @@
 //   hive_simple.hpp           The reference. Short and straightforward:
 //                                each iterator is a block pointer and an index,
 //                                block headers sit in their own allocations,
-//                                and get_iterator(p) searches the blocks one by
-//                                one. Read this one to learn how a hive works,
+//                                and get_iterator(p) searches an address-ordered
+//                                index of the blocks, O(log B). Read this one to learn how a hive works,
 //                                or use it when simplicity, small hives or
 //                                insert/erase speed matter most.
 //
