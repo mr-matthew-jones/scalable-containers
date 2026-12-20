@@ -5,7 +5,7 @@
   <meta name="generator" content="mpark/wg21" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="dcterms.date" content="2026-12-20" />
-  <title>Scalable `std::hive`: constant-time `get_iterator` and block
+  <title>Scalable `std::hive`: logarithmic `get_iterator` and block
 traversal</title>
   <style>
 
@@ -1513,7 +1513,7 @@ background-color: #4b6345;
 <header class="toc-mobile-bar">
 <div class="toc-mobile-title">Scalable
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>:
-constant-time <code class="sourceCode cpp">get_iterator</code> and block
+logarithmic <code class="sourceCode cpp">get_iterator</code> and block
 traversal</div>
 <form class="view-controls">
 <fieldset class="theme-switcher">
@@ -1548,7 +1548,7 @@ traversal</div>
 <div class="toc-dialog-eyebrow">Contents</div>
 <h2 id="toc-dialog-title" class="toc-dialog-title">Scalable
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>:
-constant-time <code class="sourceCode cpp">get_iterator</code> and block
+logarithmic <code class="sourceCode cpp">get_iterator</code> and block
 traversal</h2>
 </div>
 <button class="toc-dialog-close" type="button" aria-label="Close table of contents">×</button>
@@ -1560,7 +1560,7 @@ traversal</h2>
 <header id="title-block-header">
 <h1 class="title" style="text-align:center">Scalable
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>:
-constant-time <code class="sourceCode cpp">get_iterator</code> and block
+logarithmic <code class="sourceCode cpp">get_iterator</code> and block
 traversal</h1>
 <table>
   <tr>
@@ -1610,7 +1610,7 @@ traversal</h1>
 <li><a href="#motivation" id="toc-motivation"><span class="toc-section-number">2</span> Motivation</a></li>
 <li><a href="#proposed-extensions" id="toc-proposed-extensions"><span class="toc-section-number">3</span> Proposed extensions</a>
 <ul>
-<li><a href="#constant-time-get_iterator" id="toc-constant-time-get_iterator"><span class="toc-section-number">3.1</span> Constant-time
+<li><a href="#logarithmic-get_iterator" id="toc-logarithmic-get_iterator"><span class="toc-section-number">3.1</span> Logarithmic
 <code class="sourceCode cpp">get_iterator<span class="op">()</span></code></a></li>
 <li><a href="#member-for_eachf" id="toc-member-for_eachf"><span class="toc-section-number">3.2</span> Member
 <code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code></a></li>
@@ -1645,7 +1645,7 @@ prefetching</a></li>
 <li><a href="#proposed-polls" id="toc-proposed-polls"><span class="toc-section-number">9</span> Proposed polls</a></li>
 <li><a href="#wording" id="toc-wording"><span class="toc-section-number">10</span> Wording</a>
 <ul>
-<li><a href="#hive.operations-constant-time-get_iterator" id="toc-hive.operations-constant-time-get_iterator"><span class="toc-section-number">10.1</span> [hive.operations]: constant-time
+<li><a href="#hive.operations-logarithmic-get_iterator" id="toc-hive.operations-logarithmic-get_iterator"><span class="toc-section-number">10.1</span> [hive.operations]: logarithmic
 <code class="sourceCode cpp">get_iterator</code></a></li>
 <li><a href="#hive.overview-synopsis" id="toc-hive.overview-synopsis"><span class="toc-section-number">10.2</span> [hive.overview]:
 synopsis</a></li>
@@ -1664,8 +1664,9 @@ subclause</a></li>
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>
 (<a href="https://wg21.link/p0447">P0447</a>), in priority order:</p>
 <ol type="1">
-<li>a constant-time complexity requirement for
-<code class="sourceCode cpp">get_iterator<span class="op">()</span></code>;</li>
+<li>a complexity requirement for
+<code class="sourceCode cpp">get_iterator<span class="op">()</span></code>
+logarithmic in the number of active blocks, in place of linear;</li>
 <li>a member
 <code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>
 whose function object may not insert or erase;</li>
@@ -1677,12 +1678,13 @@ to find the block holding an element.</li>
 </ol>
 <p>The extensions make
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>
-scalable in two senses. First, item 1 removes the only per-element
-operation whose cost grows with the container, so every per-element
-operation is constant time whatever the hive’s size. Second, items 2 and
-3 let work scale across cores: blocks can be gathered and dispatched as
-independent tasks in time proportional to the number of blocks, and
-their O(1)
+scalable in two senses. First, item 1 changes the only per-element
+operation whose cost grows in proportion to the container, so that no
+per-element operation grows faster than the logarithm of the hive’s
+size; constant time stays permitted, and is what our implementation
+provides. Second, items 2 and 3 let work scale across cores: blocks can
+be gathered and dispatched as independent tasks in time proportional to
+the number of blocks, and their O(1)
 <code class="sourceCode cpp">size<span class="op">()</span></code> lets
 a scheduler balance the load, which the current interface, with no way
 to find block boundaries short of a linear pass over the elements,
@@ -1690,12 +1692,14 @@ cannot do.</p>
 <p>Together they target large datasets, of hundreds of millions of
 elements, where a hive’s constant-time guarantees matter most. On a
 common workload, erasing elements through stored pointers, item 1 turns
-a quadratic loop into a linear one: projected from measured per-call
-times, erasing 10% of a 100M-element hive takes 0.82 s instead of 6.8
-minutes (block search) or 10.9 hours (the reference implementation), a
-speed-up of roughly 500 to 48,000 times. The gap grows in proportion to
-the hive’s size. The author uses these extensions in production on large
-datasets, where loops built on a block-searching
+a quadratic loop into one that grows only logarithmically faster than
+the number of erasures. With our constant-time implementation, projected
+from measured per-call times, erasing 10% of a 100M-element hive takes
+0.82 s instead of 6.8 minutes (block search) or 10.9 hours (the
+reference implementation), a speed-up of roughly 500 to 48,000 times.
+The gap grows in proportion to the hive’s size. The author uses these
+extensions in production on large datasets, where loops built on a
+block-searching
 <code class="sourceCode cpp">get_iterator<span class="op">()</span></code>
 would run for hours. Items 2 and 3 speed up traversal:
 <code class="sourceCode cpp">for_each</code> is up to 2 times faster
@@ -1767,11 +1771,13 @@ the pointers held by their neighbours.</li>
 found by neighbour pointers is erased and refilled (Bowyer–Watson
 Delaunay, adaptive refinement).</li>
 </ul>
-<p>The proposed constant-time guarantee bounds the cost of such a loop
-by the number of erasures, whatever the hive’s size, so plain pointers
-can serve as handles with no side table. Without it, clients keep a
-parallel iterator table (often 16 extra bytes per element, plus a second
-structure to keep in step) or give up on
+<p>The proposed bound limits each lookup to the logarithm of the number
+of blocks, so the loop grows little faster than the number of erasures,
+and plain pointers can serve as handles with no side table. An
+implementation that provides constant time, as ours does, makes the
+loop’s cost proportional to the number of erasures. Without it, clients
+keep a parallel iterator table (often 16 extra bytes per element, plus a
+second structure to keep in step) or give up on
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>.
 Projected from measured per-call times, at 100M elements the difference
 is minutes or hours against under a second (see <a href="#performance">Performance</a>).</p>
@@ -1803,20 +1809,22 @@ importantly, it lets the visitor be compiled into a per-block loop that
 the optimiser can treat as plain array code (see <a href="#implementation-latitude-informative">Implementation
 latitude</a>).</p>
 <h1 data-number="3" id="proposed-extensions"><span class="header-section-number">3</span> Proposed extensions<a href="#proposed-extensions" class="self-link"></a></h1>
-<h2 data-number="3.1" id="constant-time-get_iterator"><span class="header-section-number">3.1</span> Constant-time
-<code class="sourceCode cpp">get_iterator<span class="op">()</span></code><a href="#constant-time-get_iterator" class="self-link"></a></h2>
+<h2 data-number="3.1" id="logarithmic-get_iterator"><span class="header-section-number">3.1</span> Logarithmic
+<code class="sourceCode cpp">get_iterator<span class="op">()</span></code><a href="#logarithmic-get_iterator" class="self-link"></a></h2>
 <p>Change the complexity of
 <code class="sourceCode cpp">get_iterator<span class="op">(</span>const_pointer p<span class="op">)</span></code>
-from linear in the number of active blocks to constant. The signature
-and semantics do not change, so no user code changes.</p>
+from linear in the number of active blocks to logarithmic in the number
+of active blocks. The signature and semantics do not change, so no user
+code changes. Constant time meets the new bound and stays permitted.</p>
 <p><strong>Rationale.</strong></p>
 <ol type="1">
 <li><em>Consistency.</em> Insertion, erasure, dereference and increment
 are all constant time (increment amortised).
 <code class="sourceCode cpp">get_iterator</code> is the only per-element
-operation whose bound grows with the container, yet it is the operation
-that makes the hive’s stable addresses useful: it turns a stored pointer
-back into an iterator the program can erase or iterate from.</li>
+operation whose bound grows in proportion to the container, yet it is
+the operation that makes the hive’s stable addresses useful: it turns a
+stored pointer back into an iterator the program can erase or iterate
+from.</li>
 <li><em>The current bound is effectively O(N).</em> As shown in the
 Motivation, <em>B</em> is at least <em>N</em> / <em>C</em>. The existing
 bound therefore differs from a linear search of the elements only by the
@@ -1831,16 +1839,35 @@ code that must run on every conforming implementation cannot rely on it.
 Such code keeps a parallel table of iterators, which costs memory per
 element and must be kept in step with the hive, undoing the reason for
 choosing it.</li>
-<li><em>Implementability.</em> Constant time is achievable at small cost
-in memory and with no change to the complexity of any other operation.
-<a href="#implementation-experience">Implementation experience</a>
-describes one technique, and it is not a costly one: with it, our bitmap
-hive’s total memory overhead at 1M 8-byte elements is 6%, against 16%
-for plf::hive. The requirement does not prescribe the technique.</li>
-<li><em>Fallback.</em> If constant time proves too constraining for some
-platforms, O(log <em>B</em>) still removes the quadratic loop, and is
-achievable with no pointer arithmetic (see <a href="#design-alternatives">Design alternatives</a>). The polls ask
-about both bounds.</li>
+<li><em>Implementability on every platform.</em> The bound can be met
+portably. An implementation keeps its active blocks in an index ordered
+by block address, a balanced tree or similar, compared with
+<code class="sourceCode cpp">std<span class="op">::</span>less</code>,
+which gives a strict total order over all pointers.
+<code class="sourceCode cpp">get_iterator<span class="op">(</span>p<span class="op">)</span></code>
+finds the last block whose start is not after
+<code class="sourceCode cpp">p</code>. The index changes only when a
+block becomes active or stops being active, not on every insertion or
+erasure, and it needs no change to the block layout and no assumption
+about how pointers convert to integers.</li>
+<li><em>Insertion and erasure keep their bounds.</em> Updating the index
+costs O(log <em>B</em>) when a block is allocated or freed: at most once
+per <em>C</em> insertions, so O(log <em>B</em> / <em>C</em>) amortised
+per insertion. Container complexity requirements count operations on the
+contained objects ([container.requirements.pre]), and index updates
+perform none, so the constant bounds for
+<code class="sourceCode cpp">emplace</code> and
+<code class="sourceCode cpp">insert</code> ([hive.modifiers]) are not
+affected. Erasure that empties a block is already allowed time linear in
+the number of blocks ([hive.modifiers]), so removing the block from the
+index is well within its bound.</li>
+<li><em>Constant time remains available.</em> <a href="#implementation-experience">Implementation experience</a>
+describes a constant-time technique that relies on flat addressing, at
+small cost in memory: with it, our bitmap hive’s total memory overhead
+at 1M 8-byte elements is 6%, against 16% for plf::hive. Implementations
+on platforms where it applies can offer it as a quality of
+implementation; the polls ask whether constant time should be required
+instead.</li>
 </ol>
 <p><strong>What does not change.</strong> The signature, the
 <code class="sourceCode cpp"><span class="kw">noexcept</span></code>
@@ -2255,13 +2282,14 @@ any insertion into or erasure from the hive inside
 <code class="sourceCode cpp">for_each</code> or
 <code class="sourceCode cpp">erase_if</code>: the precondition of item 2
 is checkable at run time in a debugging build.</p>
-<p>Constant-time
+<p>Our implementation goes beyond the proposed bound: its
 <code class="sourceCode cpp">get_iterator<span class="op">()</span></code>
-uses <strong>markers</strong>: every <em>M</em> bytes of block memory,
-<em>M</em> a power of two, one slot holds a link to its block. Rounding
-an element’s address down to a multiple of <em>M</em> finds a marker, so
-pointer to iterator is one dependent memory read at any hive size. The
-slots a marker overlaps are never used for elements.</p>
+is constant time. It uses <strong>markers</strong>: every <em>M</em>
+bytes of block memory, <em>M</em> a power of two, one slot holds a link
+to its block. Rounding an element’s address down to a multiple of
+<em>M</em> finds a marker, so pointer to iterator is one dependent
+memory read at any hive size. The slots a marker overlaps are never used
+for elements.</p>
 <p>The costs:</p>
 <ul>
 <li><strong>Memory.</strong> One slot in every <em>M</em> bytes is lost
@@ -2278,18 +2306,17 @@ rounds the value down to a multiple of <em>M</em> and converts it back.
 The standard leaves the meaning of a pointer’s integer value
 implementation-defined, so this relies on the integer being the address,
 as it is on every mainstream platform. A standard library is written for
-known platforms and can rely on what they guarantee; the proposed bound
-does not require this technique, and a library on a platform without
-flat addressing can meet it another way (see <a href="#design-alternatives">Design alternatives</a>). The search that
-C++26 permits is portable without the assumption: the built-in
-<code class="sourceCode cpp"><span class="op">&lt;</span></code> between
-pointers into different blocks gives an unspecified result, but
+known platforms and can rely on what they guarantee. The proposed bound
+does not require this technique: the address-ordered index described
+under item 1 meets it portably, since
 <code class="sourceCode cpp">std<span class="op">::</span>less</code>
-gives a strict total order over all pointers, so a library can test
-which block’s address range holds a pointer. Fancy-pointer allocators
-work if memory moves only by multiples of <em>M</em> (our default cap is
-4096). Capability hardware such as CHERI needs a different scheme (see
-<a href="#open-questions">Open questions</a>).</li>
+gives a strict total order over all pointers, where the built-in
+<code class="sourceCode cpp"><span class="op">&lt;</span></code> between
+pointers into different blocks gives an unspecified result.
+Fancy-pointer allocators work if memory moves only by multiples of
+<em>M</em> (our default cap is 4096). Capability hardware such as CHERI
+needs a different scheme (see <a href="#open-questions">Open
+questions</a>).</li>
 </ul>
 <p>The library’s
 <code class="sourceCode cpp">reshape<span class="op">()</span></code>
@@ -2468,8 +2495,12 @@ per-call times (lookups only):</p>
 </div>
 <p>With markers each call stays one memory read, at most 82 ns once the
 hive outgrows the cache, so the loop grows with the number of erasures.
-With block search each call itself grows 7–46 times for every tenfold
-growth of the hive: that is the quadratic loop of the Motivation.</p>
+We have not measured an address-ordered index; each lookup there would
+cost a tree search of about log<sub>2</sub> <em>B</em> steps (about 15
+at 100M 8-byte elements in our bitmap layout), more than one read but
+far below a block search. With block search each call itself grows 7–46
+times for every tenfold growth of the hive: that is the quadratic loop
+of the Motivation.</p>
 <h2 data-number="6.2" id="for_each-against-a-loop"><span class="header-section-number">6.2</span>
 <code class="sourceCode cpp">for_each</code> against a loop<a href="#for_each-against-a-loop" class="self-link"></a></h2>
 <p>1M 8-byte elements, ns per element:</p>
@@ -2647,15 +2678,13 @@ a 3.3× speed-up.</p>
 <p><strong>Item 1.</strong> The complexity change is the only part of
 this paper that can affect an implementation that has already shipped.
 An implementation that searches its blocks, as plf::hive does, would
-need new state to meet either bound: markers inside its blocks for the
-technique described here, or an index of block addresses for O(log
-<em>B</em>) or for a constant-time radix index (see <a href="#design-alternatives">Design alternatives</a>). An index kept in
-the hive object changes the object’s size, and markers change the block
-layout; either is an ABI break for an implementation that has promised a
-stable ABI. The logarithmic bound is therefore not a way to avoid an ABI
-change, only a way to avoid pointer arithmetic. The practical
-consequence is one of timing: the change is cheapest before
-implementations ship
+need new state to meet the logarithmic bound: an index of block
+addresses kept in the hive object, which changes the object’s size.
+Markers, for constant time, change the block layout instead. Either is
+an ABI break for an implementation that has promised a stable ABI, so
+the logarithmic bound does not avoid an ABI change; what it avoids is
+pointer arithmetic. The practical consequence is one of timing: the
+change is cheapest before implementations ship
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>
 with ABI guarantees.</p>
 <p><strong>Items 2 and 3.</strong> Both are additions. A conforming
@@ -2705,7 +2734,7 @@ for.</p>
 <td>bumped to
 <code class="sourceCode cpp"><span class="dv">20</span><span class="er">XXXXL</span></code></td>
 <td><code class="sourceCode cpp">get_iterator<span class="op">()</span></code>
-is constant time</td>
+is logarithmic in the number of blocks</td>
 </tr>
 <tr>
 <td><code class="sourceCode cpp">__cpp_lib_hive_for_each</code></td>
@@ -2750,8 +2779,9 @@ switch.</p>
 <code class="sourceCode cpp">std<span class="op">::</span>hive<span class="op">::</span>get_iterator</code>
 to have a complexity better than linear in the number of active
 blocks.</li>
-<li>If (1): the bound should be constant, as proposed. If not constant,
-O(log <em>B</em>).</li>
+<li>If (1): the bound should be logarithmic in the number of active
+blocks, as proposed, with constant time permitted. Alternatively,
+constant time should be required.</li>
 <li>We want a member
 <code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>
 on
@@ -2770,8 +2800,8 @@ LEWG), in separate papers if the group prefers.</li>
 <h1 data-number="10" id="wording"><span class="header-section-number">10</span> Wording<a href="#wording" class="self-link"></a></h1>
 <p>This is a sketch, relative to the C++26 working draft. Section names
 are those of the hive subclauses.</p>
-<h2 data-number="10.1" id="hive.operations-constant-time-get_iterator"><span class="header-section-number">10.1</span> [hive.operations]:
-constant-time <code class="sourceCode cpp">get_iterator</code><a href="#hive.operations-constant-time-get_iterator" class="self-link"></a></h2>
+<h2 data-number="10.1" id="hive.operations-logarithmic-get_iterator"><span class="header-section-number">10.1</span> [hive.operations]: logarithmic
+<code class="sourceCode cpp">get_iterator</code><a href="#hive.operations-logarithmic-get_iterator" class="self-link"></a></h2>
 <p>Modify the specification of
 <code class="sourceCode cpp">get_iterator</code>:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>iterator get_iterator<span class="op">(</span>const_pointer p<span class="op">)</span> <span class="kw">noexcept</span><span class="op">;</span></span>
@@ -2782,9 +2812,18 @@ to an element in
 <p><em>Returns</em>: An <code class="sourceCode cpp">iterator</code> or
 <code class="sourceCode cpp">const_iterator</code> pointing to the same
 element as <code class="sourceCode cpp">p</code>.</p>
-<p><em>Complexity</em>: <span class="rm"><del>Linear in the number of
-active blocks in
-<code class="sourceCode default cpp">*this</code>.</del></span> <span class="add"><ins>Constant.</ins></span></p>
+<p><em>Complexity</em>: <span class="rm"><del>Linear</del></span> <span class="add"><ins>Logarithmic</ins></span> in the number of active blocks
+in
+<code class="sourceCode cpp"><span class="op">*</span><span class="kw">this</span></code>.</p>
+<div class="add">
+<p>[<em>Note</em>: An implementation can keep its active blocks in an
+index ordered by address using
+<code class="sourceCode default cpp">less&lt;const_pointer&gt;</code>.
+Updating such an index when a block becomes active or stops being active
+performs no operations on contained objects, and so does not affect the
+complexity of insertion or erasure ([container.requirements.pre]). —
+<em>end note</em>]</p>
+</div>
 <h2 data-number="10.2" id="hive.overview-synopsis"><span class="header-section-number">10.2</span> [hive.overview]: synopsis<a href="#hive.overview-synopsis" class="self-link"></a></h2>
 <p>Add to the class synopsis of
 <code class="sourceCode cpp">hive</code>, after
@@ -2906,23 +2945,15 @@ follows it.</p>
 under <a href="#feature-test-macros">Feature-test macros</a>.</p>
 <h1 data-number="11" id="design-alternatives"><span class="header-section-number">11</span> Design alternatives<a href="#design-alternatives" class="self-link"></a></h1>
 <ul>
-<li><strong>Logarithmic
-<code class="sourceCode cpp">get_iterator</code>.</strong> Keep an index
-of block address ranges ordered by address and search it. O(log
-<em>B</em>), no markers, works on capability hardware, and leaves the
-block layout unchanged. Fixes the quadratic loop. The index changes only
-when a block is allocated or freed, not on every insertion or erasure. A
-sorted array would make that change O(<em>B</em>), so the index must be
-a balanced tree (or similar), costing O(log <em>B</em>) per block
-allocated or freed: at most once per <em>C</em> insertions, so O(log
-<em>B</em> / <em>C</em>) amortised per insertion. Container complexity
-requirements count operations on the contained objects
-([container.requirements.general]), and index updates perform none, so
-the existing constant-time bounds for insertion and erasure are not
-violated; the paper would add a note saying so. Each lookup costs a
-search rather than one read; we have not measured it, but expect it to
-be slower at large sizes. This is the main alternative to the proposal,
-and the polls offer it.</li>
+<li><strong>Constant-time
+<code class="sourceCode cpp">get_iterator</code> required.</strong> The
+bound could be constant rather than logarithmic, as in our
+implementation, making every per-element operation constant time.
+Markers meet it at small cost, but they rely on flat addressing, and
+capability hardware such as CHERI needs a different scheme. Requiring
+the logarithmic bound and permitting constant time removes the quadratic
+loop on every platform; the polls offer the stronger bound for groups
+that prefer it.</li>
 <li><strong>Constant time with an address index.</strong> A radix tree
 keyed by block address (as memory allocators use to find the metadata
 for a pointer) has a fixed depth for a given address width, so lookups
@@ -2976,9 +3007,8 @@ provides.</li>
 <li>Confirm the exact C++26 complexity wording and the current
 <code class="sourceCode cpp">__cpp_lib_hive</code> value against the
 latest working draft.</li>
-<li>Should constant time be required, or O(log <em>B</em>) the bound
-with constant time as a note or a quality-of-implementation
-recommendation, so capability-hardware implementations conform?</li>
+<li>Should constant time be required instead of the logarithmic bound,
+at the cost of conformance on platforms without flat addressing?</li>
 <li>Name of the block view type:
 <code class="sourceCode cpp">hive<span class="op">::</span>block_type</code>,
 <code class="sourceCode cpp">hive_block</code>, or unspecified?</li>

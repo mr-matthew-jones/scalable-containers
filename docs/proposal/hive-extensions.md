@@ -1,5 +1,5 @@
 ---
-title: "Scalable `std::hive`: constant-time `get_iterator` and block traversal"
+title: "Scalable `std::hive`: logarithmic `get_iterator` and block traversal"
 document: D0000R0
 date: today
 audience:
@@ -16,23 +16,26 @@ toc-depth: 2
 
 This paper proposes three additions to C++26 `std::hive` ([P0447](https://wg21.link/p0447)), in priority order:
 
-1. a constant-time complexity requirement for `get_iterator()`;
+1. a complexity requirement for `get_iterator()` logarithmic in the number of active blocks,
+   in place of linear;
 2. a member `for_each(f)` whose function object may not insert or erase;
 3. a member `blocks()` that returns the active blocks as a sized range of block views, with
    `block(pos)` to find the block holding an element.
 
-The extensions make `std::hive` scalable in two senses. First, item 1 removes the only
-per-element operation whose cost grows with the container, so every per-element operation is
-constant time whatever the hive's size. Second, items 2 and 3 let work scale across cores: blocks
+The extensions make `std::hive` scalable in two senses. First, item 1 changes the only
+per-element operation whose cost grows in proportion to the container, so that no per-element
+operation grows faster than the logarithm of the hive's size; constant time stays permitted, and
+is what our implementation provides. Second, items 2 and 3 let work scale across cores: blocks
 can be gathered and dispatched as independent tasks in time proportional to the number of blocks,
 and their O(1) `size()` lets a scheduler balance the load, which the current interface, with no
 way to find block boundaries short of a linear pass over the elements, cannot do.
 
 Together they target large datasets, of hundreds of millions of elements,
 where a hive's constant-time guarantees matter most. On a common workload, erasing elements
-through stored pointers, item 1 turns a quadratic loop into a linear one: projected from measured
-per-call times, erasing 10% of a 100M-element hive takes 0.82 s instead of 6.8 minutes (block
-search) or 10.9 hours (the reference implementation), a speed-up of roughly 500 to 48,000 times.
+through stored pointers, item 1 turns a quadratic loop into one that grows only logarithmically faster
+than the number of erasures. With our constant-time implementation, projected from measured per-call times, erasing
+10% of a 100M-element hive takes 0.82 s instead of 6.8 minutes (block search) or 10.9 hours (the
+reference implementation), a speed-up of roughly 500 to 48,000 times.
 The gap grows in proportion to the hive's size. The author uses these extensions in production
 on large datasets, where loops built on a block-searching `get_iterator()` would run for hours. Items 2 and 3 speed up traversal: `for_each` is up to
 2 times faster than a plain loop when traversal is bound by computation or cache, and splitting
@@ -83,8 +86,10 @@ and appears only as data grows. Programs with this pattern include the following
 - **Meshes and triangulations.** A cavity of triangles found by neighbour pointers is erased and
   refilled (Bowyer–Watson Delaunay, adaptive refinement).
 
-The proposed constant-time guarantee bounds the cost of such a loop by the number of erasures,
-whatever the hive's size, so plain pointers can serve as handles with no side table. Without it,
+The proposed bound limits each lookup to the logarithm of the number of blocks, so the loop
+grows little faster than the number of erasures, and plain pointers can serve as handles with no
+side table. An implementation that provides constant time, as ours does, makes the loop's cost
+proportional to the number of erasures. Without it,
 clients keep a parallel iterator table (often 16 extra bytes per element, plus a second
 structure to keep in step) or give up on `std::hive`. Projected from measured per-call times, at
 100M elements the difference is minutes or hours against under a second (see
@@ -111,17 +116,18 @@ as plain array code (see [Implementation latitude](#implementation-latitude-info
 
 # Proposed extensions
 
-## Constant-time `get_iterator()`
+## Logarithmic `get_iterator()`
 
 Change the complexity of `get_iterator(const_pointer p)` from linear in the number of active
-blocks to constant. The signature and semantics do not change, so no user code changes.
+blocks to logarithmic in the number of active blocks. The signature and semantics do not change,
+so no user code changes. Constant time meets the new bound and stays permitted.
 
 **Rationale.**
 
 1. _Consistency._ Insertion, erasure, dereference and increment are all constant time (increment
-   amortised). `get_iterator` is the only per-element operation whose bound grows with the
-   container, yet it is the operation that makes the hive's stable addresses useful: it turns a
-   stored pointer back into an iterator the program can erase or iterate from.
+   amortised). `get_iterator` is the only per-element operation whose bound grows in proportion
+   to the container, yet it is the operation that makes the hive's stable addresses useful: it
+   turns a stored pointer back into an iterator the program can erase or iterate from.
 2. _The current bound is effectively O(N)._ As shown in the Motivation, _B_ is at least
    _N_ / _C_. The existing bound therefore differs from a linear search of the elements only by
    the constant factor _C_. That factor is large (255 to about 65,000 in the implementations
@@ -132,14 +138,24 @@ blocks to constant. The signature and semantics do not change, so no user code c
    conforming implementation cannot rely on it. Such code keeps a parallel table of iterators,
    which costs memory per element and must be kept in step with the hive, undoing the reason for
    choosing it.
-4. _Implementability._ Constant time is achievable at small cost in memory and with no change to
-   the complexity of any other operation. [Implementation experience](#implementation-experience)
-   describes one technique, and it is not a costly one: with it, our bitmap hive's total memory
-   overhead at 1M 8-byte elements is 6%, against 16% for plf::hive. The requirement does not
-   prescribe the technique.
-5. _Fallback._ If constant time proves too constraining for some platforms, O(log _B_) still
-   removes the quadratic loop, and is achievable with no pointer arithmetic (see
-   [Design alternatives](#design-alternatives)). The polls ask about both bounds.
+4. _Implementability on every platform._ The bound can be met portably. An implementation keeps
+   its active blocks in an index ordered by block address, a balanced tree or similar, compared
+   with `std::less`, which gives a strict total order over all pointers. `get_iterator(p)` finds
+   the last block whose start is not after `p`. The index changes only when a block becomes
+   active or stops being active, not on every insertion or erasure, and it needs no change to
+   the block layout and no assumption about how pointers convert to integers.
+5. _Insertion and erasure keep their bounds._ Updating the index costs O(log _B_) when a block is
+   allocated or freed: at most once per _C_ insertions, so O(log _B_ / _C_) amortised per
+   insertion. Container complexity requirements count operations on the contained objects
+   (\[container.requirements.pre\]), and index updates perform none, so the constant bounds for
+   `emplace` and `insert` (\[hive.modifiers\]) are not affected. Erasure that empties a block is
+   already allowed time linear in the number of blocks (\[hive.modifiers\]), so removing the
+   block from the index is well within its bound.
+6. _Constant time remains available._ [Implementation experience](#implementation-experience)
+   describes a constant-time technique that relies on flat addressing, at small cost in memory:
+   with it, our bitmap hive's total memory overhead at 1M 8-byte elements is 6%, against 16% for
+   plf::hive. Implementations on platforms where it applies can offer it as a quality of
+   implementation; the polls ask whether constant time should be required instead.
 
 **What does not change.** The signature, the `noexcept` specification and the precondition (`p`
 points to an element of `*this`) stay as they are. An implementation need not detect a pointer
@@ -353,7 +369,7 @@ standard leaves undefined. Among its checks are the use of an invalidated iterat
 proposal, any insertion into or erasure from the hive inside `for_each` or `erase_if`: the
 precondition of item 2 is checkable at run time in a debugging build.
 
-Constant-time `get_iterator()` uses **markers**: every _M_ bytes of block memory, _M_ a power of
+Our implementation goes beyond the proposed bound: its `get_iterator()` is constant time. It uses **markers**: every _M_ bytes of block memory, _M_ a power of
 two, one slot holds a link to its block. Rounding an element's address down to a multiple of _M_
 finds a marker, so pointer to iterator is one dependent memory read at any hive size. The slots a
 marker overlaps are never used for elements.
@@ -369,12 +385,10 @@ The costs:
   pointer to `std::uintptr_t`, rounds the value down to a multiple of _M_ and converts it back.
   The standard leaves the meaning of a pointer's integer value implementation-defined, so this
   relies on the integer being the address, as it is on every mainstream platform. A standard
-  library is written for known platforms and can rely on what they guarantee; the proposed
-  bound does not require this technique, and a library on a platform without flat addressing
-  can meet it another way (see [Design alternatives](#design-alternatives)). The search that
-  C++26 permits is portable without the assumption: the built-in `<` between pointers into
-  different blocks gives an unspecified result, but `std::less` gives a strict total order over
-  all pointers, so a library can test which block's address range holds a pointer.
+  library is written for known platforms and can rely on what they guarantee. The proposed
+  bound does not require this technique: the address-ordered index described under item 1
+  meets it portably, since `std::less` gives a strict total order over all pointers, where the
+  built-in `<` between pointers into different blocks gives an unspecified result.
   Fancy-pointer allocators work if memory moves only by multiples of _M_ (our default cap is
   4096). Capability hardware such as CHERI needs a different scheme (see
   [Open questions](#open-questions)).
@@ -491,7 +505,9 @@ only):
 | 100M      | 0.82 s                | 6.8 min                       | 10.9 h                   |
 
 With markers each call stays one memory read, at most 82 ns once the hive outgrows the cache, so
-the loop grows with the number of erasures. With block search each call itself grows 7–46 times
+the loop grows with the number of erasures. We have not measured an address-ordered index; each
+lookup there would cost a tree search of about log~2~ _B_ steps (about 15 at 100M 8-byte elements
+in our bitmap layout), more than one read but far below a block search. With block search each call itself grows 7–46 times
 for every tenfold growth of the hive: that is the quadratic loop of the Motivation.
 
 ## `for_each` against a loop
@@ -543,12 +559,11 @@ on 4 CPUs against 1.03 ns for serial `for_each` (bitmap hive, full), a 3.3× spe
 
 **Item 1.** The complexity change is the only part of this paper that can affect an
 implementation that has already shipped. An implementation that searches its blocks, as
-plf::hive does, would need new state to meet either bound: markers inside its blocks for the
-technique described here, or an index of block addresses for O(log _B_) or for a constant-time
-radix index (see [Design alternatives](#design-alternatives)). An index kept in the hive object
-changes the object's size, and markers change the block layout; either is an ABI break for an
-implementation that has promised a stable ABI. The logarithmic bound is therefore not a way to
-avoid an ABI change, only a way to avoid pointer arithmetic. The practical consequence is one of
+plf::hive does, would need new state to meet the logarithmic bound: an index of block addresses
+kept in the hive object, which changes the object's size. Markers, for constant time, change the
+block layout instead. Either is an ABI break for an implementation that has promised a stable
+ABI, so the logarithmic bound does not avoid an ABI change; what it avoids is pointer
+arithmetic. The practical consequence is one of
 timing: the change is cheapest before implementations ship `std::hive` with ABI guarantees.
 
 **Items 2 and 3.** Both are additions. A conforming `for_each` may simply loop over the hive's
@@ -567,7 +582,7 @@ Each item gets its own macro so it can be adopted, implemented and tested on its
 
 | Macro                     | Header                | Value               | Signals                                             |
 |---------------------------|-----------------------|---------------------|-----------------------------------------------------|
-| `__cpp_lib_hive`          | `<hive>`, `<version>` | bumped to `20XXXXL` | `get_iterator()` is constant time                    |
+| `__cpp_lib_hive`          | `<hive>`, `<version>` | bumped to `20XXXXL` | `get_iterator()` is logarithmic in the number of blocks |
 | `__cpp_lib_hive_for_each` | `<hive>`, `<version>` | `20XXXXL`           | member `for_each(f)` and its execution-policy overloads |
 | `__cpp_lib_hive_blocks`   | `<hive>`, `<version>` | `20XXXXL`           | `blocks()`, `block(pos)` and the block view type     |
 
@@ -585,7 +600,8 @@ The items are independent, so each has its own poll.
 
 1. We want `std::hive::get_iterator` to have a complexity better than linear in the number of
    active blocks.
-2. If (1): the bound should be constant, as proposed. If not constant, O(log _B_).
+2. If (1): the bound should be logarithmic in the number of active blocks, as proposed, with
+   constant time permitted. Alternatively, constant time should be required.
 3. We want a member `for_each(f)` on `std::hive`, with a precondition that `f` does not insert
    into or erase from the hive, and execution-policy overloads.
 4. We want `std::hive` to expose its active blocks as a range of block views (`blocks()` and
@@ -598,7 +614,7 @@ The items are independent, so each has its own poll.
 This is a sketch, relative to the C++26 working draft. Section names are those of the hive
 subclauses.
 
-## \[hive.operations\]: constant-time `get_iterator`
+## \[hive.operations\]: logarithmic `get_iterator`
 
 Modify the specification of `get_iterator`:
 
@@ -612,7 +628,14 @@ _Preconditions_: `p` points to an element in `*this`.
 
 _Returns_: An `iterator` or `const_iterator` pointing to the same element as `p`.
 
-_Complexity_: [Linear in the number of active blocks in `*this`.]{.rm} [Constant.]{.add}
+_Complexity_: [Linear]{.rm} [Logarithmic]{.add} in the number of active blocks in `*this`.
+
+::: add
+[*Note*: An implementation can keep its active blocks in an index ordered by address using
+`less<const_pointer>`. Updating such an index when a block becomes active or stops being active
+performs no operations on contained objects, and so does not affect the complexity of insertion
+or erasure ([container.requirements.pre]). --- *end note*]
+:::
 :::
 
 ## \[hive.overview\]: synopsis
@@ -726,18 +749,12 @@ under [Feature-test macros](#feature-test-macros).
 
 # Design alternatives
 
-- **Logarithmic `get_iterator`.** Keep an index of block address ranges ordered by address and
-  search it. O(log _B_), no markers, works on capability hardware, and leaves the block layout
-  unchanged. Fixes the quadratic loop. The index changes only when a block is allocated or
-  freed, not on every insertion or erasure. A sorted array would make that change O(_B_), so the
-  index must be a balanced tree (or similar), costing O(log _B_) per block allocated or freed:
-  at most once per _C_ insertions, so O(log _B_ / _C_) amortised per insertion. Container
-  complexity requirements count operations on the contained objects
-  (\[container.requirements.general\]), and index updates perform none, so the existing
-  constant-time bounds for insertion and erasure are not violated; the paper would add a note
-  saying so. Each lookup costs a search rather than one read; we have not measured it, but expect
-  it to be slower at large sizes. This is the main alternative to the proposal, and the polls
-  offer it.
+- **Constant-time `get_iterator` required.** The bound could be constant rather than
+  logarithmic, as in our implementation, making every per-element operation constant time.
+  Markers meet it at small cost, but they rely on flat addressing, and capability hardware such
+  as CHERI needs a different scheme. Requiring the logarithmic bound and permitting constant
+  time removes the quadratic loop on every platform; the polls offer the stronger bound for
+  groups that prefer it.
 - **Constant time with an address index.** A radix tree keyed by block address (as memory
   allocators use to find the metadata for a pointer) has a fixed depth for a given address width,
   so lookups and updates are constant time, again with no markers and no change to the block
@@ -771,8 +788,8 @@ under [Feature-test macros](#feature-test-macros).
 
 - Confirm the exact C++26 complexity wording and the current `__cpp_lib_hive` value against the
   latest working draft.
-- Should constant time be required, or O(log _B_) the bound with constant time as a note or a
-  quality-of-implementation recommendation, so capability-hardware implementations conform?
+- Should constant time be required instead of the logarithmic bound, at the cost of
+  conformance on platforms without flat addressing?
 - Name of the block view type: `hive::block_type`, `hive_block`, or unspecified?
 - Should `erase_if` gain the same explicit wording, so that implementations may evaluate
   predicates a block at a time?
