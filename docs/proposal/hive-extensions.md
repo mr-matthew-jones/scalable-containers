@@ -259,11 +259,8 @@ specification, which describes them in detail. The wording describes elements as
 of the number of active blocks, and lets the user control block sizes through `hive_limits`,
 `block_capacity_limits()`, `block_capacity_hard_limits()`, `reshape()` and `trim_capacity()`.
 What the standard does not provide is any way to use blocks when traversing a hive: a program
-can neither count the active blocks nor find where one ends and the next begins. Splitting a
-hive into independent pieces of work therefore needs a linear pre-pass with `std::distance` or
-`std::next`, and the pieces it produces cut across blocks, so neighbouring tasks contend for the
-same block's memory. Nothing in the iterator interface lets an implementation offer block
-boundaries without a new member.
+can neither count the active blocks nor find where one ends and the next begins. Nothing in the
+iterator interface lets an implementation offer block boundaries without a new member.
 
 This proposal completes that interface rather than adding a new concept. It makes the block a
 first-class part of the interface: a block view that can be
@@ -277,9 +274,35 @@ let programs inspect and traverse each bucket (see the precedent below).
   block at a time, and a full loop through `blocks()` costs within about 10% of a plain loop, so
   walking a hive by block costs nothing over walking it by element.
 - Parallelism: blocks are the natural unit of parallel work. Our `parallel_for_each` is a few
-  lines over `blocks()` and a task library, and a sender's `bulk` can do the same.
+  lines over `blocks()` and a task library, and a sender's `bulk` can do the same. Summing each
+  block's O(1) `size()` splits a hive into runs of whole blocks with equal numbers of elements,
+  each within one block of its ideal share, in one pass over the blocks that touches no element.
 - Inspection: `h.blocks().size()` and each block's `size()` are O(1), so
   `h.size() / h.blocks().size()` is a constant-time fragmentation check.
+
+**"Plain iterators can already split a hive."** They can, and the split need not be slow. C++26
+requires only that hive iterators meet the _Cpp17BidirectionalIterator_ requirements, so
+`std::next(it, n)` and `std::distance` are guaranteed only linear in the distance. An
+implementation may do better: the reference implementation, plf::hive, and Scalable Containers
+both provide an `advance` that skips whole blocks by their element counts, so splitting a hive
+into _T_ chunks costs about one pass over the blocks, the same order as summing block sizes. That
+speed is a quality of implementation, not a guarantee, and `std::ranges::next` does not find such
+overloads. But the cost of computing the split is not the case for blocks. What iterators cannot
+give, however fast they advance, is the following:
+
+- _Block-aligned chunks._ A split at element counts cuts through blocks, so two threads read and
+  write the same block, and its header and bitmap or skipfield, at their shared edge. Chunks of
+  whole blocks never share a block.
+- _Nested and adaptive splitting._ Each task receives block views whose O(1) `size()` says how
+  much work it holds, so a task can split its share again, or a work-stealing scheduler can
+  divide it, without walking any elements. An iterator pair carries no size; finding one costs a
+  `distance` call.
+- _The per-block fast path._ A task given whole blocks runs `for_each` over each with the tight
+  loop of item 2. A task given an iterator range pays the cross-block step on every element.
+- _Output sized up front._ `h.blocks().size()` is O(1) and each block's `size()` is O(1), so a
+  program can allocate one result slot or output buffer per block, of the right size, before any
+  traversal, and each task writes only its own. With iterators alone the number of pieces and
+  their sizes are known only after a pass over the hive.
 
 The cost to an implementation is small. O(1) `blocks().size()` needs a count of active blocks,
 which an implementation that does not already keep one must maintain on block allocation and
