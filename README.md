@@ -85,6 +85,7 @@ page long and commented as a walkthrough. Each checks its own answer, so they al
 | [Independent set and graph colouring](examples/index_set/independent_set.cpp) | `index_set` | Luby's parallel algorithm: threads mark with `insert<concurrent>`, then set difference |
 | [Delaunay triangulation](examples/hive/delaunay.cpp) | `hive` | Bowyer–Watson: triangles erased and inserted while neighbours point at each other |
 | [Game entities](examples/hive/entities.cpp) | `hive` | entities spawn and die every frame; pointers to the living stay valid |
+| [Load balancing by block](examples/hive/load_balance.cpp) | `hive` | 100M elements, unevenly full blocks, 10 threads: balance by summing each block's O(1) `size()` |
 
 `benchmarks/examples/bench_examples.cpp` times the two `index_set` tutorials at a larger size,
 calling the same functions, so the tutorials themselves carry no timing code.
