@@ -15,32 +15,40 @@
 //   for a title below finds it.
 //
 //   class hive_skipfield<T, Allocator>     the container (std::hive interface)
+//
 //     == IMPLEMENTATION NOTES ==           free lists of erased runs; lazy markers
+//
 //     -- Block helpers and allocator types  short names for block.hpp; allocator rebinds
+//
 //     -- Member types and block limits
 //       block_capacity_hard_limits()       the widest limits this layout allows
 //       is_within_hard_limits(lim)         true if lim is valid here
 //       block_capacity_default_limits()    limits used when none are given (~1 MiB blocks)
 //       marker_spacing()                   bytes between markers (extension)
+//
 //     -- Data members
 //       head_, tail_                       active blocks, in iteration order
 //       erased_                            active blocks with at least one erased run
 //       reserved_                          empty blocks kept for reuse
 //       size_, blocks_, capacity_          element, active block and slot counts
 //       limits_, alloc_                    block capacity limits; the allocator
+//
 //     == PUBLIC INTERFACE ==
+//
 //     -- Construct, assign, destroy
 //       hive_skipfield(...)                default, (n), (n, v), (first, last), from_range,
 //                                          initializer_list, copy, move; each also with limits
 //       ~hive_skipfield()                  destroys the elements and frees every block
 //       operator=, assign, assign_range    replace the contents (limits stay this hive's)
 //       get_allocator()                    a copy of the allocator
+//
 //     -- Iterators
 //       begin, end, cbegin, cend           bidirectional iteration over live elements
 //       rbegin, rend, crbegin, crend       the same, reversed
 //       blocks()                           the active blocks as views (extension)
 //       block(pos)                         the view of the block holding *pos, O(1) (extension)
 //       for_each(f)                        f(x) for every element, block by block (extension)
+//
 //     -- Capacity
 //       empty, size, max_size, capacity    counts; all O(1)
 //       reserve(n)                         allocate reserved blocks until capacity >= n
@@ -48,23 +56,28 @@
 //       trim_capacity([n])                 free reserved blocks (down to capacity n)
 //       block_capacity_limits()            the limits in use
 //       reshape(l)                         adopt new limits, moving only blocks outside them
+//
 //     -- Modifiers
 //       emplace(args...)                   construct in a free slot, else a new block; O(1)
 //       emplace_hint, insert, insert_range  forward to emplace (the hint is ignored)
 //       erase(pos), erase(first, last)     destroy elements; return the next iterator
 //       swap(o)                            exchange contents in O(1)
 //       clear()                            destroy all elements; blocks become reserved
+//
 //     -- Operations
 //       splice(x)                          move x's blocks onto the end; no element moves
 //       unique(pred)                       erase consecutive equal elements
 //       sort(comp)                         sort by index permutation, then move in place
 //       get_iterator(p)                    iterator for an element's address, O(1)
+//
 //     == PRIVATE HELPERS ==
+//
 //     -- Iterator helpers
 //       first(), past_end()                begin and end positions
 //       block_begin(g)                     first live element of block g
 //       mutable_iter(it)                   const_iterator to iterator
 //       find(p)                            behind get_iterator: read the marker below p
+//
 //     -- Limits and sizing
 //       within(cap, l), checked(l)         test limits; throw if outside the hard limits
 //       adopt_limits(l)                    set limits, dropping reserved blocks outside them
@@ -74,30 +87,37 @@
 //       next_capacity()                    capacity for the next new block
 //       rebuild(l, only_if_smaller)        move everything into fresh compact blocks
 //       reserve_blocks(n, tight)           allocate reserved blocks up to capacity n
+//
 //     -- Elements
 //       element(g, i)                      the element in slot i of g
 //       construct(g, i, args...)           construct the element in slot i of g
+//
 //     -- Erased runs and the erased_ list
 //       push_run(g, k), drop_run(g, n)     add or remove a run in g's free list
 //       skip_slot(g, i)                    mark slot i erased, merging adjacent runs
 //       emplace_into_run(g, args...)       construct in g's first free run
 //       seal_tail()                        make the tail's unused slots a run (for splice)
+//
 //     -- Block lists
 //       link_back(g), unlink(g)            add to / remove from the active list
 //       renumber()                         renumber blocks from 0 when numbers run out
 //       list_erased(g), unlist_erased(g)   add to / remove from erased_
 //       push_reserved(g)                   reset an empty block and keep it for reuse
 //       drop_reserved_if(pred)             free reserved blocks that match pred
+//
 //     -- Allocation
 //       allocate_group(cap, cmax)          allocate and format a block
 //       deallocate_group(g)                free a block
 //       steal(o)                           take o's blocks (move construct and assign)
 //       release()                          clear and free every block
+//
 //   == OUT-OF-CLASS DEFINITIONS ==         rebuild, reserve_blocks, skip_slot, seal_tail,
 //                                          emplace_into_run, allocate_group, deallocate_group
+//
 //   -- Free functions
 //     swap(a, b)                           a.swap(b)
 //     erase_if(h, pred), erase(h, v)       erase matching elements; return the count
+//
 //   -- Deduction guides                    from iterators or a range, with or without limits
 //
 #ifndef MMJ_HIVE_SKIPFIELD_HIVE_HPP
@@ -991,6 +1011,7 @@ private:
             }
         }
     }
+
     // ---- Allocation -----------------------------------------------------------------------------
     group* allocate_group(size_type cap) { return allocate_group(cap, limits_.max); }
 
