@@ -2,10 +2,49 @@
 // Copyright (c) 2026 Matthew Jones
 // hive_skipfield/container.hpp — the hive_skipfield container (namespace mmj::containers::detail).
 //
+// OVERVIEW
 // Part of hive_skipfield.hpp; include that rather than this file. The block layout
 // is in hive_skipfield/block.hpp and the iterator in hive_skipfield/iterator.hpp; this
 // file holds what involves the whole hive: the lists of blocks, insert and
-// erase, splice, and allocation through the allocator.
+// erase, splice, and allocation through the allocator. What the container is and
+// how it compares with the other layouts is in hive.hpp and hive_skipfield.hpp.
+//
+// CONTENTS   (in file order; each part below opens with a "// ---- name" banner)
+//   class hive_skipfield
+//     implementation notes  the free lists of erased runs, and why markers are written
+//                           lazily; read this first
+//     (no banner)           block helpers by short name, member types,
+//                           block_capacity_hard_limits(), block_capacity_default_limits(),
+//                           and the data members:
+//                             head_, tail_   the active blocks, in iteration order
+//                             erased_        active blocks with at least one erased run
+//                             reserved_      empty blocks kept for reuse
+//                             size_, blocks_, capacity_, limits_, alloc_
+//   Public, the std::hive interface in the standard's order:
+//     construct / destroy   constructors, destructor, operator=, assign, get_allocator
+//     iterators             begin/end and the reverse and const forms; the extensions
+//                           blocks(), block(pos) and for_each(f)
+//     capacity              empty, size, max_size, capacity, reserve, shrink_to_fit,
+//                           trim_capacity, block_capacity_limits, reshape
+//     modifiers             emplace, emplace_hint, insert, insert_range, erase, swap, clear
+//     operations            splice, unique, sort, get_iterator (O(1))
+//   Private helpers (the longer ones are only declared here; see out-of-class machinery):
+//     iterators             first, block_begin, past_end, mutable_iter, find (behind
+//                           get_iterator)
+//     limits / sizing       within, checked, adopt_limits, relocate_outside, give_reserved,
+//                           free_active, next_capacity, rebuild, reserve_blocks
+//     elements              element, construct
+//     runs and the erased_ list
+//                           push_run, drop_run, skip_slot (erase one slot),
+//                           emplace_into_run (insert into a free run), seal_tail
+//     group lists           link_back, renumber, unlink, list_erased, unlist_erased,
+//                           push_reserved, drop_reserved_if
+//     allocation            allocate_group, deallocate_group, steal, release
+//   out-of-class machinery  definitions of rebuild, reserve_blocks, skip_slot,
+//                           emplace_into_run, seal_tail, allocate_group, deallocate_group,
+//                           each with a comment on how it works
+//   free functions          swap, erase_if, erase
+//   deduction guides        from iterators and from ranges, with and without hive_limits
 //
 #ifndef MMJ_HIVE_SKIPFIELD_HIVE_HPP
 #define MMJ_HIVE_SKIPFIELD_HIVE_HPP

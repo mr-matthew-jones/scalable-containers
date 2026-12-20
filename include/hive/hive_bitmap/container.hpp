@@ -3,13 +3,44 @@
 // hive_bitmap/container.hpp — the hive_bitmap container
 // (namespace mmj::containers::detail).
 //
+// OVERVIEW
 // Part of hive_bitmap.hpp; include that rather than this file. The
 // block layout is in hive_bitmap/block.hpp and the iterator in
 // hive_bitmap/iterator.hpp; this file holds what involves the whole
 // hive: the lists of blocks, insert and erase, splice, and allocation through
-// the allocator.
+// the allocator. What the container is and how it compares with the other
+// layouts is in hive.hpp and hive_bitmap.hpp.
 //
-// Invariants
+// CONTENTS   (in file order; each part below opens with a "// ---- name" banner)
+//   class hive_bitmap
+//     (no banner)           block helpers by short name, member types,
+//                           block_capacity_hard_limits(), block_capacity_default_limits(),
+//                           and the data members:
+//                             head_, tail_   the active blocks, in iteration order
+//                             free_          active blocks with a usable free slot
+//                             reserved_      empty blocks kept for reuse
+//                             size_, blocks_, capacity_, limits_, alloc_
+//   Public, the std::hive interface in the standard's order:
+//     construct / destroy   constructors, destructor, operator=, assign, get_allocator
+//     iterators             begin/end and the reverse and const forms; the extensions
+//                           blocks(), block(pos) and for_each(f)
+//     capacity              empty, size, max_size, capacity, reserve, shrink_to_fit,
+//                           trim_capacity, block_capacity_limits, reshape
+//     modifiers             emplace, emplace_hint, insert, insert_range, erase, swap, clear
+//     operations            splice, unique, sort, get_iterator (O(1))
+//   Private helpers:
+//     iterators             first, block_begin, past_end, mutable_iter, find (behind
+//                           get_iterator)
+//     limits / sizing       within, checked, adopt_limits, relocate_outside, give_reserved,
+//                           free_active, next_capacity, rebuild
+//     elements              emplace_into_new_block, element, for_each_slot, destroy_all
+//     group lists           link_back, unlink, list_free, unlist_free, erase_slot,
+//                           erase_if_impl, push_reserved, drop_reserved_if
+//     allocation            allocate_group, deallocate_group, steal, release
+//   free functions          swap, erase_if, erase
+//   deduction guides        from iterators and from ranges, with and without hive_limits
+//
+// INVARIANTS
 //   * every active block has size > 0
 //   * an active block is in the free list exactly when free_summary != 0
 //   * block numbers increase along the active list (iterator ordering)
