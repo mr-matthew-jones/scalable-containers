@@ -11,31 +11,91 @@
 // the allocator. What the container is and how it compares with the other
 // layouts is in hive.hpp and hive_bitmap.hpp.
 //
-// CONTENTS
-//   The file is split by two kinds of banner, so a search for the title finds the part:
-//     // ==== TITLE ====    a major part (shown below as == TITLE ==)
-//     // ---- Title ----    a section within it (shown below as -- Title)
+// SYNOPSIS
+//   One line per class and function, under the banner it sits beneath. Banners in the file
+//   read '// ---- Title ----' (sections) and '// ==== TITLE ====' (major parts), so searching
+//   for a title below finds it.
 //
-//   class hive_bitmap
-//     -- Block helpers and allocator types
-//     -- Member types and block limits  block_capacity_hard_limits, _default_limits
-//     -- Data members                   head_, tail_   active blocks, in iteration order
-//                                       free_          active blocks with a usable free slot
-//                                       reserved_      empty blocks kept for reuse
+//   class hive_bitmap<T, Allocator>        the container (std::hive interface)
+//     -- Block helpers and allocator types  short names for block.hpp; allocator rebinds
+//     -- Member types and block limits
+//       block_capacity_hard_limits()       the widest limits this layout allows
+//       is_within_hard_limits(lim)         true if lim is valid here
+//       block_capacity_default_limits()    limits used when none are given (~1 MiB blocks)
+//       marker_spacing()                   bytes between markers (extension)
+//     -- Data members
+//       head_, tail_                       active blocks, in iteration order
+//       free_                              active blocks with a usable free slot
+//       reserved_                          empty blocks kept for reuse
+//       size_, blocks_, capacity_          element, active block and slot counts
+//       limits_, alloc_                    block capacity limits; the allocator
 //     == PUBLIC INTERFACE ==
-//     -- Construct, assign, destroy     constructors, destructor, operator=, assign
-//     -- Iterators                      begin, end, ...; extensions blocks, block, for_each
-//     -- Capacity                       size, capacity, reserve, shrink_to_fit, reshape, ...
-//     -- Modifiers                      emplace, insert, erase, swap, clear
-//     -- Operations                     splice, unique, sort, get_iterator (O(1))
+//     -- Construct, assign, destroy
+//       hive_bitmap(...)                   default, (n), (n, v), (first, last), from_range,
+//                                          initializer_list, copy, move; each also with limits
+//       ~hive_bitmap()                     destroys the elements and frees every block
+//       operator=, assign, assign_range    replace the contents (limits stay this hive's)
+//       get_allocator()                    a copy of the allocator
+//     -- Iterators
+//       begin, end, cbegin, cend           bidirectional iteration over live elements
+//       rbegin, rend, crbegin, crend       the same, reversed
+//       blocks()                           the active blocks as views (extension)
+//       block(pos)                         the view of the block holding *pos, O(1) (extension)
+//       for_each(f)                        f(x) for every element, block by block (extension)
+//     -- Capacity
+//       empty, size, max_size, capacity    counts; all O(1)
+//       reserve(n)                         allocate reserved blocks until capacity >= n
+//       shrink_to_fit()                    free reserved blocks, then compact if that saves space
+//       trim_capacity([n])                 free reserved blocks (down to capacity n)
+//       block_capacity_limits()            the limits in use
+//       reshape(l)                         adopt new limits, moving only blocks outside them
+//     -- Modifiers
+//       emplace(args...)                   construct in a free slot, else a new block; O(1)
+//       emplace_hint, insert, insert_range  forward to emplace (the hint is ignored)
+//       erase(pos), erase(first, last)     destroy elements; return the next iterator
+//       swap(o)                            exchange contents in O(1)
+//       clear()                            destroy all elements; blocks become reserved
+//     -- Operations
+//       splice(x)                          move x's blocks onto the end; no element moves
+//       unique(pred)                       erase consecutive equal elements
+//       sort(comp)                         sort by index permutation, then move in place
+//       get_iterator(p)                    iterator for an element's address, O(1)
 //     == PRIVATE HELPERS ==
-//     -- Iterator helpers               first, past_end, find (behind get_iterator), ...
-//     -- Limits and sizing              checked, relocate_outside (reshape), rebuild, ...
-//     -- Elements                       emplace_into_new_block, element, destroy_all
-//     -- Block lists                    link_back, unlink, list_free, erase_slot, ...
-//     -- Allocation                     allocate_group, deallocate_group, steal, release
-//   -- Free functions                   swap, erase_if, erase
-//   -- Deduction guides
+//     -- Iterator helpers
+//       first(), past_end()                begin and end positions
+//       block_begin(g)                     first live element of block g
+//       mutable_iter(it)                   const_iterator to iterator
+//       find(p)                            behind get_iterator: read the marker below p
+//     -- Limits and sizing
+//       within(cap, l), checked(l)         test limits; throw if outside the hard limits
+//       adopt_limits(l)                    set limits, dropping reserved blocks outside them
+//       relocate_outside(l, moving)        reshape's slow path: move out-of-limit blocks
+//       give_reserved(to, pred)            hand reserved blocks to another hive
+//       free_active(g)                     destroy, unlink and free an active block
+//       next_capacity()                    capacity for the next new block
+//       rebuild(l, only_if_smaller)        move everything into fresh compact blocks
+//     -- Elements
+//       emplace_into_new_block(args...)    emplace's slow path: start a block at the back
+//       element(g, i)                      the element in slot i of g
+//       for_each_slot(g, f)                f(i) for each live slot of g
+//       destroy_all(g)                     destroy every element of g
+//     -- Block lists
+//       link_back(g), unlink(g)            add to / remove from the active list
+//       list_free(g), unlist_free(g)       add to / remove from free_
+//       erase_slot(g, i)                   destroy slot i; retire g if it empties
+//       erase_if_impl(pred)                erase_if over each block's bitmap words
+//       push_reserved(g)                   reset an empty block and keep it for reuse
+//       drop_reserved_if(pred)             free reserved blocks that match pred
+//     -- Allocation
+//       fancy(p)                           the allocator's pointer for a raw address
+//       allocate_group(cap, cmax)          allocate and format a block
+//       deallocate_group(g)                free a block
+//       steal(o)                           take o's blocks (move construct and assign)
+//       release()                          clear and free every block
+//   -- Free functions
+//     swap(a, b)                           a.swap(b)
+//     erase_if(h, pred), erase(h, v)       erase matching elements; return the count
+//   -- Deduction guides                    from iterators or a range, with or without limits
 //
 // INVARIANTS
 //   * every active block has size > 0
