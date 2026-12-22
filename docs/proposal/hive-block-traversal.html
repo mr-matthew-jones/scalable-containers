@@ -1682,8 +1682,13 @@ current block has. The iterators within a block are the hive’s own
 iterators, so incrementing them takes amortized constant time, as the
 standard requires of every iterator. In our three implementations, both
 steps take constant time in the worst case.</li>
-<li><strong>It exposes no layout.</strong> Slots, bitmaps and skipfields
-stay hidden.</li>
+<li><strong>The members are fixed, but the type has no public
+name.</strong> The wording defines the block view as an exposition-only
+class, as the standard does for the iterators of many views. Programs
+can rely on its members and use
+<code class="sourceCode cpp"><span class="kw">auto</span></code> for its
+type. Implementations choose what it stores, so slots, bitmaps and
+skipfields stay hidden.</li>
 <li><strong>It costs little.</strong> The implementation must keep a
 count of active blocks.</li>
 </ul>
@@ -1830,74 +1835,91 @@ each with the date of adoption.</p>
 <p>Add to the class synopsis in [hive.overview]:</p>
 <div class="add">
 <div class="sourceCode" id="cb4"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>// [hive.blocks], block access</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>template&lt;bool Const&gt; class <em>block-view</em>;    // exposition only</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
 </div>
 <p>Add a new subclause [hive.blocks] after [hive.operations]:</p>
 <div class="add">
-<p><span class="marginalizedparent"><a href="#pnum-1" id="pnum-1" class="marginalized">1</a></span> A <em>block view</em> refers to one
-active block ([hive.overview]) of a hive. Its type is trivially copyable
-and, in namespace <code class="sourceCode default cpp">ranges</code>,
-models <code class="sourceCode default cpp">view</code>,
+<div class="sourceCode" id="cb5"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>template&lt;class T, class Allocator&gt;</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>template&lt;bool Const&gt;</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>class hive&lt;T, Allocator&gt;::<em>block-view</em> {    // exposition only</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>public:</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  using iterator = conditional_t&lt;Const, hive::const_iterator, hive::iterator&gt;;</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  iterator begin() const noexcept;</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  iterator end() const noexcept;</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  size_type size() const noexcept;</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  bool empty() const noexcept { return size() == 0; }</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  size_type capacity() const noexcept;</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>};</span></code></pre></div>
+<p><span class="marginalizedparent"><a href="#pnum-1" id="pnum-1" class="marginalized">1</a></span> An object of type
+<em><code class="sourceCode default cpp">block-view</code></em> obtained
+from a hive refers to one active block ([hive.overview]) of that hive.
+<em><code class="sourceCode default cpp">block-view</code></em> is
+trivially copyable and, in namespace
+<code class="sourceCode default cpp">ranges</code>, models
+<code class="sourceCode default cpp">view</code>,
 <code class="sourceCode default cpp">borrowed_range</code>,
 <code class="sourceCode default cpp">bidirectional_range</code>,
 <code class="sourceCode default cpp">common_range</code> and
 <code class="sourceCode default cpp">sized_range</code>.</p>
-<p><span class="marginalizedparent"><a href="#pnum-2" id="pnum-2" class="marginalized">2</a></span> For a block view
-<code class="sourceCode default cpp">b</code>:</p>
-<ul>
-<li><span class="marginalizedparent"><a href="#pnum-3" id="pnum-3" class="marginalized">(2.1)</a></span>
-[<code class="sourceCode default cpp">b.begin()</code>,
-<code class="sourceCode default cpp">b.end()</code>) is the range of
-elements in the block, in iteration order. Its iterators have type
-<code class="sourceCode default cpp">iterator</code> if
-<code class="sourceCode default cpp">b</code> was obtained from a
-non-const hive and
-<code class="sourceCode default cpp">const_iterator</code>
-otherwise.</li>
-<li><span class="marginalizedparent"><a href="#pnum-4" id="pnum-4" class="marginalized">(2.2)</a></span>
-<code class="sourceCode default cpp">b.size()</code> is the number of
-elements in the block.</li>
-<li><span class="marginalizedparent"><a href="#pnum-5" id="pnum-5" class="marginalized">(2.3)</a></span>
-<code class="sourceCode default cpp">b.capacity()</code> is the number
-of elements that the block can hold.</li>
-</ul>
-<p>Each of these operations has constant complexity. [<em>Note</em>:
-Incrementing or decrementing an iterator into the block takes amortized
-constant time ([iterator.requirements.general]). — <em>end
-note</em>]</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
-<p><span class="marginalizedparent"><a href="#pnum-6" id="pnum-6" class="marginalized">3</a></span> <em>Returns</em>: A range of block
-views, one for each active block of
+<p><span class="marginalizedparent"><a href="#pnum-2" id="pnum-2" class="marginalized">2</a></span> Each member function of
+<em><code class="sourceCode default cpp">block-view</code></em> in this
+synopsis has constant complexity. [<em>Note</em>: Incrementing or
+decrementing an iterator into the block takes amortized constant time
+([iterator.requirements.general]). — <em>end note</em>]</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>iterator begin() const noexcept;</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>iterator end() const noexcept;</span></code></pre></div>
+<p><span class="marginalizedparent"><a href="#pnum-3" id="pnum-3" class="marginalized">3</a></span> <em>Returns</em>: Iterators such that
+[<code class="sourceCode default cpp">begin()</code>,
+<code class="sourceCode default cpp">end()</code>) is the range of
+elements in the block, in iteration order.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>size_type size() const noexcept;</span></code></pre></div>
+<p><span class="marginalizedparent"><a href="#pnum-4" id="pnum-4" class="marginalized">4</a></span> <em>Returns</em>: The number of
+elements in the block.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>size_type capacity() const noexcept;</span></code></pre></div>
+<p><span class="marginalizedparent"><a href="#pnum-5" id="pnum-5" class="marginalized">5</a></span> <em>Returns</em>: The number of
+elements that the block can hold.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
+<p><span class="marginalizedparent"><a href="#pnum-6" id="pnum-6" class="marginalized">6</a></span> <em>Returns</em>: A range with one
+<em><code class="sourceCode default cpp">block-view</code></em> object
+for each active block of
 <code class="sourceCode default cpp">*this</code>, in iteration order.
-Its type, in namespace
+Its reference type is
+<em><code class="sourceCode default cpp">block-view</code></em><code class="sourceCode default cpp">&lt;false&gt;</code>
+for the first overload and
+<em><code class="sourceCode default cpp">block-view</code></em><code class="sourceCode default cpp">&lt;true&gt;</code>
+for the second. Its type, in namespace
 <code class="sourceCode default cpp">ranges</code>, models
 <code class="sourceCode default cpp">view</code>,
 <code class="sourceCode default cpp">borrowed_range</code>,
 <code class="sourceCode default cpp">forward_range</code>,
 <code class="sourceCode default cpp">common_range</code> and
 <code class="sourceCode default cpp">sized_range</code>. [<em>Note</em>:
-Reserved blocks are not included, so no block view in the range is
-empty, and the range is empty if and only if
+Reserved blocks are not included, so no
+<em><code class="sourceCode default cpp">block-view</code></em> in the
+range is empty, and the range is empty if and only if
 <code class="sourceCode default cpp">*this</code> is empty. — <em>end
 note</em>]</p>
-<p><span class="marginalizedparent"><a href="#pnum-7" id="pnum-7" class="marginalized">4</a></span> <em>Complexity</em>: Constant. For the
+<p><span class="marginalizedparent"><a href="#pnum-7" id="pnum-7" class="marginalized">7</a></span> <em>Complexity</em>: Constant. For the
 returned range, obtaining its size, calling
 <code class="sourceCode default cpp">begin()</code> or
 <code class="sourceCode default cpp">end()</code>, and incrementing or
 dereferencing its iterators each have constant complexity.</p>
-<p><span class="marginalizedparent"><a href="#pnum-8" id="pnum-8" class="marginalized">5</a></span> <em>Remarks</em>: Block views, and
-iterators into the returned range, are invalidated by any insertion into
-or erasure from the hive, and by any operation that invalidates
+<p><span class="marginalizedparent"><a href="#pnum-8" id="pnum-8" class="marginalized">8</a></span> <em>Remarks</em>:
+<em><code class="sourceCode default cpp">block-view</code></em> objects,
+and iterators into the returned range, are invalidated by any insertion
+into or erasure from the hive, and by any operation that invalidates
 iterators to its elements or changes their order.</p>
 </div>
 <h2 data-number="5.2" id="part-2"><span class="header-section-number">5.2</span> Part 2<a href="#part-2" class="self-link"></a></h2>
 <p>Add to the class synopsis in [hive.overview], and to
 [hive.operations]:</p>
 <div class="add">
-<div class="sourceCode" id="cb6"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f);</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f) const;</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f);</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f) const;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-9" id="pnum-9" class="marginalized">1</a></span> <em>Preconditions</em>:
 <code class="sourceCode default cpp">F</code> meets the
 <em>Cpp17MoveConstructible</em> requirements. No invocation of
@@ -1911,9 +1933,11 @@ from <code class="sourceCode default cpp">*this</code>.</p>
 <code class="sourceCode default cpp">f</code> exactly
 <code class="sourceCode default cpp">size()</code> times.</p>
 </div>
-<p>If Part 1 is also adopted, add to [hive.blocks]:</p>
+<p>If Part 1 is also adopted, add this public member to
+<em><code class="sourceCode cpp">block<span class="op">-</span>view</code></em>
+in [hive.blocks]:</p>
 <div class="add">
-<div class="sourceCode" id="cb7"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; void for_each(F&amp;&amp; f) const;   // member of block view</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; void for_each(F&amp;&amp; f) const;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-13" id="pnum-13" class="marginalized">1</a></span> <em>Preconditions</em>: No invocation
 of <code class="sourceCode default cpp">f</code> inserts into or erases
 from the hive.</p>

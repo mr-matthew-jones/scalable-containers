@@ -103,7 +103,10 @@ every block's elements in turn gives the same sequence as iterating over the hiv
   elements or erased slots the current block has. The iterators within a block are the hive's own
   iterators, so incrementing them takes amortized constant time, as the standard requires of every
   iterator. In our three implementations, both steps take constant time in the worst case.
-- **It exposes no layout.** Slots, bitmaps and skipfields stay hidden.
+- **The members are fixed, but the type has no public name.** The wording defines the block view as an
+  exposition-only class, as the standard does for the iterators of many views. Programs can rely on
+  its members and use `auto` for its type. Implementations choose what it stores, so slots, bitmaps
+  and skipfields stay hidden.
 - **It costs little.** The implementation must keep a count of active blocks.
 
 ## Part 2: `for_each(f)`
@@ -178,6 +181,7 @@ Add to the class synopsis in \[hive.overview\]:
 ::: add
 ```cpp
 // [hive.blocks], block access
+template<bool Const> class @_block-view_@;    // exposition only
 @_see below_@ blocks() noexcept;
 @_see below_@ blocks() const noexcept;
 ```
@@ -187,35 +191,64 @@ Add a new subclause \[hive.blocks\] after \[hive.operations\]:
 
 ::: wording
 ::: add
-[#]{.pnum} A _block view_ refers to one active block (\[hive.overview\]) of a hive. Its type is trivially copyable and,
-in namespace `ranges`, models `view`, `borrowed_range`, `bidirectional_range`, `common_range` and
-`sized_range`.
+```cpp
+template<class T, class Allocator>
+template<bool Const>
+class hive<T, Allocator>::@_block-view_@ {    // exposition only
+public:
+  using iterator = conditional_t<Const, hive::const_iterator, hive::iterator>;
 
-[#]{.pnum} For a block view `b`:
+  iterator begin() const noexcept;
+  iterator end() const noexcept;
+  size_type size() const noexcept;
+  bool empty() const noexcept { return size() == 0; }
+  size_type capacity() const noexcept;
+};
+```
 
-- [#.#]{.pnum} \[`b.begin()`, `b.end()`) is the range of elements in the block, in iteration order.
-  Its iterators have type `iterator` if `b` was obtained from a non-const hive and `const_iterator`
-  otherwise.
-- [#.#]{.pnum} `b.size()` is the number of elements in the block.
-- [#.#]{.pnum} `b.capacity()` is the number of elements that the block can hold.
+[#]{.pnum} An object of type _`block-view`_ obtained from a hive refers to one active block
+(\[hive.overview\]) of that hive. _`block-view`_ is trivially copyable and, in namespace `ranges`,
+models `view`, `borrowed_range`, `bidirectional_range`, `common_range` and `sized_range`.
 
-Each of these operations has constant complexity. [*Note*: Incrementing or decrementing an iterator
-into the block takes amortized constant time (\[iterator.requirements.general\]). --- *end note*]
+[#]{.pnum} Each member function of _`block-view`_ in this synopsis has constant complexity. [*Note*:
+Incrementing or decrementing an iterator into the block takes amortized constant time
+(\[iterator.requirements.general\]). --- *end note*]
+
+```cpp
+iterator begin() const noexcept;
+iterator end() const noexcept;
+```
+
+[#]{.pnum} _Returns_: Iterators such that \[`begin()`, `end()`) is the range of elements in the
+block, in iteration order.
+
+```cpp
+size_type size() const noexcept;
+```
+
+[#]{.pnum} _Returns_: The number of elements in the block.
+
+```cpp
+size_type capacity() const noexcept;
+```
+
+[#]{.pnum} _Returns_: The number of elements that the block can hold.
 
 ```cpp
 @_see below_@ blocks() noexcept;
 @_see below_@ blocks() const noexcept;
 ```
 
-[#]{.pnum} _Returns_: A range of block views, one for each active block of `*this`, in iteration
-order. Its type, in namespace `ranges`, models `view`, `borrowed_range`, `forward_range`,
-`common_range` and `sized_range`. [*Note*: Reserved blocks are not included, so no block view in the
+[#]{.pnum} _Returns_: A range with one _`block-view`_ object for each active block of `*this`, in
+iteration order. Its reference type is _`block-view`_`<false>` for the first overload and
+_`block-view`_`<true>` for the second. Its type, in namespace `ranges`, models `view`, `borrowed_range`, `forward_range`,
+`common_range` and `sized_range`. [*Note*: Reserved blocks are not included, so no _`block-view`_ in the
 range is empty, and the range is empty if and only if `*this` is empty. --- *end note*]
 
 [#]{.pnum} _Complexity_: Constant. For the returned range, obtaining its size, calling `begin()` or
 `end()`, and incrementing or dereferencing its iterators each have constant complexity.
 
-[#]{.pnum} _Remarks_: Block views, and iterators into the returned range, are invalidated by any
+[#]{.pnum} _Remarks_: _`block-view`_ objects, and iterators into the returned range, are invalidated by any
 insertion into or erasure from the hive, and by any operation that invalidates iterators to its
 elements or changes their order.
 :::
@@ -243,12 +276,12 @@ template<class F> F for_each(F f) const;
 :::
 :::
 
-If Part 1 is also adopted, add to \[hive.blocks\]:
+If Part 1 is also adopted, add this public member to _`block-view`_ in \[hive.blocks\]:
 
 ::: wording
 ::: add
 ```cpp
-template<class F> void for_each(F&& f) const;   // member of block view
+template<class F> void for_each(F&& f) const;
 ```
 
 [#]{.pnum} _Preconditions_: No invocation of `f` inserts into or erases from the hive.
