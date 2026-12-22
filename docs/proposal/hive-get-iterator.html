@@ -1595,20 +1595,25 @@ time linear in the blocks, but only when it empties one.) Portable code
 can avoid the lookup only by storing an iterator beside each pointer,
 which costs memory and gives up the benefit of using the pointer as the
 handle.</p>
-<p>The following times are for that loop, erasing 10% of a hive of
-8-byte elements in random order:</p>
+<p>The following times are per erasure in that loop, with a tenth of the
+elements in random order as
+<code class="sourceCode cpp">dead</code>:</p>
 <div class="table-wrapper">
 <table>
 <colgroup>
-<col style="width: 49%" />
+<col style="width: 45%" />
+<col style="width: 10%" />
+<col style="width: 13%" />
 <col style="width: 14%" />
-<col style="width: 16%" />
-<col style="width: 19%" />
+<col style="width: 15%" />
 </colgroup>
 <thead>
 <tr>
 <th><div style="text-align:center">
 <strong>Lookup</strong>
+</div></th>
+<th><div style="text-align:center">
+<strong>Element</strong>
 </div></th>
 <th style="text-align: right;"><div style="text-align:center">
 <strong>1M elements</strong>
@@ -1624,44 +1629,61 @@ handle.</p>
 <tbody>
 <tr>
 <td>Block search, plf::hive</td>
-<td style="text-align: right;">0.83 s</td>
-<td style="text-align: right;">210 s</td>
-<td style="text-align: right;">19 h (projected)</td>
+<td>8 bytes</td>
+<td style="text-align: right;">6.2 µs</td>
+<td style="text-align: right;">153 µs</td>
+<td style="text-align: right;">2,440 µs</td>
 </tr>
 <tr>
-<td>Block search, our reference hive</td>
-<td style="text-align: right;">18 ms</td>
-<td style="text-align: right;">3.0 s</td>
-<td style="text-align: right;">56 min (projected)</td>
+<td>Block search, plf::hive</td>
+<td>16 bytes</td>
+<td style="text-align: right;">0.098 µs</td>
+<td style="text-align: right;">1.0 µs</td>
+<td style="text-align: right;">94 µs</td>
 </tr>
 <tr>
 <td><strong>Logarithmic: tree, our reference hive</strong></td>
-<td style="text-align: right;">7.2 ms</td>
-<td style="text-align: right;">0.13 s</td>
-<td style="text-align: right;">3.6 s</td>
+<td>8 bytes</td>
+<td style="text-align: right;">0.044 µs</td>
+<td style="text-align: right;">0.076 µs</td>
+<td style="text-align: right;">0.22 µs</td>
+</tr>
+<tr>
+<td><strong>Logarithmic: tree, our reference hive</strong></td>
+<td>16 bytes</td>
+<td style="text-align: right;">0.044 µs</td>
+<td style="text-align: right;">0.075 µs</td>
+<td style="text-align: right;">0.20 µs</td>
 </tr>
 <tr>
 <td><strong>Constant: markers, our bitmap hive</strong></td>
-<td style="text-align: right;">1.1 ms</td>
-<td style="text-align: right;">0.039 s</td>
-<td style="text-align: right;">0.73 s</td>
+<td>8 bytes</td>
+<td style="text-align: right;">0.008 µs</td>
+<td style="text-align: right;">0.014 µs</td>
+<td style="text-align: right;">0.040 µs</td>
+</tr>
+<tr>
+<td><strong>Constant: markers, our bitmap hive</strong></td>
+<td>16 bytes</td>
+<td style="text-align: right;">0.009 µs</td>
+<td style="text-align: right;">0.016 µs</td>
+<td style="text-align: right;">0.044 µs</td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The second and third rows are the same container before and after the
-change, so they show the effect of the lookup alone. The plf::hive row
-is slower partly because it uses smaller blocks for elements of this
-size (at most 255 elements, against about 65,000), and so has more of
-them to search.</p>
+<p>At these rates, erasing 10 million of 100 million 8-byte elements
+takes nearly 7 hours with the block search and about 2 seconds with the
+tree. The block search depends heavily on the block size: plf::hive’s
+blocks hold at most 255 elements of 8 bytes, but 8,192 of 16 bytes.
+Larger blocks delay the problem but do not remove it.</p>
 <div class="note">
-<p><span>[ <em>Note:</em> </span>Times are medians of 3 to 5 runs (one
-run for plf::hive at 10M), for lookup and erasure together. Block search
-at 10M in our reference hive varied from 2.0 to 9.1 s. Projected times
-scale up the first 20,000 erasures (our reference hive) or 2,000
-erasures (plf::hive) of the 10 million. For details of lookup times
-alone, see the <a href="https://github.com/mr-matthew-jones/scalable-containers/tree/main/benchmarks">library’s
-benchmarks</a>.<span> — <em>end note</em> ]</span></p>
+<p><span>[ <em>Note:</em> </span>Each time is the best of 5 repetitions
+and covers lookup and erasure together. Block searches are timed over
+the first 10,000 erasures, or 1,000 at 100M elements. For details, see
+the <a href="https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md">library’s
+benchmarks</a>, which cover x86-64 and ARM.<span> — <em>end note</em>
+]</span></p>
 </div>
 <h1 data-number="3" id="proposal"><span class="header-section-number">3</span> Proposal<a href="#proposal" class="self-link"></a></h1>
 <p>Change the complexity of

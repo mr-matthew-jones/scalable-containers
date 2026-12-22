@@ -20,7 +20,7 @@ next begins. This paper proposes two additions, which can be voted on separately
 2. **`for_each(f)`**: a member that visits every element, where `f` may not insert or erase.
 
 Both are pure additions. Together they let programs divide a hive between threads without cutting
-through a block, and visit elements faster than a loop over iterators: 1.7 times or more in five of
+through a block, and visit elements faster than a loop over iterators: 1.5 times or more in five of
 the six cases we measured. `blocks()` also shows how full each block is, which programs need in order
 to tune block limits and cannot find out today.
 
@@ -122,35 +122,32 @@ skipfield.
 **Serial traversal.** Summing a hive with room for 10 million `double` elements, in nanoseconds per
 element:
 
-| Hive                 | Loop over iterators | `blocks()` with `b.for_each` | `h.for_each` |
-|----------------------|--------------------:|-----------------------------:|-------------:|
-| Bitmap, full         | 3.75                | 0.67                         | 0.65         |
-| Bitmap, half full    | 3.16                | 0.81                         | 1.11         |
-| Bitmap, 10% full     | 6.37                | 3.20                         | 3.29         |
-| Skipfield, full      | 1.18                | 0.69                         | 0.67         |
-| Skipfield, half full | 4.40                | 1.55                         | 1.39         |
-| Skipfield, 10% full  | 4.31                | 4.34                         | 4.35         |
+| Hive                 | Loop over iterators | `h.for_each` | Speed-up |
+|----------------------|--------------------:|-------------:|---------:|
+| Bitmap, full         | 3.10                | 0.57         | 5.5×     |
+| Bitmap, half full    | 2.23                | 0.88         | 2.5×     |
+| Bitmap, 10% full     | 5.24                | 2.29         | 2.3×     |
+| Skipfield, full      | 1.22                | 0.57         | 2.2×     |
+| Skipfield, half full | 3.40                | 1.44         | 2.4×     |
+| Skipfield, 10% full  | 4.13                | 3.40         | 1.2×     |
 
-The two new forms do the same work, so differences between them are measurement noise. The gain
-varies with the layout and occupancy, and there was none in the last row. Nested loops over `blocks()` that use
-the iterators of each block run at about the speed of a plain loop, so the gain comes from
-`for_each`, not from `blocks()` alone.
+On a second architecture the speed-ups were 1.1 to 2.6 times. Calling `b.for_each` on each block of
+`blocks()` does the same work as `h.for_each`. Nested loops that use the iterators of each block run
+at about the speed of a plain loop, so the gain comes from `for_each`, not from `blocks()` alone.
 
 **What `for_each` makes possible.** Because `for_each` controls the whole loop over a block, an
 implementation can choose a loop suited to dense or sparse blocks, use heuristics to improve branch
 prediction and cache prefetching, and process the bitmap or skipfield with vector instructions to
 reduce branch mispredictions. A public loop over a block's iterators advances one element at a time,
-so it leaves little room for these. Our library uses all of them, and they improved performance in
-our testing. None is required by this proposal.
+so it leaves little room for these. Our library uses all of them. How much each one helps depends on
+the processor, but together they give the speed-ups above. None is required by this proposal.
 
-**Parallel traversal.** Handing blocks to oneTBB tasks took a few lines of code. With 4 threads it ran
-2 to 4 times faster than serial `for_each`, for both a trivial and a heavier loop body.
+**Parallel traversal.** Handing blocks to oneTBB tasks took a few lines of code. With 4 threads and a
+heavier loop body, it ran 2 to 4 times faster than a serial loop over iterators.
 
 ::: note
-Serial times are the best of 7 runs, and some varied by up to a third between runs. A repeat under
-heavier load gave `h.for_each` speed-ups of 1.8 to 3.8 times in the first five rows and 1.1 times in
-the last. For details, see the
-[library's benchmarks](https://github.com/mr-matthew-jones/scalable-containers/tree/main/benchmarks).
+Each time is the best of 5 repetitions. For details, see the
+[library's benchmarks](https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md), which cover x86-64 and ARM.
 :::
 
 **Checking.** Our debugging wrapper reports any insertion or erasure made inside `for_each`, so the

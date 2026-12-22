@@ -40,27 +40,27 @@ take time linear in the blocks, but only when it empties one.) Portable code can
 only by storing an iterator beside each pointer, which costs memory and gives up the benefit of
 using the pointer as the handle.
 
-The following times are for that loop, erasing 10% of a hive of 8-byte elements in random order:
+The following times are per erasure in that loop, with a tenth of the elements in random order as
+`dead`:
 
-| Lookup                                    | 1M elements | 10M elements | 100M elements   |
-|-------------------------------------------|------------:|-------------:|----------------:|
-| Block search, plf::hive                   | 0.83 s      | 210 s        | 19 h (projected) |
-| Block search, our reference hive          | 18 ms       | 3.0 s        | 56 min (projected) |
-| **Logarithmic: tree, our reference hive** | 7.2 ms      | 0.13 s       | 3.6 s           |
-| **Constant: markers, our bitmap hive**    | 1.1 ms      | 0.039 s      | 0.73 s          |
+| Lookup                                    | Element  | 1M elements | 10M elements | 100M elements |
+|-------------------------------------------|----------|------------:|-------------:|--------------:|
+| Block search, plf::hive                   | 8 bytes  | 6.2 µs      | 153 µs       | 2,440 µs      |
+| Block search, plf::hive                   | 16 bytes | 0.098 µs    | 1.0 µs       | 94 µs         |
+| **Logarithmic: tree, our reference hive** | 8 bytes  | 0.044 µs    | 0.076 µs     | 0.22 µs       |
+| **Logarithmic: tree, our reference hive** | 16 bytes | 0.044 µs    | 0.075 µs     | 0.20 µs       |
+| **Constant: markers, our bitmap hive**    | 8 bytes  | 0.008 µs    | 0.014 µs     | 0.040 µs      |
+| **Constant: markers, our bitmap hive**    | 16 bytes | 0.009 µs    | 0.016 µs     | 0.044 µs      |
 
-The second and third rows are the same container before and after the change, so they show the
-effect of the lookup alone. The plf::hive row is slower partly because it uses smaller blocks for
-elements of this size (at most 255 elements, against about 65,000), and so has more of them to
-search.
+At these rates, erasing 10 million of 100 million 8-byte elements takes nearly 7 hours with the
+block search and about 2 seconds with the tree. The block search depends heavily on the block size:
+plf::hive's blocks hold at most 255 elements of 8 bytes, but 8,192 of 16 bytes. Larger blocks delay
+the problem but do not remove it.
 
 ::: note
-Times are medians of 3 to 5 runs (one run for plf::hive at 10M), for lookup and erasure together.
-Block search at 10M in our
-reference hive varied from 2.0 to 9.1 s. Projected times scale up the first 20,000 erasures (our
-reference hive) or 2,000 erasures (plf::hive) of the 10 million. For
-details of lookup times alone, see the
-[library's benchmarks](https://github.com/mr-matthew-jones/scalable-containers/tree/main/benchmarks).
+Each time is the best of 5 repetitions and covers lookup and erasure together. Block searches are
+timed over the first 10,000 erasures, or 1,000 at 100M elements. For details, see the
+[library's benchmarks](https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md), which cover x86-64 and ARM.
 :::
 
 # Proposal
