@@ -136,22 +136,12 @@ varies with the layout and occupancy, and there was none in the last row. Nested
 the iterators of each block run at about the speed of a plain loop, so the gain comes from
 `for_each`, not from `blocks()` alone.
 
-**What `for_each` makes possible.** None of the following is required by this proposal, but all of it
-is in our library today. It explains why `for_each` is worth adding even when `blocks()` is
-available. A public loop, including `for (auto& x : b)` over one block, advances one element at a
-time and must allow for changes between steps. `for_each` controls the whole loop over a block, so
-it can:
-
-- **Choose the loop once per block.** The skipfield layout visits a block with no erased elements
-  using plain counted loops over contiguous elements, and has other loops for partly filled and
-  sparse blocks. The choice is one branch per block, instead of a test at every element.
-- **Process occupancy in bulk.** The bitmap layout takes 64 slots at a time from its bitmap. In
-  blocks at least a quarter full, the skipfield layout uses SIMD instructions (SSE2 or NEON) to turn
-  64 skip counts into the same kind of mask. Bit scans then lead from one live element to the next,
-  which avoids a hard-to-predict branch at each slot.
-- **Prefetch.** In blocks more than half full, it fetches memory about 2 KiB ahead. On hives of
-  100 million 16-byte slots that were at least 75% full, `for_each` was 1.3 to 1.5 times faster
-  than a loop over iterators. With prefetching turned off, it was no faster than the loop.
+**What `for_each` makes possible.** Because `for_each` controls the whole loop over a block, an
+implementation can choose a loop suited to dense or sparse blocks, use heuristics to improve branch
+prediction and cache prefetching, and process the bitmap or skipfield with vector instructions to
+reduce branch mispredictions. A public loop over a block's iterators advances one element at a time,
+so it leaves little room for these. Our library uses all of them, and they improved performance in
+our testing on common x86-64 hardware. None is required by this proposal.
 
 **Parallel traversal.** Handing blocks to oneTBB tasks took a few lines of code. On 4 CPUs it ran 2
 to 4 times faster than serial `for_each`, for both a trivial and a heavier loop body.
