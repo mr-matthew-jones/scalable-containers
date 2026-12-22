@@ -155,16 +155,19 @@ so it leaves little room for these. Our library uses all of them. How much each 
 the processor, but together they give the speed-ups above. Our proposal permits these
 optimisations but does not require them.
 
-**Parallel traversal.** Handing blocks to oneTBB tasks took a few lines of code. With 4 threads and a
-heavier loop body, it ran 2 to 4 times faster than a serial loop over iterators.
+**Parallel traversal.** `blocks()` is a range of independent work items, so it is convenient to use
+with common parallel libraries. The linked library provides a parallel `for_each` built on Intel oneTBB as
+an example. In our benchmarks with 4 threads and a heavier loop body, it ran 2 to 4 times faster than
+a serial loop over iterators.
 
 ::: note
 Each time is the best of 5 repetitions. For details, see the
 [library's benchmarks](https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md), which cover x86-64 and ARM.
 :::
 
-**Checking.** Our debugging wrapper reports any insertion or erasure made inside `for_each`, so the
-precondition can be diagnosed at run time.
+**Diagnostic checks.** Both parts are compatible with diagnostic layers. Our library includes a
+checked hive that detects an insertion or erasure made inside `for_each`, which would otherwise be
+undefined behaviour.
 
 **Related work.** The library provides this proposal together with its sister proposal, "Logarithmic
 `get_iterator` for `std::hive`", as one collection of hive improvements. The two papers are

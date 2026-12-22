@@ -1807,19 +1807,24 @@ little room for these. Our library uses all of them. How much each one
 helps depends on the processor, but together they give the speed-ups
 above. Our proposal permits these optimisations but does not require
 them.</p>
-<p><strong>Parallel traversal.</strong> Handing blocks to oneTBB tasks
-took a few lines of code. With 4 threads and a heavier loop body, it ran
-2 to 4 times faster than a serial loop over iterators.</p>
+<p><strong>Parallel traversal.</strong>
+<code class="sourceCode cpp">blocks<span class="op">()</span></code> is
+a range of independent work items, so it is convenient to use with
+common parallel libraries. The linked library provides a parallel
+<code class="sourceCode cpp">for_each</code> built on Intel oneTBB as an
+example. In our benchmarks with 4 threads and a heavier loop body, it
+ran 2 to 4 times faster than a serial loop over iterators.</p>
 <div class="note">
 <p><span>[ <em>Note:</em> </span>Each time is the best of 5 repetitions.
 For details, see the <a href="https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md">library’s
 benchmarks</a>, which cover x86-64 and ARM.<span> — <em>end note</em>
 ]</span></p>
 </div>
-<p><strong>Checking.</strong> Our debugging wrapper reports any
+<p><strong>Diagnostic checks.</strong> Both parts are compatible with
+diagnostic layers. Our library includes a checked hive that detects an
 insertion or erasure made inside
-<code class="sourceCode cpp">for_each</code>, so the precondition can be
-diagnosed at run time.</p>
+<code class="sourceCode cpp">for_each</code>, which would otherwise be
+undefined behaviour.</p>
 <p><strong>Related work.</strong> The library provides this proposal
 together with its sister proposal, “Logarithmic
 <code class="sourceCode cpp">get_iterator</code> for
