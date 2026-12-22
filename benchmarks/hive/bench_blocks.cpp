@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <execution>
 #include <random>
+#include <ranges>
 #include <string>
 #include <typeinfo>
 
@@ -75,6 +76,17 @@ void register_layout(const char* key, int pct) {
         for (auto b : h.blocks()) {
             for (double x : b) sum += x;
         }
+        keep(sum);
+    });
+    // Flattened by the standard library, and with each block's own for_each.
+    add("blocks_join", [](state&, H& h) {
+        double sum = 0;
+        for (double x : h.blocks() | std::views::join) sum += x;
+        keep(sum);
+    });
+    add("blocks_for_each", [](state&, H& h) {
+        double sum = 0;
+        for (auto b : h.blocks()) b.for_each([&](double x) { sum += x; });
         keep(sum);
     });
     // The same loop over the flattened range, the table it builds included.
