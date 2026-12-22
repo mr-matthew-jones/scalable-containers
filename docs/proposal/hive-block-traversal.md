@@ -91,8 +91,12 @@ for (auto b : h.blocks()) {
 `blocks()` returns the active blocks in iteration order. The range knows its size, and visiting
 every block's elements in turn gives the same sequence as iterating over the hive.
 
-- **It fits the existing model.** The standard already defines active blocks, states complexity in
-  terms of them and lets users limit their capacity. The unordered containers offer a similar view
+- **Active blocks only.** The standard already divides a hive's blocks into active blocks, which
+  contain elements, and reserved blocks, which do not. Reserved blocks have nothing to traverse, so
+  `blocks()` leaves them out and no block view is ever empty. Their total capacity is still
+  available, as `h.capacity()` less the sum of `b.capacity()`.
+- **It fits the existing model.** The standard already states complexity in terms of active blocks
+  and lets users limit their capacity. The unordered containers offer a similar view
   of their buckets.
 - **It exposes no layout.** Slots, bitmaps and skipfields stay hidden.
 - **It costs little.** The implementation must keep a count of active blocks.
@@ -178,7 +182,7 @@ Add a new subclause \[hive.blocks\] after \[hive.operations\]:
 
 ::: wording
 ::: add
-[#]{.pnum} A _block view_ refers to one active block of a hive. Its type is trivially copyable and,
+[#]{.pnum} A _block view_ refers to one active block (\[hive.overview\]) of a hive. Its type is trivially copyable and,
 in namespace `ranges`, models `view`, `borrowed_range`, `bidirectional_range`, `common_range` and
 `sized_range`.
 
@@ -199,7 +203,8 @@ Each of these operations has constant complexity.
 
 [#]{.pnum} _Returns_: A range of block views, one for each active block of `*this`, in iteration
 order. Its type, in namespace `ranges`, models `view`, `borrowed_range`, `forward_range`,
-`common_range` and `sized_range`.
+`common_range` and `sized_range`. [*Note*: Reserved blocks are not included, so no block view in the
+range is empty, and the range is empty if and only if `*this` is empty. --- *end note*]
 
 [#]{.pnum} _Complexity_: Constant. Obtaining the size of the range and incrementing its iterators
 are also constant.

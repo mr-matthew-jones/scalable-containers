@@ -1659,10 +1659,19 @@ returns the active blocks in iteration order. The range knows its size,
 and visiting every block’s elements in turn gives the same sequence as
 iterating over the hive.</p>
 <ul>
+<li><strong>Active blocks only.</strong> The standard already divides a
+hive’s blocks into active blocks, which contain elements, and reserved
+blocks, which do not. Reserved blocks have nothing to traverse, so
+<code class="sourceCode cpp">blocks<span class="op">()</span></code>
+leaves them out and no block view is ever empty. Their total capacity is
+still available, as
+<code class="sourceCode cpp">h<span class="op">.</span>capacity<span class="op">()</span></code>
+less the sum of
+<code class="sourceCode cpp">b<span class="op">.</span>capacity<span class="op">()</span></code>.</li>
 <li><strong>It fits the existing model.</strong> The standard already
-defines active blocks, states complexity in terms of them and lets users
-limit their capacity. The unordered containers offer a similar view of
-their buckets.</li>
+states complexity in terms of active blocks and lets users limit their
+capacity. The unordered containers offer a similar view of their
+buckets.</li>
 <li><strong>It exposes no layout.</strong> Slots, bitmaps and skipfields
 stay hidden.</li>
 <li><strong>It costs little.</strong> The implementation must keep a
@@ -1817,9 +1826,9 @@ each with the date of adoption.</p>
 <p>Add a new subclause [hive.blocks] after [hive.operations]:</p>
 <div class="add">
 <p><span class="marginalizedparent"><a href="#pnum-1" id="pnum-1" class="marginalized">1</a></span> A <em>block view</em> refers to one
-active block of a hive. Its type is trivially copyable and, in namespace
-<code class="sourceCode default cpp">ranges</code>, models
-<code class="sourceCode default cpp">view</code>,
+active block ([hive.overview]) of a hive. Its type is trivially copyable
+and, in namespace <code class="sourceCode default cpp">ranges</code>,
+models <code class="sourceCode default cpp">view</code>,
 <code class="sourceCode default cpp">borrowed_range</code>,
 <code class="sourceCode default cpp">bidirectional_range</code>,
 <code class="sourceCode default cpp">common_range</code> and
@@ -1855,7 +1864,11 @@ Its type, in namespace
 <code class="sourceCode default cpp">borrowed_range</code>,
 <code class="sourceCode default cpp">forward_range</code>,
 <code class="sourceCode default cpp">common_range</code> and
-<code class="sourceCode default cpp">sized_range</code>.</p>
+<code class="sourceCode default cpp">sized_range</code>. [<em>Note</em>:
+Reserved blocks are not included, so no block view in the range is
+empty, and the range is empty if and only if
+<code class="sourceCode default cpp">*this</code> is empty. — <em>end
+note</em>]</p>
 <p><span class="marginalizedparent"><a href="#pnum-7" id="pnum-7" class="marginalized">4</a></span> <em>Complexity</em>: Constant.
 Obtaining the size of the range and incrementing its iterators are also
 constant.</p>
