@@ -14,14 +14,15 @@ toc: false
 # Abstract
 
 `std::hive` stores its elements in blocks, but a program cannot see where one block ends and the
-next begins. This paper proposes two additions, which can be voted on separately:
+next begins. This paper proposes two additions:
 
 1. **`blocks()`**: the active blocks, as a range of small views.
 2. **`for_each(f)`**: a member that visits every element, where `f` may not insert or erase.
 
-Both are pure additions. Together they let programs divide a hive between threads without cutting
-through a block, and visit elements faster than a loop over iterators: 1.5 times or more in five of
-the six cases we measured. `blocks()` also shows how full each block is, which programs need in order
+The two parts are independent and can be voted on separately. Neither changes the existing interface
+of `std::hive`. With `blocks()`, a program can divide a hive between threads without sharing blocks.
+With `for_each`, it can visit elements faster than with a loop over iterators. The gain was 1.5 times
+or more in five of the six cases we measured. `blocks()` also shows how full each block is, which programs need in order
 to tune block limits and cannot find out today.
 
 ```cpp
@@ -98,6 +99,10 @@ every block's elements in turn gives the same sequence as iterating over the hiv
 - **It fits the existing model.** The standard already states complexity in terms of active blocks
   and lets users limit their capacity. The unordered containers offer a similar view
   of their buckets.
+- **Every step takes constant time.** Moving to the next block takes constant time, however many
+  elements or erased slots the current block has. The iterators within a block are the hive's own
+  iterators, so incrementing them takes amortized constant time, as the standard requires of every
+  iterator. In our three implementations, both steps take constant time in the worst case.
 - **It exposes no layout.** Slots, bitmaps and skipfields stay hidden.
 - **It costs little.** The implementation must keep a count of active blocks.
 
@@ -194,7 +199,8 @@ in namespace `ranges`, models `view`, `borrowed_range`, `bidirectional_range`, `
 - [#.#]{.pnum} `b.size()` is the number of elements in the block.
 - [#.#]{.pnum} `b.capacity()` is the number of elements that the block can hold.
 
-Each of these operations has constant complexity.
+Each of these operations has constant complexity. [*Note*: Incrementing or decrementing an iterator
+into the block takes amortized constant time (\[iterator.requirements.general\]). --- *end note*]
 
 ```cpp
 @_see below_@ blocks() noexcept;
@@ -206,8 +212,8 @@ order. Its type, in namespace `ranges`, models `view`, `borrowed_range`, `forwar
 `common_range` and `sized_range`. [*Note*: Reserved blocks are not included, so no block view in the
 range is empty, and the range is empty if and only if `*this` is empty. --- *end note*]
 
-[#]{.pnum} _Complexity_: Constant. Obtaining the size of the range and incrementing its iterators
-are also constant.
+[#]{.pnum} _Complexity_: Constant. For the returned range, obtaining its size, calling `begin()` or
+`end()`, and incrementing or dereferencing its iterators each have constant complexity.
 
 [#]{.pnum} _Remarks_: Block views, and iterators into the returned range, are invalidated by any
 insertion into or erasure from the hive, and by any operation that invalidates iterators to its

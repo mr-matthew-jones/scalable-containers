@@ -1572,8 +1572,7 @@ background-color: #4b6345;
 <h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract<a href="#abstract" class="self-link"></a></h1>
 <p><code class="sourceCode cpp">std<span class="op">::</span>hive</code>
 stores its elements in blocks, but a program cannot see where one block
-ends and the next begins. This paper proposes two additions, which can
-be voted on separately:</p>
+ends and the next begins. This paper proposes two additions:</p>
 <ol type="1">
 <li><strong><code class="sourceCode cpp">blocks<span class="op">()</span></code></strong>:
 the active blocks, as a range of small views.</li>
@@ -1581,10 +1580,15 @@ the active blocks, as a range of small views.</li>
 a member that visits every element, where
 <code class="sourceCode cpp">f</code> may not insert or erase.</li>
 </ol>
-<p>Both are pure additions. Together they let programs divide a hive
-between threads without cutting through a block, and visit elements
-faster than a loop over iterators: 1.5 times or more in five of the six
-cases we measured.
+<p>The two parts are independent and can be voted on separately. Neither
+changes the existing interface of
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>.
+With
+<code class="sourceCode cpp">blocks<span class="op">()</span></code>, a
+program can divide a hive between threads without sharing blocks. With
+<code class="sourceCode cpp">for_each</code>, it can visit elements
+faster than with a loop over iterators. The gain was 1.5 times or more
+in five of the six cases we measured.
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
 also shows how full each block is, which programs need in order to tune
 block limits and cannot find out today.</p>
@@ -1672,6 +1676,12 @@ less the sum of
 states complexity in terms of active blocks and lets users limit their
 capacity. The unordered containers offer a similar view of their
 buckets.</li>
+<li><strong>Every step takes constant time.</strong> Moving to the next
+block takes constant time, however many elements or erased slots the
+current block has. The iterators within a block are the hive’s own
+iterators, so incrementing them takes amortized constant time, as the
+standard requires of every iterator. In our three implementations, both
+steps take constant time in the worst case.</li>
 <li><strong>It exposes no layout.</strong> Slots, bitmaps and skipfields
 stay hidden.</li>
 <li><strong>It costs little.</strong> The implementation must keep a
@@ -1852,7 +1862,10 @@ elements in the block.</li>
 <code class="sourceCode default cpp">b.capacity()</code> is the number
 of elements that the block can hold.</li>
 </ul>
-<p>Each of these operations has constant complexity.</p>
+<p>Each of these operations has constant complexity. [<em>Note</em>:
+Incrementing or decrementing an iterator into the block takes amortized
+constant time ([iterator.requirements.general]). — <em>end
+note</em>]</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-6" id="pnum-6" class="marginalized">3</a></span> <em>Returns</em>: A range of block
@@ -1869,9 +1882,11 @@ Reserved blocks are not included, so no block view in the range is
 empty, and the range is empty if and only if
 <code class="sourceCode default cpp">*this</code> is empty. — <em>end
 note</em>]</p>
-<p><span class="marginalizedparent"><a href="#pnum-7" id="pnum-7" class="marginalized">4</a></span> <em>Complexity</em>: Constant.
-Obtaining the size of the range and incrementing its iterators are also
-constant.</p>
+<p><span class="marginalizedparent"><a href="#pnum-7" id="pnum-7" class="marginalized">4</a></span> <em>Complexity</em>: Constant. For the
+returned range, obtaining its size, calling
+<code class="sourceCode default cpp">begin()</code> or
+<code class="sourceCode default cpp">end()</code>, and incrementing or
+dereferencing its iterators each have constant complexity.</p>
 <p><span class="marginalizedparent"><a href="#pnum-8" id="pnum-8" class="marginalized">5</a></span> <em>Remarks</em>: Block views, and
 iterators into the returned range, are invalidated by any insertion into
 or erasure from the hive, and by any operation that invalidates
