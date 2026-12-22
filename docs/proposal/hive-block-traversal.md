@@ -152,7 +152,8 @@ implementation can choose a loop suited to dense or sparse blocks, use heuristic
 prediction and cache prefetching, and process the bitmap or skipfield with vector instructions to
 reduce branch mispredictions. A public loop over a block's iterators advances one element at a time,
 so it leaves little room for these. Our library uses all of them. How much each one helps depends on
-the processor, but together they give the speed-ups above. None is required by this proposal.
+the processor, but together they give the speed-ups above. Our proposal permits these
+optimisations but does not require them.
 
 **Parallel traversal.** Handing blocks to oneTBB tasks took a few lines of code. With 4 threads and a
 heavier loop body, it ran 2 to 4 times faster than a serial loop over iterators.
