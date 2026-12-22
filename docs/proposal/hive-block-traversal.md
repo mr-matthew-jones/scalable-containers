@@ -155,10 +155,9 @@ so it leaves little room for these. Our library uses all of them. How much each 
 the processor, but together they give the speed-ups above. Our proposal permits these
 optimisations but does not require them.
 
-**Parallel traversal.** `blocks()` is a range of independent work items, so it is convenient to use
-with common parallel libraries. The linked library provides a parallel `for_each` built on Intel oneTBB as
-an example. In our benchmarks with 4 threads and a heavier loop body, it ran 2 to 4 times faster than
-a serial loop over iterators.
+**Parallel traversal.** `blocks()` is convenient to use with common parallel libraries, because each
+block is an independent work item. Our library includes an example that uses Intel oneTBB. With 4 threads
+and a heavier loop body, it ran 2 to 4 times faster than a serial loop over iterators.
 
 ::: note
 Each time is the best of 5 repetitions. For details, see the

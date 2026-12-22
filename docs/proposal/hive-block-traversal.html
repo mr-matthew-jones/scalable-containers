@@ -1809,11 +1809,10 @@ above. Our proposal permits these optimisations but does not require
 them.</p>
 <p><strong>Parallel traversal.</strong>
 <code class="sourceCode cpp">blocks<span class="op">()</span></code> is
-a range of independent work items, so it is convenient to use with
-common parallel libraries. The linked library provides a parallel
-<code class="sourceCode cpp">for_each</code> built on Intel oneTBB as an
-example. In our benchmarks with 4 threads and a heavier loop body, it
-ran 2 to 4 times faster than a serial loop over iterators.</p>
+convenient to use with common parallel libraries, because each block is
+an independent work item. Our library includes an example that uses
+Intel oneTBB. With 4 threads and a heavier loop body, it ran 2 to 4
+times faster than a serial loop over iterators.</p>
 <div class="note">
 <p><span>[ <em>Note:</em> </span>Each time is the best of 5 repetitions.
 For details, see the <a href="https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md">library’s
