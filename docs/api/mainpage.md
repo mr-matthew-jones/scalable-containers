@@ -41,8 +41,9 @@ page links back here. See @ref benchmark_results.
   [Overview](overview.html), [hive reference](hive/hive_reference.html),
   [index containers reference](index_set/index_containers_reference.html), and
   [all of it in one file](scalable_containers.html).
-- [The hive extensions proposal](proposal/hive-extensions.html), and the shorter
-  [logarithmic get_iterator proposal](proposal/hive-get-iterator.html).
+- [The hive extensions proposal](proposal/hive-extensions.html), and two shorter papers:
+  [logarithmic get_iterator](proposal/hive-get-iterator.html) and
+  [block traversal](proposal/hive-block-traversal.html).
 
 ## Example
 

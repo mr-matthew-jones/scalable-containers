@@ -1667,6 +1667,12 @@ the first 20,000 erasures (our reference hive) or 2,000 erasures
 <p>Change the complexity of
 <code class="sourceCode cpp">get_iterator</code> from linear to
 logarithmic in the number of active blocks.</p>
+<p><strong>The precondition stays.</strong> As today,
+<code class="sourceCode cpp">p</code> must point to an element of
+<code class="sourceCode cpp"><span class="op">*</span><span class="kw">this</span></code>,
+and the behaviour is undefined otherwise. The bound covers finding the
+element, not checking that <code class="sourceCode cpp">p</code> belongs
+to the hive.</p>
 <p><strong>Insertion and erasure keep their bounds.</strong> An index of
 blocks changes only when a block becomes active, stops being active or
 moves between hives, not on each insertion or erasure. Container
@@ -1732,23 +1738,24 @@ CHERI.</li>
 </ul>
 <h2 data-number="4.3" id="related-work"><span class="header-section-number">4.3</span> Related work<a href="#related-work" class="self-link"></a></h2>
 <p>The library provides this proposal together with its sister proposal,
-on block access
-(<code class="sourceCode cpp">blocks<span class="op">()</span></code>)
-and a member <code class="sourceCode cpp">for_each</code>, as one
+on block traversal
+(<code class="sourceCode cpp">blocks<span class="op">()</span></code>
+and a member <code class="sourceCode cpp">for_each</code>), as one
 collection of hive improvements. The two papers are independent, and
 either can be adopted without the other.</p>
 <h1 data-number="5" id="interaction-with-other-proposals"><span class="header-section-number">5</span> Interaction with other
 proposals<a href="#interaction-with-other-proposals" class="self-link"></a></h1>
 <ul>
 <li><strong><a href="https://cplusplus.github.io/LWG/issue4600">LWG4600</a></strong>
-suggests that <code class="sourceCode cpp">get_iterator</code> return
+suggests removing the precondition, so that
+<code class="sourceCode cpp">get_iterator</code> returns
 <code class="sourceCode cpp">end<span class="op">()</span></code> for a
-pointer that is not to an element of the hive. The tree supports this,
-because it compares <code class="sourceCode cpp">p</code> with the
-bounds of the block it finds. Markers do not, because
-<code class="sourceCode cpp">p</code> must point into a block for the
-marker read to be valid. Adopting that change would rule out markers,
-but not the bound proposed here.</li>
+pointer that is not to an element of the hive. This paper does not
+depend on that change. The tree supports this, because it compares
+<code class="sourceCode cpp">p</code> with the bounds of the block it
+finds. Markers do not, because <code class="sourceCode cpp">p</code>
+must point into a block for the marker read to be valid. Adopting that
+change would rule out markers, but not the bound proposed here.</li>
 <li><strong><a href="https://wg21.link/p3933">P3933</a></strong>
 proposes a
 <code class="sourceCode cpp"><span class="kw">constexpr</span></code>

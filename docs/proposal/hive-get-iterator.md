@@ -65,6 +65,10 @@ reference hive) or 2,000 erasures (plf::hive) of the 10 million.
 
 Change the complexity of `get_iterator` from linear to logarithmic in the number of active blocks.
 
+**The precondition stays.** As today, `p` must point to an element of `*this`, and the behaviour is
+undefined otherwise. The bound covers finding the element, not checking that `p` belongs to the
+hive.
+
 **Insertion and erasure keep their bounds.** An index of blocks changes only when a block becomes
 active, stops being active or moves between hives, not on each insertion or erasure. Container
 complexity is stated in operations on the contained objects (\[container.requirements.pre\]), and
@@ -116,14 +120,15 @@ down to a multiple of _M_ and reads the marker there.
 
 ## Related work
 
-The library provides this proposal together with its sister proposal, on block access (`blocks()`)
-and a member `for_each`, as one collection of hive improvements. The two papers are independent, and
+The library provides this proposal together with its sister proposal, on block traversal (`blocks()`
+and a member `for_each`), as one collection of hive improvements. The two papers are independent, and
 either can be adopted without the other.
 
 # Interaction with other proposals
 
-- **[LWG4600](https://cplusplus.github.io/LWG/issue4600)** suggests that `get_iterator` return
-  `end()` for a pointer that is not to an element of the hive. The tree supports this, because
+- **[LWG4600](https://cplusplus.github.io/LWG/issue4600)** suggests removing the
+  precondition, so that `get_iterator` returns `end()` for a pointer that is not to an element of the
+  hive. This paper does not depend on that change. The tree supports this, because
   it compares `p` with the bounds of the block it finds. Markers do not, because `p` must point into
   a block for the marker read to be valid. Adopting that change would rule out markers, but not the
   bound proposed here.
