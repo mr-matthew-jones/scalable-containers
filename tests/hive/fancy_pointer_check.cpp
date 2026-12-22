@@ -128,6 +128,9 @@ void in_place() {
         long fe = 0;
         h.for_each([&](T& x) { fe += x.key; });
         EXPECT_TRUE(fe == sum);
+        long by_range = 0;
+        for (T& x : h.blockwise_elements()) by_range += x.key;
+        EXPECT_TRUE(by_range == sum);
 
         // Refill erased slots; copy, move, swap, splice, assign.
         for (long i = 0; i < 5000; ++i) {

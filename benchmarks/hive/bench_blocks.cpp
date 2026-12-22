@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// Plain iteration against h.blocks(), h.for_each(f), erase_if(h, pred) and
-// parallel_for_each(h, f), for each hive layout, at 10M elements with 100%, 50% or 10% occupancy
+// Plain iteration against h.blocks(), h.blockwise_elements(), h.for_each(f), erase_if(h, pred),
+// parallel_for_each(h, f) and std::for_each(std::execution::par, ...), for each hive layout, at 10M elements with 100%, 50% or 10% occupancy
 // (0%, 50% or 90% erased).
 // Times are ns per live element.
 //
@@ -15,6 +15,8 @@
 #include "../gbench.hpp"
 #include "../shared_fixture.hpp"
 
+#include <algorithm>
+#include <execution>
 #include <random>
 #include <string>
 #include <typeinfo>
@@ -75,6 +77,12 @@ void register_layout(const char* key, int pct) {
         }
         keep(sum);
     });
+    // The same loop over the flattened range, the table it builds included.
+    add("elements", [](state&, H& h) {
+        double sum = 0;
+        for (double x : h.blockwise_elements()) sum += x;
+        keep(sum);
+    });
     // Cheap work per element: shows the overhead of handing out blocks. The free
     // h.for_each(f), and erase_if(h, pred) with a predicate that erases nothing: the bitmap
     // layout walks its bitmap words in both.
@@ -89,6 +97,22 @@ void register_layout(const char* key, int pct) {
         for (double& x : h) heavy(x);
     });
     add("parallel_heavy", [](state&, H& h) { parallel_for_each(h, heavy); });
+#ifdef __cpp_lib_execution
+    // The standard parallel for_each over blockwise_elements(). libstdc++ steps through each
+    // thread's share with ++ for par, and with it[n] for par_unseq.
+    add("std_par_cheap", [](state&, H& h) {
+        auto r = h.blockwise_elements();
+        std::for_each(std::execution::par, r.begin(), r.end(), [](double& x) { x += 1.0; });
+    });
+    add("std_par_unseq_cheap", [](state&, H& h) {
+        auto r = h.blockwise_elements();
+        std::for_each(std::execution::par_unseq, r.begin(), r.end(), [](double& x) { x += 1.0; });
+    });
+    add("std_par_heavy", [](state&, H& h) {
+        auto r = h.blockwise_elements();
+        std::for_each(std::execution::par, r.begin(), r.end(), heavy);
+    });
+#endif
 }
 
 const bool registered = [] {

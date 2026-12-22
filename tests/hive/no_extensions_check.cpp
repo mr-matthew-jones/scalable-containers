@@ -72,6 +72,8 @@ constexpr void check_no_extensions() {
     using It = typename H::iterator;
     using CIt = typename H::const_iterator;
     static_assert(!requires(H& h) { h.blocks(); });
+    static_assert(!requires(H& h) { h.blockwise_elements(); });
+    static_assert(!requires(const H& h) { h.blockwise_elements(); });
     static_assert(!requires(const H& h) { h.blocks(); });
     static_assert(!requires(H& h, CIt it) { h.block(it); });
     static_assert(!requires(const H& h, CIt it) { h.block(it); });

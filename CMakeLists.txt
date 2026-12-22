@@ -405,7 +405,7 @@ mmj_gtest(hive.contract_check ${TS}/hive/contract_check.cpp LIBS mmj::hive LABEL
 # time, in which private members are public:
 #   cmake --build <dir> --target hive.stress_bitmap, then run it.
 set(open_headers ${CMAKE_CURRENT_BINARY_DIR}/hive_open_headers)
-set(bitmap_headers hive_common.hpp hive_link.hpp hive_bitmap.hpp
+set(bitmap_headers hive_common.hpp hive_elements.hpp hive_link.hpp hive_bitmap.hpp
     hive_bitmap/block.hpp hive_bitmap/container.hpp hive_bitmap/iterator.hpp)
 file(MAKE_DIRECTORY ${open_headers}/hive/hive_bitmap)
 foreach(h ${bitmap_headers})
@@ -426,6 +426,15 @@ target_include_directories(hive.stress_bitmap PRIVATE ${open_headers})
 if(TBB_FOUND)
     mmj_gtest(hive.parallel_tbb_test ${TS}/hive/parallel_tbb_test.cpp
              LIBS mmj::hive_tbb LABELS "hive;parallel;tbb")
+endif()
+# blockwise_elements() under std::for_each(std::execution::par, ...) and others: libstdc++ runs
+# them on oneTBB; MSVC has its own thread pool.
+if(TBB_FOUND)
+    mmj_gtest(hive.std_parallel_test ${TS}/hive/std_parallel_test.cpp
+             LIBS mmj::hive TBB::tbb LABELS "hive;parallel;tbb")
+elseif(MSVC)
+    mmj_gtest(hive.std_parallel_test ${TS}/hive/std_parallel_test.cpp
+             LIBS mmj::hive LABELS "hive;parallel")
 endif()
 
 # Every header together in one translation unit: catches name clashes in mmj::containers.

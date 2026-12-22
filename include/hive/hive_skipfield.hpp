@@ -114,6 +114,7 @@
 //       // iterators
 //       begin, end, cbegin, cend, rbegin, rend, crbegin, crend
 //       block_range blocks() noexcept;  block_range blocks() const noexcept;  // EXTENSION
+//       element_range blockwise_elements();  element_range blockwise_elements() const;  // EXTENSION
 //       template <class F> F for_each(F f);  template <class F> F for_each(F f) const;  // EXTENSION
 //       hive_block<iterator> block(const_iterator);  // EXTENSION, O(1); also const
 //

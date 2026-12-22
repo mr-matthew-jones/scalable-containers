@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // Extensions beyond std::hive (marked EXTENSION in the headers, on when MMJ_HIVE_EXTENSIONS is
-// 1): blocks() and hive_block, block(pos), h.for_each(f), and marker spacing. None of this is in
-// the standard; the contracts are the ones documented in hive_common.hpp and hive.hpp.
+// 1): blocks() and hive_block, block(pos), blockwise_elements(), h.for_each(f), and marker
+// spacing. None of this is in the standard; the contracts are the ones documented in hive_common.hpp and hive.hpp.
 //
 // Built only with HIVE_EXTENSIONS. The aborts when f or pred modify the hive are death tests in
 // contract_check.cpp.
@@ -11,6 +11,7 @@
 #ifdef HIVE_EXTENSIONS
 
 #include <cstdio>
+#include <numeric>
 #include <random>
 #include <type_traits>
 #include <utility>
@@ -20,6 +21,7 @@ namespace {
 
 using HiveBlocks = HiveTest;
 using HiveBlockOf = HiveTest;
+using HiveElements = HiveTest;
 using HiveForEach = HiveTest;
 using HiveMarkers = HiveTest;
 
@@ -235,6 +237,111 @@ TEST_F(HiveBlockOf, ConstnessFollowsTheHive) {
     static_assert(std::is_same_v<decltype(cb.begin()), hive<int>::const_iterator>);
     static_assert(std::is_same_v<decltype(h.block(h.begin()).begin()), hive<int>::iterator>);
     EXPECT_TRUE(cb.begin() == h.block(h.begin()).begin());
+}
+
+// ================================================================================================
+// blockwise_elements(): the elements as a random-access range
+// ================================================================================================
+
+template <class R, class Ref>
+constexpr bool is_element_range_v =
+    std::ranges::random_access_range<R> && std::ranges::sized_range<R> && std::ranges::common_range<R> &&
+    std::is_same_v<std::ranges::range_reference_t<R>, Ref> &&
+    // What the standard library's parallel algorithms look at.
+    std::is_same_v<typename std::iterator_traits<std::ranges::iterator_t<R>>::iterator_category,
+                   std::random_access_iterator_tag>;
+static_assert(is_element_range_v<decltype(std::declval<hive<int>&>().blockwise_elements()), int&>);
+static_assert(is_element_range_v<decltype(std::declval<const hive<int>&>().blockwise_elements()), const int&>);
+
+// Every way of moving the iterators agrees with the same indices into a vector of pointers to the
+// elements in iteration order.
+template <class H>
+void check_elements(H& h, std::mt19937_64& r) {
+    std::vector<int*> a;
+    for (int& x : h) a.push_back(&x);
+    const auto n = std::ptrdiff_t(a.size());
+    auto e = h.blockwise_elements();
+    ASSERT_EQ(e.size(), a.size());
+    ASSERT_EQ(e.empty(), a.empty());
+    ASSERT_EQ(e.end() - e.begin(), n);
+
+    std::ptrdiff_t k = 0;
+    for (int& x : e) { ASSERT_TRUE(k < n && &x == a[std::size_t(k)]) << k; ++k; }
+    ASSERT_EQ(k, n);
+    for (auto it = e.end(); it != e.begin();) { --it; --k; ASSERT_EQ(&*it, a[std::size_t(k)]) << k; }
+    ASSERT_EQ(k, 0);
+    if (n == 0) return;
+
+    // it[k] in order from several places, which takes the short cut, and at random, which cannot.
+    for (std::ptrdiff_t from : {std::ptrdiff_t(0), n / 3, n - 1}) {
+        const auto it = e.begin() + from;
+        for (k = 0; k < n - from; ++k) ASSERT_EQ(&it[k], a[std::size_t(from + k)]) << from << '+' << k;
+        for (int j = 0; j < 50; ++j) {
+            k = std::ptrdiff_t(r() % std::size_t(n));
+            ASSERT_EQ(&it[k - from], a[std::size_t(k)]);
+        }
+    }
+    // A walk of jumps and single steps in both directions, short and long.
+    auto it = e.begin();
+    std::ptrdiff_t at = 0;
+    for (int j = 0; j < 2000; ++j) {
+        const std::ptrdiff_t reach = j % 3 == 0 ? n : j % 3 == 1 ? 100 : 1;
+        const std::ptrdiff_t to =
+            std::clamp<std::ptrdiff_t>(at + std::ptrdiff_t(r() % std::size_t(2 * reach + 1)) - reach, 0, n);
+        if (to == at + 1) ++it;
+        else if (to == at - 1) --it;
+        else it += to - at;
+        at = to;
+        ASSERT_EQ(it - e.begin(), at);
+        ASSERT_EQ(e.end() - it, n - at);
+        ASSERT_EQ(it == e.end(), at == n);
+        if (at < n) { ASSERT_EQ(&*it, a[std::size_t(at)]) << at; }
+        if (at + 1 < n) { auto after = it; ASSERT_EQ(&*++after, a[std::size_t(at + 1)]) << at; }
+    }
+}
+
+TEST_F(HiveElements, AgreesWithIteration) {
+    std::mt19937_64 r(13);
+    for (int round = 0; round < 40; ++round) {
+        hive<int> h = varied_hive(r, round);
+        ASSERT_NO_FATAL_FAILURE(check_elements(h, r)) << "round " << round;
+    }
+    // Larger blocks, from full to nearly empty, erased one by one and in long runs.
+    for (int percent : {0, 2, 30, 60, 90, 99}) {
+        for (int run : {1, 150}) {
+            hive<int> h;
+            for (int i = 0; i < 20000; ++i) h.insert(i);
+            for (auto it = h.begin(); it != h.end();) {
+                const bool erase = int(r() % 100) < percent;
+                for (int j = 0; j < run && it != h.end(); ++j) it = erase ? h.erase(it) : std::next(it);
+            }
+            ASSERT_NO_FATAL_FAILURE(check_elements(h, r)) << percent << "% in runs of " << run;
+            hive<int> o;
+            for (int i = 0; i < 700; ++i) o.insert(i);
+            h.splice(o);  // seals the unused end of a block
+            ASSERT_NO_FATAL_FAILURE(check_elements(h, r)) << percent << "% spliced";
+        }
+    }
+    hive<int> empty;
+    check_elements(empty, r);
+    empty.reserve(100);
+    check_elements(empty, r);
+}
+
+// Iterators from two calls are comparable, and survive moving the range that made them.
+TEST_F(HiveElements, SeparateAndMovedRanges) {
+    hive<int> h;
+    for (int i = 0; i < 1000; ++i) h.insert(1);
+    int sum = 0;
+    std::for_each(h.blockwise_elements().begin(), h.blockwise_elements().end(), [&](int& x) { sum += x; });
+    EXPECT_EQ(sum, 1000);
+    auto e = h.blockwise_elements();
+    auto it = e.begin() + 500;
+    auto moved = std::move(e);
+    EXPECT_EQ(moved.end() - it, 500);
+    EXPECT_EQ(std::accumulate(it, moved.end(), 0), 500);
+    std::ranges::for_each(moved, [](int& x) { x = 2; });
+    EXPECT_EQ(std::accumulate(h.begin(), h.end(), 0), 2000);
 }
 
 // ================================================================================================

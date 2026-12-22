@@ -14,17 +14,18 @@ mix C++20 and C++23 translation units in one program. oneTBB only for `hive_para
 | `hive_simple.hpp` | `hive_simple<T>`: a simple, readable reference, and the baseline for tests and benchmarks. |
 | `hive_checked.hpp` | `hive_checked<H>`: an opt-in checked wrapper around any of the hives, for debugging (see below). |
 | `hive_common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
+| `hive_elements.hpp` | What `blockwise_elements()` returns (see below). |
 | `hive_link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |
 
 Everything is C++26 `std::hive` except what the headers mark `// STRONGER` or `// EXTENSION`.
 Biggest first: O(1) `get_iterator()` (`// STRONGER`), `h.for_each(f)` and `parallel_for_each(h, f)`
-(in `hive_parallel.hpp`), `blocks()`, then the marker-spacing tuning, the `hive_layout` parameter,
+(in `hive_parallel.hpp`), `blocks()`, `blockwise_elements()`, then the marker-spacing tuning, the `hive_layout` parameter,
 fancy-pointer support and `hive_relocation_granularity`. The reference page lists them in one table.
 
 The extensions compile only when `MMJ_HIVE_EXTENSIONS` is 1, the default. Define it as 0 (in
 CMake, `-DMMJ_HIVE_EXTENSIONS=OFF`, which sets it for everything that links `mmj::hive`) to get the
 standard interface alone, so that code written against these hives also builds against
-`std::hive`. That removes `blocks()`, `hive_block`, `h.for_each(f)`, `parallel_for_each(h, f)`,
+`std::hive`. That removes `blocks()`, `hive_block`, `blockwise_elements()`, `h.for_each(f)`, `parallel_for_each(h, f)`,
 the ADL `advance`/`next`/`prev`/`distance` (`std::advance` and the rest still work),
 `marker_spacing()`, `hive_marker_spacing` and `hive_relocation_granularity`. The `hive_layout`
 parameter stays, since `hive<T, Layout>` cannot be named without it, and behaviour does not change:
@@ -44,6 +45,19 @@ the slot was reused) or an `end()` after it was invalidated, when `get_iterator(
 pointer, and when the hive is changed inside `for_each`, `erase_if`, `unique` or `sort`. The checks
 are always on, whatever `NDEBUG` says, and the hive code itself has no debug paths. Each check costs
 a hash-table lookup, so it is for tests and debugging. Tests are in `tests/hive_checked/`.
+
+`blockwise_elements()` is a random-access range over the elements, for the standard parallel algorithms:
+
+```cpp
+auto r = h.blockwise_elements();
+std::for_each(std::execution::par, r.begin(), r.end(), [](particle& p) { p.advance(dt); });
+```
+
+libstdc++ and libc++ run a parallel algorithm serially, without a warning, on iterators that are not
+random access, such as the hive's own and those of `blocks()`. Making the range walks the block list
+once and stores 16 bytes per block; inserting or erasing invalidates it. Prefer `par` to `par_unseq`
+for light work: libstdc++ steps through each thread's share with `++` for the first and `it[n]` for
+the second, which costs more here. In a serial loop `h.for_each(f)` remains the fastest.
 
 `for_each` on a skipfield hive uses SSE2 (x86-64) or NEON (ARM64) where the target has them, to
 build masks of live slots from the skipfield. Define `MMJ_HIVE_NATIVE_VECTORISED=0` (CMake:

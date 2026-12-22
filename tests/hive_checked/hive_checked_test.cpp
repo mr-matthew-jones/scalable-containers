@@ -250,6 +250,8 @@ TYPED_TEST(DebugHive, Extensions) {
         EXPECT_EQ(via_for_each, std::accumulate(b.begin(), b.end(), 0L));
     }
     EXPECT_EQ(by_blocks, sum);
+    EXPECT_TRUE(std::ranges::equal(h.blockwise_elements(), h));
+    EXPECT_TRUE(std::ranges::equal(std::as_const(h).blockwise_elements(), h));
     EXPECT_EQ(blocks, h.blocks().size());
     auto it = std::next(h.begin(), 50);
     auto blk = h.block(it);

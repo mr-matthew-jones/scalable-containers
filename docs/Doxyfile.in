@@ -31,6 +31,7 @@ EXCLUDE_SYMBOLS        = bitmap_detail skipfield_detail \
                          mmj::containers::detail::*_impl* \
                          mmj::containers::detail::hive_block_range \
                          mmj::containers::detail::hive_borrowed_view \
+                         hive_element_range live_window window_by_hops \
                          hive_for_each \
                          compatible_range \
                          reserve_step \

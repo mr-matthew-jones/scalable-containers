@@ -42,6 +42,7 @@
 //       begin, end, cbegin, cend           bidirectional iteration over live elements
 //       rbegin, rend, crbegin, crend       the same, reversed
 //       blocks()                           the active blocks as views (extension)
+//       blockwise_elements()               the elements as a random-access range (extension)
 //       block(pos)                         the view of the block holding *pos, O(1) (extension)
 //       for_each(f)                        f(x) for every element, block by block (extension)
 //
@@ -575,6 +576,48 @@ public:
     hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_skipfield, true>::make(this, pos.grp());
     }
+    /// @brief The elements as a random-access range, for the standard parallel algorithms and fast plain loops (extension).
+    ///
+    /// Same elements, same order as `begin()`..`end()`, but the iterators also support `it + n`,
+    /// `it[n]` and O(1) `last - first`, so that `std::for_each(std::execution::par, ...)` can split
+    /// the work, inside blocks too. (On the hive's own iterators libstdc++ and libc++ run it serially.)
+    /// @code
+    /// auto r = h.blockwise_elements();
+    /// std::for_each(std::execution::par, r.begin(), r.end(), [](auto& x) { update(x); });
+    /// for (auto& x : r) update(x);
+    /// @endcode
+    /// Making the range walks the block list once and stores 16 bytes per block: keep it in a
+    /// variable rather than calling this for each end. `++` and `*` are O(1); `it + n` is
+    /// O(log B) for B blocks plus a count of live slots within one block.
+    /// Prefer `par` to `par_unseq` for light work: libstdc++ then steps with `++` rather than `it[n]`,
+    /// which costs a few nanoseconds more per element. h.for_each(f) is the fastest serial loop.
+    /// The range owns the table its iterators use, so it must outlive them. Any insertion, erasure
+    /// or other change to the hive's structure invalidates both; modifying elements is fine.
+    /// @return A sized, common, random-access range; it can be moved but not copied.
+    detail::hive_element_range<hive_skipfield, false> blockwise_elements() {  // EXTENSION
+        return detail::hive_element_range<hive_skipfield, false>(this);
+    }
+    /// @brief The elements as a random-access range, for the standard parallel algorithms and fast plain loops (extension).
+    ///
+    /// Same elements, same order as `begin()`..`end()`, but the iterators also support `it + n`,
+    /// `it[n]` and O(1) `last - first`, so that `std::for_each(std::execution::par, ...)` can split
+    /// the work, inside blocks too. (On the hive's own iterators libstdc++ and libc++ run it serially.)
+    /// @code
+    /// auto r = h.blockwise_elements();
+    /// std::for_each(std::execution::par, r.begin(), r.end(), [](auto& x) { update(x); });
+    /// for (auto& x : r) update(x);
+    /// @endcode
+    /// Making the range walks the block list once and stores 16 bytes per block: keep it in a
+    /// variable rather than calling this for each end. `++` and `*` are O(1); `it + n` is
+    /// O(log B) for B blocks plus a count of live slots within one block.
+    /// Prefer `par` to `par_unseq` for light work: libstdc++ then steps with `++` rather than `it[n]`,
+    /// which costs a few nanoseconds more per element. h.for_each(f) is the fastest serial loop.
+    /// The range owns the table its iterators use, so it must outlive them. Any insertion, erasure
+    /// or other change to the hive's structure invalidates both; modifying elements is fine.
+    /// @return A sized, common, random-access range of const elements; it can be moved but not copied.
+    detail::hive_element_range<hive_skipfield, true> blockwise_elements() const {  // EXTENSION
+        return detail::hive_element_range<hive_skipfield, true>(this);
+    }
     /// @brief Calls `f(x)` for every element, in iteration order, and returns `f`, like std::for_each (extension).
     ///
     /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: the skipfield layout visits a block with no erased slots as one contiguous run, and other blocks without per-step end-of-block checks, with software prefetching in blocks over half full.
@@ -1069,6 +1112,49 @@ private:
     }
 #if MMJ_HIVE_EXTENSIONS
     template <class, bool> friend class detail::hive_block_range;
+    template <class, bool> friend class detail::hive_element_range;
+    // For blockwise_elements(): see "What a hive provides" in hive_elements.hpp. The three ways
+    // to find live slots are those of hive_visit_block (hive_skipfield/iterator.hpp), which
+    // explains them; every window of a block uses the same one.
+    static detail::live_window window_from(const group* g, std::size_t i) noexcept {
+        const std::size_t last = g->last;
+        if (iterator::dense(g)) {  // all but the marker slots are live
+            std::size_t d = next_dead_from(g, i);
+            if (d == i) {
+                d = next_dead_from(g, ++i);  // dead slots are never adjacent
+            }
+            if (i >= last) {
+                return {};
+            }
+            const std::size_t len = std::min<std::size_t>(std::min(d, last) - i, 64);
+            return {~std::uint64_t(0) >> (64 - len), i, i + len};
+        }
+#if MMJ_HIVE_DETAIL_VEC
+        // hive_visit_block stops using masks below a quarter full; here they pay off for longer,
+        // since hopping to fill a window costs a second pass over its elements.
+        if (g->sealed_from >= last && 16 * std::size_t(g->size) >= last) {
+            const skip_t* const q = &g->skip[0];  // skip[i] == q[-i]
+            for (; i + 64 <= last; i += 64) {
+                if (const std::uint64_t m = iterator::live_mask64(q - (i + 63))) {
+                    return {m, i, i + 64};
+                }
+            }
+            std::uint64_t m = 0;  // the last < 64 slots
+            for (std::size_t k = 0; i + k < last; ++k) {
+                m |= std::uint64_t(g->skip[i + k] == 0) << k;
+            }
+            return {m, i, last};
+        }
+#endif
+        return detail::window_by_hops(i, last, [g](std::size_t k) { return g->skip[k]; });
+    }
+    static std::size_t live_after(const group* g, std::size_t i) noexcept {
+        return i + 1 + g->skip[i + 1];
+    }
+    static std::size_t live_before_slot(const group* g, std::size_t i) noexcept {
+        return i - 1 - g->skip[i - 1];
+    }
+    static std::size_t slots_end(const group* g) noexcept { return g->last; }
 #endif
     // The first live element of active block g (an active block is never empty).
     template <bool C>

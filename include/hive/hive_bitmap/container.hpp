@@ -42,6 +42,7 @@
 //       begin, end, cbegin, cend           bidirectional iteration over live elements
 //       rbegin, rend, crbegin, crend       the same, reversed
 //       blocks()                           the active blocks as views (extension)
+//       blockwise_elements()               the elements as a random-access range (extension)
 //       block(pos)                         the view of the block holding *pos, O(1) (extension)
 //       for_each(f)                        f(x) for every element, block by block (extension)
 //
@@ -563,6 +564,48 @@ public:
     hive_block<const_iterator> block(const_iterator pos) const noexcept {  // EXTENSION
         return detail::hive_block_range<hive_bitmap, true>::make(this, pos.group_);
     }
+    /// @brief The elements as a random-access range, for the standard parallel algorithms and fast plain loops (extension).
+    ///
+    /// Same elements, same order as `begin()`..`end()`, but the iterators also support `it + n`,
+    /// `it[n]` and O(1) `last - first`, so that `std::for_each(std::execution::par, ...)` can split
+    /// the work, inside blocks too. (On the hive's own iterators libstdc++ and libc++ run it serially.)
+    /// @code
+    /// auto r = h.blockwise_elements();
+    /// std::for_each(std::execution::par, r.begin(), r.end(), [](auto& x) { update(x); });
+    /// for (auto& x : r) update(x);
+    /// @endcode
+    /// Making the range walks the block list once and stores 16 bytes per block: keep it in a
+    /// variable rather than calling this for each end. `++` and `*` are O(1); `it + n` is
+    /// O(log B) for B blocks plus a count of live slots within one block.
+    /// Prefer `par` to `par_unseq` for light work: libstdc++ then steps with `++` rather than `it[n]`,
+    /// which costs a few nanoseconds more per element. h.for_each(f) is the fastest serial loop.
+    /// The range owns the table its iterators use, so it must outlive them. Any insertion, erasure
+    /// or other change to the hive's structure invalidates both; modifying elements is fine.
+    /// @return A sized, common, random-access range; it can be moved but not copied.
+    detail::hive_element_range<hive_bitmap, false> blockwise_elements() {  // EXTENSION
+        return detail::hive_element_range<hive_bitmap, false>(this);
+    }
+    /// @brief The elements as a random-access range, for the standard parallel algorithms and fast plain loops (extension).
+    ///
+    /// Same elements, same order as `begin()`..`end()`, but the iterators also support `it + n`,
+    /// `it[n]` and O(1) `last - first`, so that `std::for_each(std::execution::par, ...)` can split
+    /// the work, inside blocks too. (On the hive's own iterators libstdc++ and libc++ run it serially.)
+    /// @code
+    /// auto r = h.blockwise_elements();
+    /// std::for_each(std::execution::par, r.begin(), r.end(), [](auto& x) { update(x); });
+    /// for (auto& x : r) update(x);
+    /// @endcode
+    /// Making the range walks the block list once and stores 16 bytes per block: keep it in a
+    /// variable rather than calling this for each end. `++` and `*` are O(1); `it + n` is
+    /// O(log B) for B blocks plus a count of live slots within one block.
+    /// Prefer `par` to `par_unseq` for light work: libstdc++ then steps with `++` rather than `it[n]`,
+    /// which costs a few nanoseconds more per element. h.for_each(f) is the fastest serial loop.
+    /// The range owns the table its iterators use, so it must outlive them. Any insertion, erasure
+    /// or other change to the hive's structure invalidates both; modifying elements is fine.
+    /// @return A sized, common, random-access range of const elements; it can be moved but not copied.
+    detail::hive_element_range<hive_bitmap, true> blockwise_elements() const {  // EXTENSION
+        return detail::hive_element_range<hive_bitmap, true>(this);
+    }
     /// @brief Calls `f(x)` for every element, in iteration order, and returns `f`, like std::for_each (extension).
     ///
     /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: the bitmap layout walks each block's bitmap words, about two to three times faster than iterating, with software prefetching in blocks over half full.
@@ -1010,6 +1053,37 @@ private:
     }
 #if MMJ_HIVE_EXTENSIONS
     template <class, bool> friend class detail::hive_block_range;
+    template <class, bool> friend class detail::hive_element_range;
+    // For blockwise_elements(): see "What a hive provides" in hive_elements.hpp.
+    static detail::live_window window_from(const group* g, std::size_t i) noexcept {
+        if (i >= g->n) {
+            return {};
+        }
+        const std::size_t w = i / WORD_BITS;
+        if (const word_t bits = g->words[w] >> (i % WORD_BITS)) {
+            return {bits, i, (w + 1) * WORD_BITS};
+        }
+        const word_t later = g->live_summary & ~block_base::low_bits(w + 1);
+        if (later == 0) {
+            return {};
+        }
+        const std::size_t w2 = std::countr_zero(later);
+        return {g->words[w2], w2 * WORD_BITS, (w2 + 1) * WORD_BITS};
+    }
+    static std::size_t live_after(const group* g, std::size_t i) noexcept {
+        const detail::live_window w = window_from(g, i + 1);
+        return w.base + std::countr_zero(w.bits);
+    }
+    static std::size_t live_before_slot(const group* g, std::size_t i) noexcept {
+        const std::size_t j = i - 1;
+        const std::size_t w = j / WORD_BITS;
+        if (const word_t rest = g->words[w] << (WORD_BITS - 1 - j % WORD_BITS)) {
+            return j - std::countl_zero(rest);
+        }
+        const std::size_t w2 = WORD_BITS - 1 - std::countl_zero(g->live_summary & block_base::low_bits(w));
+        return w2 * WORD_BITS + (WORD_BITS - 1 - std::countl_zero(g->words[w2]));
+    }
+    static std::size_t slots_end(const group* g) noexcept { return g->n; }
 #endif
     // The first live element of active block g (an active block is never empty).
     template <bool C>

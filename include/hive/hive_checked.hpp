@@ -1022,6 +1022,54 @@ public:
         return H::marker_spacing();
     }
 
+    /// @brief The elements as a random-access range, for the standard parallel algorithms and fast plain loops (extension).
+    ///
+    /// Same elements, same order as `begin()`..`end()`, but the iterators also support `it + n`,
+    /// `it[n]` and O(1) `last - first`, so that `std::for_each(std::execution::par, ...)` can split
+    /// the work, inside blocks too. (On the hive's own iterators libstdc++ and libc++ run it serially.)
+    /// @code
+    /// auto r = h.blockwise_elements();
+    /// std::for_each(std::execution::par, r.begin(), r.end(), [](auto& x) { update(x); });
+    /// for (auto& x : r) update(x);
+    /// @endcode
+    /// Making the range walks the block list once and stores 16 bytes per block: keep it in a
+    /// variable rather than calling this for each end. `++` and `*` are O(1); `it + n` is
+    /// O(log B) for B blocks plus a count of live slots within one block.
+    /// Prefer `par` to `par_unseq` for light work: libstdc++ then steps with `++` rather than `it[n]`,
+    /// which costs a few nanoseconds more per element. h.for_each(f) is the fastest serial loop.
+    /// The range owns the table its iterators use, so it must outlive them. Any insertion, erasure
+    /// or other change to the hive's structure invalidates both; modifying elements is fine.
+    /// @return A sized, common, random-access range; it can be moved but not copied.
+    /// @note This is the wrapped hive's own range: use after a change to the hive is not caught.
+    auto blockwise_elements() 
+        requires requires(H& h) { h.blockwise_elements(); }
+    {
+        return hive_.blockwise_elements();
+    }
+    /// @brief The elements as a random-access range, for the standard parallel algorithms and fast plain loops (extension).
+    ///
+    /// Same elements, same order as `begin()`..`end()`, but the iterators also support `it + n`,
+    /// `it[n]` and O(1) `last - first`, so that `std::for_each(std::execution::par, ...)` can split
+    /// the work, inside blocks too. (On the hive's own iterators libstdc++ and libc++ run it serially.)
+    /// @code
+    /// auto r = h.blockwise_elements();
+    /// std::for_each(std::execution::par, r.begin(), r.end(), [](auto& x) { update(x); });
+    /// for (auto& x : r) update(x);
+    /// @endcode
+    /// Making the range walks the block list once and stores 16 bytes per block: keep it in a
+    /// variable rather than calling this for each end. `++` and `*` are O(1); `it + n` is
+    /// O(log B) for B blocks plus a count of live slots within one block.
+    /// Prefer `par` to `par_unseq` for light work: libstdc++ then steps with `++` rather than `it[n]`,
+    /// which costs a few nanoseconds more per element. h.for_each(f) is the fastest serial loop.
+    /// The range owns the table its iterators use, so it must outlive them. Any insertion, erasure
+    /// or other change to the hive's structure invalidates both; modifying elements is fine.
+    /// @return A sized, common, random-access range of const elements; it can be moved but not copied.
+    /// @note This is the wrapped hive's own range: use after a change to the hive is not caught.
+    auto blockwise_elements() const 
+        requires requires(const H& h) { h.blockwise_elements(); }
+    {
+        return hive_.blockwise_elements();
+    }
     /// @brief Calls `f(x)` for every element, in iteration order, and returns `f`, like std::for_each (extension).
     ///
     /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: here H's own for_each(), with inserting or erasing inside `f` caught.

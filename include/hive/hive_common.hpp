@@ -17,6 +17,8 @@
 //   these hives also builds against std::hive:
 //
 //     hive_block, is_hive_block_v, blocks()   block-by-block access
+//     blockwise_elements()                    the elements as a random-access
+//                                             range, for parallel algorithms
 //     h.for_each(f), parallel_for_each(h, f) whole-hive visits (the second
 //                                             in hive_parallel.hpp)
 //     advance, next, prev, distance           found by ADL on the iterators,
@@ -60,7 +62,7 @@
 #ifndef MMJ_HIVE_EXTENSIONS
 /// @brief 1 (the default) compiles the hives' extensions beyond C++26 std::hive; 0 leaves the standard interface alone.
 ///
-/// The extensions are hive_block, is_hive_block_v, blocks(), block(), for_each(),
+/// The extensions are hive_block, is_hive_block_v, blocks(), block(), blockwise_elements(), for_each(),
 /// parallel_for_each(), the ADL `advance`, `next`, `prev` and `distance` on hive iterators,
 /// marker_spacing(), hive_marker_spacing and hive_relocation_granularity. Use one setting for
 /// the whole program; the CMake option of the same name sets it for every target linking
@@ -374,6 +376,13 @@ private:
 };
 }  // namespace detail
 #endif  // MMJ_HIVE_EXTENSIONS
+}  // namespace mmj::containers
+
+#if MMJ_HIVE_EXTENSIONS
+#include "hive_elements.hpp"  // what blockwise_elements() returns; uses detail::prefetch_ahead
+#endif
+
+namespace mmj::containers {
 
 #if MMJ_HIVE_EXTENSIONS
 /// @brief The marker spacing in bytes for the scalable hives holding `T` (extension); 0, the default, chooses it automatically.

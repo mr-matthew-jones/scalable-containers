@@ -18,7 +18,7 @@ example `hive.test_bitmap.HiveClear.DestroysEveryElementAndEmptiesTheRanges`.
 | `operations_test.cpp` | [hive.operations] | `HiveSplice`, `HiveUnique`, `HiveSort` |
 | `erasure_test.cpp` | [hive.erasure] | `HiveErasure` |
 | `exception_safety_test.cpp` | the guarantees stated across the subclauses above | `HiveExceptionSafety` |
-| `extensions_test.cpp` | not standard: `blocks()`, `block()`, `for_each`, marker spacing | `HiveBlocks`, `HiveBlockOf`, `HiveForEach`, `HiveMarkers` |
+| `extensions_test.cpp` | not standard: `blocks()`, `block()`, `blockwise_elements()`, `for_each`, marker spacing | `HiveBlocks`, `HiveBlockOf`, `HiveElements`, `HiveForEach`, `HiveMarkers` |
 | `integration_test.cpp` | whole workloads; randomised runs against a reference model | `HiveWorkload`, `HiveChurn`, `HiveRandom` |
 
 Section names are those of the working draft, <https://eel.is/c++draft/hive>.
