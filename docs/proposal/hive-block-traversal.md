@@ -21,7 +21,8 @@ next begins. This paper proposes two additions, which can be voted on separately
 
 Both are pure additions. Together they let programs divide a hive between threads without cutting
 through a block, and visit elements faster than a loop over iterators: 1.7 times or more in five of
-the six cases we measured.
+the six cases we measured. `blocks()` also shows how full each block is, which programs need in order
+to tune block limits and cannot find out today.
 
 ```cpp
 h.for_each([](particle& p) { p.advance(dt); });         // the whole hive, serially
@@ -54,8 +55,26 @@ work only if it can prove that the body leaves the hive alone. It often cannot, 
 the body calls a function it cannot see.
 
 If `f` promises not to insert or erase, the implementation can run a simple loop over each block. A
-full block is visited as a plain array, and a partly filled one by scanning a bitmap or skipfield
-many slots at a time.
+full block can be visited as a plain array, and a partly filled one by scanning a bitmap or
+skipfield many slots at a time.
+
+## Measuring fragmentation and tuning block limits
+
+Users can already set block limits, with the constructors and `reshape()`, but they cannot see the
+effect. `size()` and `capacity()` describe the whole hive: they give one average, which also counts
+empty reserved blocks. They cannot tell a hive whose blocks are all half full from one in which half
+the blocks are full and the rest nearly empty.
+
+`b.size()` and `b.capacity()` give the load factor of each block, and `blocks().size()` the number
+of blocks, without visiting an element:
+
+```cpp
+auto sparse = std::ranges::count_if(h.blocks(),
+    [](auto b) { return b.size() < b.capacity() / 4; });
+```
+
+A program can use this to choose limits from the block sizes and occupancy it sees in practice, and
+to decide when compacting with `shrink_to_fit()` or `reshape()` is worthwhile.
 
 # Proposal
 
@@ -116,6 +135,23 @@ The two new forms do the same work, so differences between them are measurement 
 varies with the layout and occupancy, and there was none in the last row. Nested loops over `blocks()` that use
 the iterators of each block run at about the speed of a plain loop, so the gain comes from
 `for_each`, not from `blocks()` alone.
+
+**What `for_each` makes possible.** None of the following is required by this proposal, but all of it
+is in our library today. It explains why `for_each` is worth adding even when `blocks()` is
+available. A public loop, including `for (auto& x : b)` over one block, advances one element at a
+time and must allow for changes between steps. `for_each` controls the whole loop over a block, so
+it can:
+
+- **Choose the loop once per block.** The skipfield layout visits a block with no erased elements
+  using plain counted loops over contiguous elements, and has other loops for partly filled and
+  sparse blocks. The choice is one branch per block, instead of a test at every element.
+- **Process occupancy in bulk.** The bitmap layout takes 64 slots at a time from its bitmap. In
+  blocks at least a quarter full, the skipfield layout uses SIMD instructions (SSE2 or NEON) to turn
+  64 skip counts into the same kind of mask. Bit scans then lead from one live element to the next,
+  which avoids a hard-to-predict branch at each slot.
+- **Prefetch.** In blocks more than half full, it fetches memory about 2 KiB ahead. On hives of
+  100 million 16-byte slots that were at least 75% full, `for_each` was 1.3 to 1.5 times faster
+  than a loop over iterators. With prefetching turned off, it was no faster than the loop.
 
 **Parallel traversal.** Handing blocks to oneTBB tasks took a few lines of code. On 4 CPUs it ran 2
 to 4 times faster than serial `for_each`, for both a trivial and a heavier loop body.

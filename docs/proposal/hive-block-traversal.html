@@ -1584,7 +1584,10 @@ a member that visits every element, where
 <p>Both are pure additions. Together they let programs divide a hive
 between threads without cutting through a block, and visit elements
 faster than a loop over iterators: 1.7 times or more in five of the six
-cases we measured.</p>
+cases we measured.
+<code class="sourceCode cpp">blocks<span class="op">()</span></code>
+also shows how full each block is, which programs need in order to tune
+block limits and cannot find out today.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>h<span class="op">.</span>for_each<span class="op">([](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>advance<span class="op">(</span>dt<span class="op">);</span> <span class="op">});</span>         <span class="co">// the whole hive, serially</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span>                               <span class="co">// block by block</span></span>
@@ -1617,16 +1620,40 @@ often cannot, for example when the body calls a function it cannot
 see.</p>
 <p>If <code class="sourceCode cpp">f</code> promises not to insert or
 erase, the implementation can run a simple loop over each block. A full
-block is visited as a plain array, and a partly filled one by scanning a
-bitmap or skipfield many slots at a time.</p>
+block can be visited as a plain array, and a partly filled one by
+scanning a bitmap or skipfield many slots at a time.</p>
+<h2 data-number="2.3" id="measuring-fragmentation-and-tuning-block-limits"><span class="header-section-number">2.3</span> Measuring fragmentation and
+tuning block limits<a href="#measuring-fragmentation-and-tuning-block-limits" class="self-link"></a></h2>
+<p>Users can already set block limits, with the constructors and
+<code class="sourceCode cpp">reshape<span class="op">()</span></code>,
+but they cannot see the effect.
+<code class="sourceCode cpp">size<span class="op">()</span></code> and
+<code class="sourceCode cpp">capacity<span class="op">()</span></code>
+describe the whole hive: they give one average, which also counts empty
+reserved blocks. They cannot tell a hive whose blocks are all half full
+from one in which half the blocks are full and the rest nearly
+empty.</p>
+<p><code class="sourceCode cpp">b<span class="op">.</span>size<span class="op">()</span></code>
+and
+<code class="sourceCode cpp">b<span class="op">.</span>capacity<span class="op">()</span></code>
+give the load factor of each block, and
+<code class="sourceCode cpp">blocks<span class="op">().</span>size<span class="op">()</span></code>
+the number of blocks, without visiting an element:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> sparse <span class="op">=</span> std<span class="op">::</span>ranges<span class="op">::</span>count_if<span class="op">(</span>h<span class="op">.</span>blocks<span class="op">(),</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">[](</span><span class="kw">auto</span> b<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> b<span class="op">.</span>size<span class="op">()</span> <span class="op">&lt;</span> b<span class="op">.</span>capacity<span class="op">()</span> <span class="op">/</span> <span class="dv">4</span><span class="op">;</span> <span class="op">});</span></span></code></pre></div>
+<p>A program can use this to choose limits from the block sizes and
+occupancy it sees in practice, and to decide when compacting with
+<code class="sourceCode cpp">shrink_to_fit<span class="op">()</span></code>
+or <code class="sourceCode cpp">reshape<span class="op">()</span></code>
+is worthwhile.</p>
 <h1 data-number="3" id="proposal"><span class="header-section-number">3</span> Proposal<a href="#proposal" class="self-link"></a></h1>
 <h2 data-number="3.1" id="part-1-blocks"><span class="header-section-number">3.1</span> Part 1:
 <code class="sourceCode cpp">blocks<span class="op">()</span></code><a href="#part-1-blocks" class="self-link"></a></h2>
-<div class="sourceCode" id="cb2"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span> <span class="op">{</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>begin<span class="op">();</span> b<span class="op">.</span>end<span class="op">();</span>   <span class="co">// the hive&#39;s own iterators</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>size<span class="op">();</span>             <span class="co">// elements in the block</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>capacity<span class="op">();</span>         <span class="co">// elements the block can hold</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span> <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>begin<span class="op">();</span> b<span class="op">.</span>end<span class="op">();</span>   <span class="co">// the hive&#39;s own iterators</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>size<span class="op">();</span>             <span class="co">// elements in the block</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>capacity<span class="op">();</span>         <span class="co">// elements the block can hold</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p><code class="sourceCode cpp">blocks<span class="op">()</span></code>
 returns the active blocks in iteration order. The range knows its size,
 and visiting every block’s elements in turn gives the same sequence as
@@ -1751,6 +1778,34 @@ loop, so the gain comes from
 <code class="sourceCode cpp">for_each</code>, not from
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
 alone.</p>
+<p><strong>What <code class="sourceCode cpp">for_each</code> makes
+possible.</strong> None of the following is required by this proposal,
+but all of it is in our library today. It explains why
+<code class="sourceCode cpp">for_each</code> is worth adding even when
+<code class="sourceCode cpp">blocks<span class="op">()</span></code> is
+available. A public loop, including
+<code class="sourceCode cpp"><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span><span class="op">&amp;</span> x <span class="op">:</span> b<span class="op">)</span></code>
+over one block, advances one element at a time and must allow for
+changes between steps. <code class="sourceCode cpp">for_each</code>
+controls the whole loop over a block, so it can:</p>
+<ul>
+<li><strong>Choose the loop once per block.</strong> The skipfield
+layout visits a block with no erased elements using plain counted loops
+over contiguous elements, and has other loops for partly filled and
+sparse blocks. The choice is one branch per block, instead of a test at
+every element.</li>
+<li><strong>Process occupancy in bulk.</strong> The bitmap layout takes
+64 slots at a time from its bitmap. In blocks at least a quarter full,
+the skipfield layout uses SIMD instructions (SSE2 or NEON) to turn 64
+skip counts into the same kind of mask. Bit scans then lead from one
+live element to the next, which avoids a hard-to-predict branch at each
+slot.</li>
+<li><strong>Prefetch.</strong> In blocks more than half full, it fetches
+memory about 2 KiB ahead. On hives of 100 million 16-byte slots that
+were at least 75% full, <code class="sourceCode cpp">for_each</code> was
+1.3 to 1.5 times faster than a loop over iterators. With prefetching
+turned off, it was no faster than the loop.</li>
+</ul>
 <p><strong>Parallel traversal.</strong> Handing blocks to oneTBB tasks
 took a few lines of code. On 4 CPUs it ran 2 to 4 times faster than
 serial <code class="sourceCode cpp">for_each</code>, for both a trivial
@@ -1784,9 +1839,9 @@ each with the date of adoption.</p>
 <h2 data-number="5.1" id="part-1"><span class="header-section-number">5.1</span> Part 1<a href="#part-1" class="self-link"></a></h2>
 <p>Add to the class synopsis in [hive.overview]:</p>
 <div class="add">
-<div class="sourceCode" id="cb3"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>// [hive.blocks], block access</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>// [hive.blocks], block access</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
 </div>
 <p>Add a new subclause [hive.blocks] after [hive.operations]:</p>
 <div class="add">
@@ -1818,8 +1873,8 @@ elements in the block.</li>
 of elements that the block can hold.</li>
 </ul>
 <p>Each of these operations has constant complexity.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-6" id="pnum-6" class="marginalized">3</a></span> <em>Returns</em>: A range of block
 views, one for each active block of
 <code class="sourceCode default cpp">*this</code>, in iteration order.
@@ -1842,8 +1897,8 @@ iterators to its elements or changes their order.</p>
 <p>Add to the class synopsis in [hive.overview], and to
 [hive.operations]:</p>
 <div class="add">
-<div class="sourceCode" id="cb5"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f);</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f) const;</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f);</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f) const;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-9" id="pnum-9" class="marginalized">1</a></span> <em>Preconditions</em>:
 <code class="sourceCode default cpp">F</code> meets the
 <em>Cpp17MoveConstructible</em> requirements. No invocation of
@@ -1859,7 +1914,7 @@ from <code class="sourceCode default cpp">*this</code>.</p>
 </div>
 <p>If Part 1 is also adopted, add to [hive.blocks]:</p>
 <div class="add">
-<div class="sourceCode" id="cb6"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; void for_each(F&amp;&amp; f) const;   // member of block view</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; void for_each(F&amp;&amp; f) const;   // member of block view</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-13" id="pnum-13" class="marginalized">1</a></span> <em>Preconditions</em>: No invocation
 of <code class="sourceCode default cpp">f</code> inserts into or erases
 from the hive.</p>
