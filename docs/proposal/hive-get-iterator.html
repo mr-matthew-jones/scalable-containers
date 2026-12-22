@@ -1584,6 +1584,8 @@ platforms with flat addressing.</p>
 <p>A hive offers stable addresses and constant-time erasure, so a
 natural use is to keep pointers to elements and erase through them:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> dead<span class="op">)</span> h<span class="op">.</span>erase<span class="op">(</span>h<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">));</span></span></code></pre></div>
+<p>Examples are entities destroyed by handle, graph nodes unlinked by
+their neighbours, and mesh triangles removed during refinement.</p>
 <p>The erasure is cheap, but the lookup may search every block. A hive’s
 blocks have a maximum capacity, so the number of blocks grows in
 proportion to the number of elements. Erasing a fixed fraction of the
@@ -1703,9 +1705,10 @@ complexity is stated in operations on the contained objects
 none.</p>
 <p><strong>Why not require constant time?</strong> The constant-time
 technique we use relies on converting pointers to integers and back,
-which is not portable. The logarithmic bound removes the quadratic
-behaviour on every platform and leaves implementations free to do
-better.</p>
+which is not portable. A radix tree keyed by block address would also
+give constant time, but it needs more memory and code. The logarithmic
+bound removes the quadratic behaviour on every platform and leaves
+implementations free to do better.</p>
 <p><strong>Why not leave it to implementations?</strong> Portable code
 can rely only on the specified bound, so it would still need to store
 iterators.</p>
@@ -1713,6 +1716,13 @@ iterators.</p>
 today would need to add an index, changing the layout of the hive or its
 blocks. The change is cheapest before implementations commit to an
 ABI.</p>
+<p><strong>Constant evaluation.</strong>
+<code class="sourceCode cpp">get_iterator</code> is not
+<code class="sourceCode cpp"><span class="kw">constexpr</span></code>
+today, and <a href="https://wg21.link/p3933">P3933</a> proposes to
+change that. Pointers into different blocks cannot be ordered during
+constant evaluation, so if both papers are adopted, the logarithmic
+bound may need to apply only at run time.</p>
 <h1 data-number="4" id="implementation-experience"><span class="header-section-number">4</span> Implementation experience<a href="#implementation-experience" class="self-link"></a></h1>
 <p>Both techniques are implemented and tested in the Scalable Containers
 library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>).</p>

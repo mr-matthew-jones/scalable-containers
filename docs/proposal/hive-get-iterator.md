@@ -30,6 +30,9 @@ elements and erase through them:
 for (T* p : dead) h.erase(h.get_iterator(p));
 ```
 
+Examples are entities destroyed by handle, graph nodes unlinked by their neighbours, and mesh
+triangles removed during refinement.
+
 The erasure is cheap, but the lookup may search every block. A hive's blocks have a maximum
 capacity, so the number of blocks grows in proportion to the number of elements. Erasing a fixed
 fraction of the elements this way is therefore quadratic: ten times the data takes about a hundred
@@ -77,7 +80,8 @@ complexity is stated in operations on the contained objects (\[container.require
 updating the index performs none.
 
 **Why not require constant time?** The constant-time technique we use relies on converting pointers
-to integers and back, which is not portable. The logarithmic bound removes the quadratic behaviour
+to integers and back, which is not portable. A radix tree keyed by block address would also give
+constant time, but it needs more memory and code. The logarithmic bound removes the quadratic behaviour
 on every platform and leaves implementations free to do better.
 
 **Why not leave it to implementations?** Portable code can rely only on the specified bound, so it
@@ -85,6 +89,10 @@ would still need to store iterators.
 
 **ABI.** An implementation that searches its blocks today would need to add an index, changing the
 layout of the hive or its blocks. The change is cheapest before implementations commit to an ABI.
+
+**Constant evaluation.** `get_iterator` is not `constexpr` today, and [P3933](https://wg21.link/p3933)
+proposes to change that. Pointers into different blocks cannot be ordered during constant evaluation,
+so if both papers are adopted, the logarithmic bound may need to apply only at run time.
 
 # Implementation experience
 
