@@ -168,9 +168,8 @@ Each time is the best of 5 repetitions. For details, see the
 checked hive that detects an insertion or erasure made inside `for_each`, which would otherwise be
 undefined behaviour.
 
-**Related work.** The library provides this proposal together with its sister proposal, "Logarithmic
-`get_iterator` for `std::hive`", as one collection of hive improvements. The two papers are
-independent, and either can be adopted without the other.
+**Related work.** The library also implements the sister proposal, "Logarithmic `get_iterator` for
+`std::hive`". The two form a collection of hive improvements, and each can be adopted without the other.
 
 # Wording
 
