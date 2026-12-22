@@ -141,15 +141,16 @@ implementation can choose a loop suited to dense or sparse blocks, use heuristic
 prediction and cache prefetching, and process the bitmap or skipfield with vector instructions to
 reduce branch mispredictions. A public loop over a block's iterators advances one element at a time,
 so it leaves little room for these. Our library uses all of them, and they improved performance in
-our testing on common x86-64 hardware. None is required by this proposal.
+our testing. None is required by this proposal.
 
-**Parallel traversal.** Handing blocks to oneTBB tasks took a few lines of code. On 4 CPUs it ran 2
-to 4 times faster than serial `for_each`, for both a trivial and a heavier loop body.
+**Parallel traversal.** Handing blocks to oneTBB tasks took a few lines of code. With 4 threads it ran
+2 to 4 times faster than serial `for_each`, for both a trivial and a heavier loop body.
 
 ::: note
-Measured with GCC 13.3 `-O3` on a shared 4-CPU Intel Xeon cloud machine. Serial times are the
-best of 7 runs, and some varied by up to a third between runs. A repeat on a busier machine gave
-`h.for_each` speed-ups of 1.8 to 3.8 times in the first five rows and 1.1 times in the last.
+Serial times are the best of 7 runs, and some varied by up to a third between runs. A repeat under
+heavier load gave `h.for_each` speed-ups of 1.8 to 3.8 times in the first five rows and 1.1 times in
+the last. For details, see the
+[library's benchmarks](https://github.com/mr-matthew-jones/scalable-containers/tree/main/benchmarks).
 :::
 
 **Checking.** Our debugging wrapper reports any insertion or erasure made inside `for_each`, so the

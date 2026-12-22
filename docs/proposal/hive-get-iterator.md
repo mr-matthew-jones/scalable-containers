@@ -55,10 +55,12 @@ elements of this size (at most 255 elements, against about 65,000), and so has m
 search.
 
 ::: note
-Times are medians of 3 to 5 runs (one run for plf::hive at 10M), for lookup and erasure together,
-with GCC 13.3 `-O3` on one core of a shared Intel Xeon cloud machine. Block search at 10M in our
+Times are medians of 3 to 5 runs (one run for plf::hive at 10M), for lookup and erasure together.
+Block search at 10M in our
 reference hive varied from 2.0 to 9.1 s. Projected times scale up the first 20,000 erasures (our
-reference hive) or 2,000 erasures (plf::hive) of the 10 million.
+reference hive) or 2,000 erasures (plf::hive) of the 10 million. For
+details of lookup times alone, see the
+[library's benchmarks](https://github.com/mr-matthew-jones/scalable-containers/tree/main/benchmarks).
 :::
 
 # Proposal
