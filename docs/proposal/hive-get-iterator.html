@@ -1584,15 +1584,14 @@ tree of blocks, and have also implemented a constant-time lookup for
 platforms with flat addressing.</p>
 <h1 data-number="2" id="motivation"><span class="header-section-number">2</span> Motivation<a href="#motivation" class="self-link"></a></h1>
 <p>Programs choose a hive when they need constant-time insertion and
-erasure, elements that never move, and compact memory. At scale, a
-typical application inserts, iterates and erases frequently, in some
-balance, and other data structures hold pointers or handles to the
-elements. Stable addresses make this possible. Sooner or later, such a
-program erases an element that it knows only by its pointer:</p>
+erasure, elements that never move, and compact memory. A common use case
+at scale is an application that inserts, iterates and erases frequently,
+in some balance, while other data structures hold pointers or handles to
+the elements. Stable addresses make this possible. Sooner or later, such
+a program erases an element that it knows only by its pointer:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> dead<span class="op">)</span> h<span class="op">.</span>erase<span class="op">(</span>h<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">));</span></span></code></pre></div>
-<p>This is the common case, not a special one. Examples are entities
-destroyed by handle, graph nodes unlinked by their neighbours, and mesh
-triangles removed during refinement.</p>
+<p>Examples are entities destroyed by handle, graph nodes unlinked by
+their neighbours, and mesh triangles removed during refinement.</p>
 <p><strong>The current bound takes away the reason for choosing a
 hive.</strong> The erasure takes constant time, but the lookup before it
 may search every block. A hive’s blocks have a maximum capacity, so the

@@ -26,15 +26,15 @@ implemented a constant-time lookup for platforms with flat addressing.
 # Motivation
 
 Programs choose a hive when they need constant-time insertion and erasure, elements that never move,
-and compact memory. At scale, a typical application inserts, iterates and erases frequently, in some
-balance, and other data structures hold pointers or handles to the elements. Stable addresses make
+and compact memory. A common use case at scale is an application that inserts, iterates and erases
+frequently, in some balance, while other data structures hold pointers or handles to the elements. Stable addresses make
 this possible. Sooner or later, such a program erases an element that it knows only by its pointer:
 
 ```cpp
 for (T* p : dead) h.erase(h.get_iterator(p));
 ```
 
-This is the common case, not a special one. Examples are entities destroyed by handle, graph nodes
+Examples are entities destroyed by handle, graph nodes
 unlinked by their neighbours, and mesh triangles removed during refinement.
 
 **The current bound takes away the reason for choosing a hive.** The erasure takes constant time, but
