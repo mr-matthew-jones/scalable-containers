@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Measures the benchmarks behind the proposals (docs/proposal/) on GitHub's x86-64 and ARM
+# machines, and prints the results as JSON between BEGIN and END lines in the log.
+# tools/bench/platform_results.py turns them into benchmarks/results/platforms.md.
+# Slow, so it runs only when this file or the erase benchmark changes, or on request.
+name: Benchmark results
+on:
+  push:
+    paths: [".github/workflows/benchmark-results.yml", "benchmarks/hive/bench_erase.cpp"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: ${{ matrix.suite }} on ${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86-64, arm64]
+        suite: [erase, blocks, large]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install oneTBB
+        run: sudo apt-get update && sudo apt-get install -y g++-14 libtbb-dev ninja-build
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=OFF -DMMJ_BUILD_BENCHMARKS=ON -DMMJ_PLF_COMPARISON=ON
+      - name: Build
+        run: >
+          cmake --build build --target
+          hive_bench_erase hive_bench_blocks hive_bench_large hive_bench_large_noprefetch
+      - name: Machine
+        run: lscpu
+      - name: Measure
+        run: |
+          run() { build/benchmarks/$1 --benchmark_out=$2.json --benchmark_out_format=json "${@:3}"; }
+          case ${{ matrix.suite }} in
+            erase)  run hive_bench_erase erase ;;
+            blocks) run hive_bench_blocks blocks \
+                      --benchmark_filter='\.(bitmap|skipfield)\..*\.(plain|for_each|serial_heavy|parallel_heavy)/' ;;
+            large)  run hive_bench_large large --benchmark_filter='\.(100|75|50)pct\..*\.(bitmap|skipfield)\.'
+                    run hive_bench_large_noprefetch large_noprefetch --benchmark_filter='\.(100|75|50)pct\..*\.(bitmap|skipfield)\.' ;;
+          esac
+      - name: Results
+        run: |
+          cpu=$(lscpu | sed -n 's/^Model name: *//p' | paste -sd' ')
+          for f in erase blocks large large_noprefetch; do
+            if [ -f $f.json ]; then
+              echo "BEGIN ${{ matrix.arch }}"
+              jq -c --arg cpu "$cpu" '{cpu: $cpu, cpus: .context.num_cpus, date: .context.date[0:10]}' $f.json
+              jq -c '.benchmarks[] | select(.aggregate_name == "min" or .aggregate_name == "median" or .aggregate_name == "cv") | {name: (.run_name | split("/")[0]), stat: .aggregate_name, per_op}' $f.json
+              echo "END"
+            fi
+          done
