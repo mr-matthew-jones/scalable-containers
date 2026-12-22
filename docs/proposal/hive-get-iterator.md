@@ -47,8 +47,15 @@ iterator beside each pointer, or in place of it. An iterator is often two or thr
 pointer, and a separate table of iterators must be kept in step with the hive.
 
 No other operation on a single element is allowed to cost this much on every call. (`erase` may also
-take time linear in the blocks, but only when it empties one.) With a logarithmic bound, plain
-pointers can serve as handles in hives of any size.
+take time linear in the blocks, but only when it empties one.)
+
+**A logarithmic bound removes the problem.** Consider 2^32^ elements in blocks of 2^16^, which makes
+65,536 blocks. A search of the blocks may take up to 65,536 steps for each lookup, but a balanced tree
+takes about 16. Ten times the elements adds only three or four more. Plain pointers can then serve as
+handles in hives of any size.
+
+**The bound is a ceiling, not a target.** Implementations are free to do better, and our bitmap and
+skipfield hives look up any element in constant time.
 
 The following times are per erasure in that loop, with a tenth of the elements in random order as
 `dead`:
