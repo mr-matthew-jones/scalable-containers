@@ -38,6 +38,7 @@ build/bench/benchmarks/index_map_bench --benchmark_format=json
 | `hive` | `hive_bench` | `hive/bench.cpp` | operations, workloads, `get_iterator()`, memory and allocation, for each hive layout and optionally plf::hive; also writes `hive/results.csv` |
 | `hive_occupancy` | `hive_bench_occupancy` | `hive/bench_occupancy.cpp` | plain loop and `for_each()`, and random erase and insert, for both scalable layouts at 5 to 100% occupancy, drawn as the two occupancy charts in the hive docs (`docs/hive/hive_occupancy.svg`, `docs/hive/hive_occupancy_ops.svg`) |
 | `hive_blocks` | `hive_bench_blocks` | `hive/bench_blocks.cpp` | plain loops against `blocks()` (nested loops, `views::join`, each block's `for_each()`), `for_each()`, `erase_if()` and `parallel_for_each()`; see [the table](#ways-to-traverse-a-hive) |
+| (proposals) | `hive_bench_erase` | `hive/bench_erase.cpp` | erasing through stored pointers, up to 100M elements, for each hive layout and optionally plf::hive; run on its own, not by `run_benchmarks.py` |
 | `index_set` | `index_set_bench` | `index_set/bench_index_set.cpp` | typical and worst-case insert, `contains()`, `lower_bound()` and iteration at capacity 2<sup>32</sup>; `insert<concurrent>`; set algebra; small, cache-resident sets |
 | `index_map` | `index_map_bench` | `index_map/bench_index_map.cpp` | insert, find (hit and miss), erase and iteration, both layouts, next to `std::unordered_map` and `vector<optional>` |
 | `hive_fancy` (opt-in) | `hive_bench_fancy` | `hive/bench_fancy.cpp` | each hive layout with an offset-pointer (fancy pointer) allocator against the same arena handing out raw pointers; run with `--only hive_fancy` |
@@ -78,6 +79,13 @@ Best of 5 runs, measured on [](#m:meta.hive_blocks.date)22 Dec 2026[](#/m) on a 
 [](#m:meta.hive_blocks.compiler)GCC 13.3[](#/m)), so treat small gaps as noise. The 10% rows are the least
 repeatable, since those loops mostly wait for memory: an immediate rerun gave up to 1.7 times the
 `for_each` times shown for them.
+
+## x86-64 and ARM
+
+[results/platforms.md](results/platforms.md) compares the two architectures on the benchmarks behind
+the [proposals](../docs/proposal/README.md). They run on GitHub-hosted machines, in the workflow
+`.github/workflows/benchmark-results.yml`; `tools/bench/platform_results.py` turns its logs into the
+tables. These results are separate from `metrics.json`.
 
 ## Writing a benchmark
 

@@ -1,0 +1,704 @@
+{
+ "arm64": {
+  "machines": {
+   "blocks": {
+    "cpu": "Neoverse-V3",
+    "cpus": 4,
+    "date": "2026-12-22"
+   },
+   "erase": {
+    "cpu": "Neoverse-N2",
+    "cpus": 4,
+    "date": "2026-12-22"
+   },
+   "large": {
+    "cpu": "Neoverse-N2",
+    "cpus": 4,
+    "date": "2026-12-22"
+   }
+  },
+  "metrics": {
+   "hive.blocks.bitmap.100pct_occupancy.for_each": {
+    "cv": 0.001866,
+    "median": 0.6661,
+    "min": 0.6659
+   },
+   "hive.blocks.bitmap.100pct_occupancy.parallel_heavy": {
+    "cv": 0.01298,
+    "median": 1.938,
+    "min": 1.935
+   },
+   "hive.blocks.bitmap.100pct_occupancy.plain": {
+    "cv": 0.003194,
+    "median": 1.758,
+    "min": 1.747
+   },
+   "hive.blocks.bitmap.100pct_occupancy.serial_heavy": {
+    "cv": 0.001635,
+    "median": 7.624,
+    "min": 7.608
+   },
+   "hive.blocks.bitmap.10pct_occupancy.for_each": {
+    "cv": 0.008613,
+    "median": 1.948,
+    "min": 1.93
+   },
+   "hive.blocks.bitmap.10pct_occupancy.parallel_heavy": {
+    "cv": 0.004649,
+    "median": 2.464,
+    "min": 2.455
+   },
+   "hive.blocks.bitmap.10pct_occupancy.plain": {
+    "cv": 0.001734,
+    "median": 4.031,
+    "min": 4.023
+   },
+   "hive.blocks.bitmap.10pct_occupancy.serial_heavy": {
+    "cv": 0.01764,
+    "median": 10.57,
+    "min": 10.28
+   },
+   "hive.blocks.bitmap.50pct_occupancy.for_each": {
+    "cv": 0.007098,
+    "median": 1.139,
+    "min": 1.13
+   },
+   "hive.blocks.bitmap.50pct_occupancy.parallel_heavy": {
+    "cv": 0.003785,
+    "median": 2.004,
+    "min": 1.995
+   },
+   "hive.blocks.bitmap.50pct_occupancy.plain": {
+    "cv": 0.006866,
+    "median": 2.264,
+    "min": 2.24
+   },
+   "hive.blocks.bitmap.50pct_occupancy.serial_heavy": {
+    "cv": 0.0006853,
+    "median": 7.945,
+    "min": 7.938
+   },
+   "hive.blocks.skipfield.100pct_occupancy.for_each": {
+    "cv": 0.0007038,
+    "median": 0.6391,
+    "min": 0.6383
+   },
+   "hive.blocks.skipfield.100pct_occupancy.parallel_heavy": {
+    "cv": 0.004067,
+    "median": 1.949,
+    "min": 1.946
+   },
+   "hive.blocks.skipfield.100pct_occupancy.plain": {
+    "cv": 0.007688,
+    "median": 0.98,
+    "min": 0.9689
+   },
+   "hive.blocks.skipfield.100pct_occupancy.serial_heavy": {
+    "cv": 0.0001911,
+    "median": 7.271,
+    "min": 7.269
+   },
+   "hive.blocks.skipfield.10pct_occupancy.for_each": {
+    "cv": 0.03315,
+    "median": 2.981,
+    "min": 2.771
+   },
+   "hive.blocks.skipfield.10pct_occupancy.parallel_heavy": {
+    "cv": 0.008996,
+    "median": 2.266,
+    "min": 2.253
+   },
+   "hive.blocks.skipfield.10pct_occupancy.plain": {
+    "cv": 0.00773,
+    "median": 3.143,
+    "min": 3.115
+   },
+   "hive.blocks.skipfield.10pct_occupancy.serial_heavy": {
+    "cv": 0.01173,
+    "median": 9.726,
+    "min": 9.628
+   },
+   "hive.blocks.skipfield.50pct_occupancy.for_each": {
+    "cv": 0.006874,
+    "median": 1.625,
+    "min": 1.607
+   },
+   "hive.blocks.skipfield.50pct_occupancy.parallel_heavy": {
+    "cv": 0.000566,
+    "median": 2.054,
+    "min": 2.053
+   },
+   "hive.blocks.skipfield.50pct_occupancy.plain": {
+    "cv": 0.003321,
+    "median": 2.532,
+    "min": 2.516
+   },
+   "hive.blocks.skipfield.50pct_occupancy.serial_heavy": {
+    "cv": 0.005117,
+    "median": 9.021,
+    "min": 8.978
+   },
+   "hive.erase_pointers.100M_elements.16B.bitmap": {
+    "cv": 0.0499,
+    "median": 98.25,
+    "min": 94.63
+   },
+   "hive.erase_pointers.100M_elements.16B.plf": {
+    "cv": 0.02399,
+    "median": 20310.0,
+    "min": 20110.0
+   },
+   "hive.erase_pointers.100M_elements.16B.simple": {
+    "cv": 0.1084,
+    "median": 326.2,
+    "min": 279.2
+   },
+   "hive.erase_pointers.100M_elements.16B.skipfield": {
+    "cv": 0.0296,
+    "median": 212.4,
+    "min": 200.1
+   },
+   "hive.erase_pointers.100M_elements.8B.bitmap": {
+    "cv": 0.01036,
+    "median": 84.26,
+    "min": 83.02
+   },
+   "hive.erase_pointers.100M_elements.8B.plf": {
+    "cv": 0.1242,
+    "median": 3155000.0,
+    "min": 2633000.0
+   },
+   "hive.erase_pointers.100M_elements.8B.simple": {
+    "cv": 0.02566,
+    "median": 447.8,
+    "min": 429.6
+   },
+   "hive.erase_pointers.100M_elements.8B.skipfield": {
+    "cv": 0.03973,
+    "median": 199.7,
+    "min": 189.6
+   },
+   "hive.erase_pointers.10M_elements.16B.bitmap": {
+    "cv": 0.09771,
+    "median": 51.38,
+    "min": 49.13
+   },
+   "hive.erase_pointers.10M_elements.16B.plf": {
+    "cv": 0.005739,
+    "median": 1174.0,
+    "min": 1164.0
+   },
+   "hive.erase_pointers.10M_elements.16B.simple": {
+    "cv": 0.05444,
+    "median": 152.7,
+    "min": 151.7
+   },
+   "hive.erase_pointers.10M_elements.16B.skipfield": {
+    "cv": 0.01884,
+    "median": 114.5,
+    "min": 112.4
+   },
+   "hive.erase_pointers.10M_elements.8B.bitmap": {
+    "cv": 0.02325,
+    "median": 46.49,
+    "min": 45.69
+   },
+   "hive.erase_pointers.10M_elements.8B.plf": {
+    "cv": 0.01476,
+    "median": 118500.0,
+    "min": 116300.0
+   },
+   "hive.erase_pointers.10M_elements.8B.simple": {
+    "cv": 0.005045,
+    "median": 154.3,
+    "min": 152.9
+   },
+   "hive.erase_pointers.10M_elements.8B.skipfield": {
+    "cv": 0.02175,
+    "median": 106.8,
+    "min": 102.1
+   },
+   "hive.erase_pointers.1M_elements.16B.bitmap": {
+    "cv": 0.0244,
+    "median": 16.27,
+    "min": 15.59
+   },
+   "hive.erase_pointers.1M_elements.16B.plf": {
+    "cv": 0.003299,
+    "median": 103.8,
+    "min": 103.4
+   },
+   "hive.erase_pointers.1M_elements.16B.simple": {
+    "cv": 0.009604,
+    "median": 41.46,
+    "min": 41.22
+   },
+   "hive.erase_pointers.1M_elements.16B.skipfield": {
+    "cv": 0.02584,
+    "median": 40.33,
+    "min": 39.09
+   },
+   "hive.erase_pointers.1M_elements.8B.bitmap": {
+    "cv": 0.02241,
+    "median": 13.6,
+    "min": 13.51
+   },
+   "hive.erase_pointers.1M_elements.8B.plf": {
+    "cv": 0.05973,
+    "median": 7568.0,
+    "min": 7490.0
+   },
+   "hive.erase_pointers.1M_elements.8B.simple": {
+    "cv": 0.01141,
+    "median": 41.28,
+    "min": 40.56
+   },
+   "hive.erase_pointers.1M_elements.8B.skipfield": {
+    "cv": 0.01574,
+    "median": 36.07,
+    "min": 35.02
+   },
+   "hive.large.100pct.16B.bitmap.for_each": {
+    "cv": 0.003238,
+    "median": 1.57,
+    "min": 1.565
+   },
+   "hive.large.100pct.16B.bitmap.for_each_noprefetch": {
+    "cv": 0.001099,
+    "median": 1.617,
+    "min": 1.615
+   },
+   "hive.large.100pct.16B.bitmap.plain": {
+    "cv": 0.0005024,
+    "median": 1.994,
+    "min": 1.993
+   },
+   "hive.large.100pct.16B.skipfield.for_each": {
+    "cv": 0.001485,
+    "median": 1.679,
+    "min": 1.677
+   },
+   "hive.large.100pct.16B.skipfield.for_each_noprefetch": {
+    "cv": 0.0009007,
+    "median": 1.589,
+    "min": 1.587
+   },
+   "hive.large.100pct.16B.skipfield.plain": {
+    "cv": 0.0006407,
+    "median": 1.672,
+    "min": 1.67
+   },
+   "hive.large.50pct.16B.bitmap.for_each": {
+    "cv": 0.001534,
+    "median": 2.534,
+    "min": 2.529
+   },
+   "hive.large.50pct.16B.bitmap.for_each_noprefetch": {
+    "cv": 0.001297,
+    "median": 2.639,
+    "min": 2.635
+   },
+   "hive.large.50pct.16B.bitmap.plain": {
+    "cv": 0.001303,
+    "median": 3.038,
+    "min": 3.034
+   },
+   "hive.large.50pct.16B.skipfield.for_each": {
+    "cv": 0.001488,
+    "median": 2.74,
+    "min": 2.736
+   },
+   "hive.large.50pct.16B.skipfield.for_each_noprefetch": {
+    "cv": 0.001453,
+    "median": 2.711,
+    "min": 2.709
+   },
+   "hive.large.50pct.16B.skipfield.plain": {
+    "cv": 0.002538,
+    "median": 2.875,
+    "min": 2.866
+   },
+   "hive.large.75pct.16B.bitmap.for_each": {
+    "cv": 0.0009641,
+    "median": 1.909,
+    "min": 1.908
+   },
+   "hive.large.75pct.16B.bitmap.for_each_noprefetch": {
+    "cv": 0.002087,
+    "median": 2.006,
+    "min": 2.006
+   },
+   "hive.large.75pct.16B.bitmap.plain": {
+    "cv": 0.0005109,
+    "median": 2.336,
+    "min": 2.334
+   },
+   "hive.large.75pct.16B.skipfield.for_each": {
+    "cv": 0.001129,
+    "median": 1.991,
+    "min": 1.988
+   },
+   "hive.large.75pct.16B.skipfield.for_each_noprefetch": {
+    "cv": 0.0006687,
+    "median": 2.034,
+    "min": 2.033
+   },
+   "hive.large.75pct.16B.skipfield.plain": {
+    "cv": 0.0004219,
+    "median": 2.296,
+    "min": 2.295
+   }
+  }
+ },
+ "x86-64": {
+  "machines": {
+   "blocks": {
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpus": 4,
+    "date": "2026-12-22"
+   },
+   "erase": {
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus": 4,
+    "date": "2026-12-22"
+   },
+   "large": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "date": "2026-12-22"
+   }
+  },
+  "metrics": {
+   "hive.blocks.bitmap.100pct_occupancy.for_each": {
+    "cv": 0.01053,
+    "median": 0.5754,
+    "min": 0.5683
+   },
+   "hive.blocks.bitmap.100pct_occupancy.parallel_heavy": {
+    "cv": 0.01575,
+    "median": 4.164,
+    "min": 4.027
+   },
+   "hive.blocks.bitmap.100pct_occupancy.plain": {
+    "cv": 0.003451,
+    "median": 3.107,
+    "min": 3.105
+   },
+   "hive.blocks.bitmap.100pct_occupancy.serial_heavy": {
+    "cv": 0.007533,
+    "median": 9.035,
+    "min": 9.027
+   },
+   "hive.blocks.bitmap.10pct_occupancy.for_each": {
+    "cv": 0.01812,
+    "median": 2.352,
+    "min": 2.29
+   },
+   "hive.blocks.bitmap.10pct_occupancy.parallel_heavy": {
+    "cv": 0.009224,
+    "median": 5.046,
+    "min": 4.972
+   },
+   "hive.blocks.bitmap.10pct_occupancy.plain": {
+    "cv": 0.06278,
+    "median": 5.605,
+    "min": 5.244
+   },
+   "hive.blocks.bitmap.10pct_occupancy.serial_heavy": {
+    "cv": 0.02554,
+    "median": 15.4,
+    "min": 14.87
+   },
+   "hive.blocks.bitmap.50pct_occupancy.for_each": {
+    "cv": 0.05194,
+    "median": 0.9507,
+    "min": 0.8834
+   },
+   "hive.blocks.bitmap.50pct_occupancy.parallel_heavy": {
+    "cv": 0.0174,
+    "median": 4.281,
+    "min": 4.168
+   },
+   "hive.blocks.bitmap.50pct_occupancy.plain": {
+    "cv": 0.02005,
+    "median": 2.297,
+    "min": 2.234
+   },
+   "hive.blocks.bitmap.50pct_occupancy.serial_heavy": {
+    "cv": 0.009233,
+    "median": 11.35,
+    "min": 11.16
+   },
+   "hive.blocks.skipfield.100pct_occupancy.for_each": {
+    "cv": 0.01445,
+    "median": 0.5698,
+    "min": 0.5657
+   },
+   "hive.blocks.skipfield.100pct_occupancy.parallel_heavy": {
+    "cv": 0.02384,
+    "median": 3.769,
+    "min": 3.675
+   },
+   "hive.blocks.skipfield.100pct_occupancy.plain": {
+    "cv": 0.05344,
+    "median": 1.359,
+    "min": 1.222
+   },
+   "hive.blocks.skipfield.100pct_occupancy.serial_heavy": {
+    "cv": 0.008276,
+    "median": 8.098,
+    "min": 8.086
+   },
+   "hive.blocks.skipfield.10pct_occupancy.for_each": {
+    "cv": 0.0221,
+    "median": 3.523,
+    "min": 3.401
+   },
+   "hive.blocks.skipfield.10pct_occupancy.parallel_heavy": {
+    "cv": 0.01134,
+    "median": 4.882,
+    "min": 4.804
+   },
+   "hive.blocks.skipfield.10pct_occupancy.plain": {
+    "cv": 0.02954,
+    "median": 4.257,
+    "min": 4.132
+   },
+   "hive.blocks.skipfield.10pct_occupancy.serial_heavy": {
+    "cv": 0.04333,
+    "median": 14.98,
+    "min": 13.76
+   },
+   "hive.blocks.skipfield.50pct_occupancy.for_each": {
+    "cv": 0.05071,
+    "median": 1.47,
+    "min": 1.439
+   },
+   "hive.blocks.skipfield.50pct_occupancy.parallel_heavy": {
+    "cv": 0.0167,
+    "median": 4.167,
+    "min": 4.124
+   },
+   "hive.blocks.skipfield.50pct_occupancy.plain": {
+    "cv": 0.02908,
+    "median": 3.619,
+    "min": 3.404
+   },
+   "hive.blocks.skipfield.50pct_occupancy.serial_heavy": {
+    "cv": 0.02594,
+    "median": 10.71,
+    "min": 10.66
+   },
+   "hive.erase_pointers.100M_elements.16B.bitmap": {
+    "cv": 0.01078,
+    "median": 44.29,
+    "min": 43.88
+   },
+   "hive.erase_pointers.100M_elements.16B.plf": {
+    "cv": 0.02401,
+    "median": 94800.0,
+    "min": 94050.0
+   },
+   "hive.erase_pointers.100M_elements.16B.simple": {
+    "cv": 0.0626,
+    "median": 215.4,
+    "min": 204.1
+   },
+   "hive.erase_pointers.100M_elements.16B.skipfield": {
+    "cv": 0.002259,
+    "median": 90.5,
+    "min": 90.3
+   },
+   "hive.erase_pointers.100M_elements.8B.bitmap": {
+    "cv": 0.009256,
+    "median": 40.21,
+    "min": 39.91
+   },
+   "hive.erase_pointers.100M_elements.8B.plf": {
+    "cv": 0.001848,
+    "median": 2443000.0,
+    "min": 2440000.0
+   },
+   "hive.erase_pointers.100M_elements.8B.simple": {
+    "cv": 0.03076,
+    "median": 219.9,
+    "min": 215.4
+   },
+   "hive.erase_pointers.100M_elements.8B.skipfield": {
+    "cv": 0.006287,
+    "median": 82.05,
+    "min": 81.3
+   },
+   "hive.erase_pointers.10M_elements.16B.bitmap": {
+    "cv": 0.05271,
+    "median": 16.77,
+    "min": 16.14
+   },
+   "hive.erase_pointers.10M_elements.16B.plf": {
+    "cv": 0.0213,
+    "median": 1084.0,
+    "min": 1036.0
+   },
+   "hive.erase_pointers.10M_elements.16B.simple": {
+    "cv": 0.02148,
+    "median": 76.17,
+    "min": 75.27
+   },
+   "hive.erase_pointers.10M_elements.16B.skipfield": {
+    "cv": 0.04899,
+    "median": 33.91,
+    "min": 33.29
+   },
+   "hive.erase_pointers.10M_elements.8B.bitmap": {
+    "cv": 0.06221,
+    "median": 14.7,
+    "min": 14.27
+   },
+   "hive.erase_pointers.10M_elements.8B.plf": {
+    "cv": 0.004143,
+    "median": 153200.0,
+    "min": 152900.0
+   },
+   "hive.erase_pointers.10M_elements.8B.simple": {
+    "cv": 0.00954,
+    "median": 75.95,
+    "min": 75.51
+   },
+   "hive.erase_pointers.10M_elements.8B.skipfield": {
+    "cv": 0.09138,
+    "median": 26.97,
+    "min": 26.78
+   },
+   "hive.erase_pointers.1M_elements.16B.bitmap": {
+    "cv": 0.05463,
+    "median": 9.458,
+    "min": 9.358
+   },
+   "hive.erase_pointers.1M_elements.16B.plf": {
+    "cv": 0.0127,
+    "median": 99.63,
+    "min": 97.66
+   },
+   "hive.erase_pointers.1M_elements.16B.simple": {
+    "cv": 0.003367,
+    "median": 44.37,
+    "min": 44.21
+   },
+   "hive.erase_pointers.1M_elements.16B.skipfield": {
+    "cv": 0.03474,
+    "median": 20.32,
+    "min": 20.22
+   },
+   "hive.erase_pointers.1M_elements.8B.bitmap": {
+    "cv": 0.02221,
+    "median": 8.615,
+    "min": 8.359
+   },
+   "hive.erase_pointers.1M_elements.8B.plf": {
+    "cv": 0.007782,
+    "median": 6209.0,
+    "min": 6161.0
+   },
+   "hive.erase_pointers.1M_elements.8B.simple": {
+    "cv": 0.02236,
+    "median": 44.9,
+    "min": 44.4
+   },
+   "hive.erase_pointers.1M_elements.8B.skipfield": {
+    "cv": 0.01832,
+    "median": 18.99,
+    "min": 18.86
+   },
+   "hive.large.100pct.16B.bitmap.for_each": {
+    "cv": 0.003538,
+    "median": 0.9272,
+    "min": 0.9237
+   },
+   "hive.large.100pct.16B.bitmap.for_each_noprefetch": {
+    "cv": 0.009091,
+    "median": 0.8851,
+    "min": 0.8802
+   },
+   "hive.large.100pct.16B.bitmap.plain": {
+    "cv": 0.005909,
+    "median": 1.677,
+    "min": 1.674
+   },
+   "hive.large.100pct.16B.skipfield.for_each": {
+    "cv": 0.00644,
+    "median": 0.7031,
+    "min": 0.6982
+   },
+   "hive.large.100pct.16B.skipfield.for_each_noprefetch": {
+    "cv": 0.001934,
+    "median": 0.6769,
+    "min": 0.6759
+   },
+   "hive.large.100pct.16B.skipfield.plain": {
+    "cv": 0.002606,
+    "median": 0.9277,
+    "min": 0.9237
+   },
+   "hive.large.50pct.16B.bitmap.for_each": {
+    "cv": 0.001598,
+    "median": 1.414,
+    "min": 1.413
+   },
+   "hive.large.50pct.16B.bitmap.for_each_noprefetch": {
+    "cv": 0.001198,
+    "median": 1.366,
+    "min": 1.364
+   },
+   "hive.large.50pct.16B.bitmap.plain": {
+    "cv": 0.01111,
+    "median": 1.95,
+    "min": 1.942
+   },
+   "hive.large.50pct.16B.skipfield.for_each": {
+    "cv": 0.003905,
+    "median": 1.552,
+    "min": 1.542
+   },
+   "hive.large.50pct.16B.skipfield.for_each_noprefetch": {
+    "cv": 0.001029,
+    "median": 1.435,
+    "min": 1.434
+   },
+   "hive.large.50pct.16B.skipfield.plain": {
+    "cv": 0.0008736,
+    "median": 2.255,
+    "min": 2.254
+   },
+   "hive.large.75pct.16B.bitmap.for_each": {
+    "cv": 0.002511,
+    "median": 1.097,
+    "min": 1.093
+   },
+   "hive.large.75pct.16B.bitmap.for_each_noprefetch": {
+    "cv": 0.00426,
+    "median": 1.111,
+    "min": 1.106
+   },
+   "hive.large.75pct.16B.bitmap.plain": {
+    "cv": 0.003562,
+    "median": 1.775,
+    "min": 1.773
+   },
+   "hive.large.75pct.16B.skipfield.for_each": {
+    "cv": 0.002308,
+    "median": 1.322,
+    "min": 1.315
+   },
+   "hive.large.75pct.16B.skipfield.for_each_noprefetch": {
+    "cv": 0.002457,
+    "median": 1.141,
+    "min": 1.137
+   },
+   "hive.large.75pct.16B.skipfield.plain": {
+    "cv": 0.0009266,
+    "median": 2.189,
+    "min": 2.186
+   }
+  }
+ }
+}
