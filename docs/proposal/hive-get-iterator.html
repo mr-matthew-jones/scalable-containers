@@ -1573,30 +1573,43 @@ background-color: #4b6345;
 <h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract<a href="#abstract" class="self-link"></a></h1>
 <p><code class="sourceCode cpp">std<span class="op">::</span>hive<span class="op">::</span>get_iterator<span class="op">(</span>p<span class="op">)</span></code>
 turns a pointer to an element back into an iterator. C++26 allows it to
-take time linear in the number of active blocks. This paper proposes
-<strong>logarithmic in the number of active blocks</strong>, with
-constant time still permitted. The signature, preconditions and results
-do not change.</p>
+take time linear in the number of active blocks. Programs choose a hive
+for constant-time insertion and erasure and compact memory, but this
+bound makes erasing by pointer too slow in a large hive. This paper
+proposes <strong>logarithmic in the number of active blocks</strong>,
+with constant time still permitted. The signature, preconditions and
+results do not change.</p>
 <p>The bound can be met portably. We have implemented it with a balanced
 tree of blocks, and have also implemented a constant-time lookup for
 platforms with flat addressing.</p>
 <h1 data-number="2" id="motivation"><span class="header-section-number">2</span> Motivation<a href="#motivation" class="self-link"></a></h1>
-<p>A hive offers stable addresses and constant-time erasure, so a
-natural use is to keep pointers to elements and erase through them:</p>
+<p>Programs choose a hive when they need constant-time insertion and
+erasure, elements that never move, and compact memory. Stable addresses
+let other data structures refer to elements by plain pointer. Sooner or
+later, such a program erases an element that it knows only by its
+pointer:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> dead<span class="op">)</span> h<span class="op">.</span>erase<span class="op">(</span>h<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">));</span></span></code></pre></div>
 <p>Examples are entities destroyed by handle, graph nodes unlinked by
 their neighbours, and mesh triangles removed during refinement.</p>
-<p>The erasure is cheap, but the lookup may search every block. A hive’s
-blocks have a maximum capacity, so the number of blocks grows in
-proportion to the number of elements. Erasing a fixed fraction of the
-elements this way is therefore quadratic: ten times the data takes about
-a hundred times as long, before cache effects make it worse.</p>
+<p><strong>The current bound takes away the reason for choosing a
+hive.</strong> The erasure takes constant time, but the lookup before it
+may search every block. A hive’s blocks have a maximum capacity, so the
+number of blocks grows in proportion to the number of elements. Erasing
+a fixed fraction of the elements this way is therefore quadratic: ten
+times the data takes about a hundred times as long, before cache effects
+make it worse. At scale, this rules out
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>
+for programs that erase by pointer.</p>
+<p><strong>The workaround gives up compact memory.</strong> Portable
+code can avoid the lookup only by storing an iterator beside each
+pointer, or in place of it. An iterator is often two or three times the
+size of a pointer, and a separate table of iterators must be kept in
+step with the hive.</p>
 <p>No other operation on a single element is allowed to cost this much
 on every call. (<code class="sourceCode cpp">erase</code> may also take
-time linear in the blocks, but only when it empties one.) Portable code
-can avoid the lookup only by storing an iterator beside each pointer,
-which costs memory and gives up the benefit of using the pointer as the
-handle.</p>
+time linear in the blocks, but only when it empties one.) With a
+logarithmic bound, plain pointers can serve as handles in hives of any
+size.</p>
 <p>The following times are per erasure in that loop, with a tenth of the
 elements in random order as
 <code class="sourceCode cpp">dead</code>:</p>
@@ -1716,13 +1729,6 @@ iterators.</p>
 today would need to add an index, changing the layout of the hive or its
 blocks. The change is cheapest before implementations commit to an
 ABI.</p>
-<p><strong>Constant evaluation.</strong>
-<code class="sourceCode cpp">get_iterator</code> is not
-<code class="sourceCode cpp"><span class="kw">constexpr</span></code>
-today, and <a href="https://wg21.link/p3933">P3933</a> proposes to
-change that. Pointers into different blocks cannot be ordered during
-constant evaluation, so if both papers are adopted, the logarithmic
-bound may need to apply only at run time.</p>
 <h1 data-number="4" id="implementation-experience"><span class="header-section-number">4</span> Implementation experience<a href="#implementation-experience" class="self-link"></a></h1>
 <p>Both techniques are implemented and tested in the Scalable Containers
 library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>).</p>
