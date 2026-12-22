@@ -6,8 +6,10 @@ Drafts of WG21 papers based on this library, written in
 
 - [`hive-extensions.md`](hive-extensions.md): constant-time `get_iterator`, member `for_each`,
   and block ranges for `std::hive`.
+- [`hive-get-iterator.md`](hive-get-iterator.md): a short paper with only the logarithmic
+  `get_iterator`.
 
-To render, run `make` here for HTML, and `make hive-extensions.pdf` for PDF (needs XeLaTeX; on
+To render, run `make` here for HTML, and `make hive-extensions.pdf hive-get-iterator.pdf` for PDF (needs XeLaTeX; on
 Ubuntu, `texlive-xetex texlive-latex-extra texlive-plain-generic texlive-fonts-extra`). Both are
 written beside the source and committed, so the docs site links to them; rebuild both after
 editing the Markdown. CI renders only the HTML. The first run clones mpark/wg21 into `wg21/` at a pinned commit, downloads its own

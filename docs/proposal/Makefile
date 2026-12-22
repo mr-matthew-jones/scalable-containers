@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # Builds the proposal papers in this folder with mpark/wg21 (https://github.com/mpark/wg21):
 #
-#   make                       # hive-extensions.html, beside its source
-#   make hive-extensions.pdf   # PDF (needs a LaTeX installation)
+#   make                         # HTML for every paper, beside its source
+#   make hive-get-iterator.pdf   # PDF of one paper (needs a LaTeX installation)
 #
 # The framework is cloned into wg21/ on first use, pinned to the commit below, and downloads
 # its own Pandoc and Python packages into wg21/deps/. It also fetches the WG21 paper index
