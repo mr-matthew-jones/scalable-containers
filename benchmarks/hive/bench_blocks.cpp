@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Matthew Jones
 // Plain iteration against h.blocks() (as a nested loop, through std::views::join, and with each
 // block's own for_each), h.for_each(f), erase_if(h, pred) and parallel_for_each(h, f), for each
-// hive layout, at 10M elements with 100%, 50% or 10% occupancy (0%, 50% or 90% erased).
+// hive layout, at 10M elements with 100%, 80%, 60%, 50%, 40%, 20% or 10% occupancy (the rest
+// erased at random).
 // Times are ns per live element.
 //
 // Google Benchmark, needs oneTBB; build the CMake target hive_bench_blocks (configure with
@@ -104,7 +105,7 @@ void register_layout(const char* key, int pct) {
 }
 
 const bool registered = [] {
-    for (int pct : {0, 50, 90}) {
+    for (int pct : {0, 20, 40, 50, 60, 80, 90}) {  // percent erased
         register_layout<hive<double>>("bitmap", pct);
         using skipfield = hive<double, std::allocator<double>, hive_layout::skipfield>;
         register_layout<skipfield>("skipfield", pct);

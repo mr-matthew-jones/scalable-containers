@@ -2,11 +2,12 @@
 # Measures the benchmarks behind the proposals (docs/proposal/) on GitHub's x86-64 and ARM
 # machines, and prints the results as JSON between BEGIN and END lines in the log.
 # tools/bench/platform_results.py turns them into benchmarks/results/platforms.md.
-# Slow, so it runs only when this file or the erase benchmark changes, or on request.
+# Slow, so it runs only when this file or one of these benchmarks changes, or on request.
 name: Benchmark results
 on:
   push:
-    paths: [".github/workflows/benchmark-results.yml", "benchmarks/hive/bench_erase.cpp"]
+    paths: [".github/workflows/benchmark-results.yml", "benchmarks/hive/bench_erase.cpp",
+            "benchmarks/hive/bench_blocks.cpp"]
   workflow_dispatch:
 
 permissions:
