@@ -43,7 +43,7 @@ The parts can also start or end in the middle of a block. Blocks are a better un
 reasons:
 
 - tasks that hold different blocks share no block and none of its bookkeeping; and
-- each block reports its size in constant time, so a program can balance the work without visiting an
+- each block reports its size in constant time in the worst case, so a program can balance the work without visiting an
   element.
 
 Balancing matters because erasure leaves blocks unevenly filled. We divided 52.5 million elements in
@@ -97,7 +97,7 @@ block's elements in turn gives the same sequence as iterating over the hive.
 The design has three main properties:
 
 - the range contains active blocks only;
-- every step through it takes constant time; and
+- moving to the next block takes constant time in the worst case; and
 - the members of a block view are specified, but its type has no public name.
 
 The standard already distinguishes *active* blocks, which contain elements, from *reserved* blocks, which
@@ -105,9 +105,9 @@ do not. Reserved blocks have nothing to traverse, so `blocks()` leaves them out 
 empty. Their total capacity is `h.capacity()` less the sum of `b.capacity()`. The implementation must keep
 a count of active blocks.
 
-Moving to the next block takes constant time. The iterators within a block are the hive's own, so
-incrementing them takes amortized constant time, as the standard requires of every iterator. In our three
-implementations, both steps take constant time in the worst case.
+Moving to the next block takes constant time on every call, not just amortised constant time. The iterators
+within a block are the hive's own, so incrementing them takes *amortised* constant time, as the standard
+requires of every iterator. In our three implementations, both steps take constant time in the worst case.
 
 The wording defines the block view as an exposition-only class. Programs can rely on its members and use
 `auto` for its type. Implementations choose what it stores, so slots, bitmaps and skipfields stay hidden.

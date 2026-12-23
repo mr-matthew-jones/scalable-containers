@@ -1575,9 +1575,9 @@ background-color: #4b6345;
 turns a pointer to an element back into an iterator. C++26 allows it to
 take time linear in the number of active blocks, which makes erasing by
 pointer too slow in a large hive. This paper proposes
-<em>logarithmic</em> in the number of active blocks, with constant time
-still permitted. The signature, preconditions and results do not
-change.</p>
+<em>logarithmic</em> in the number of active blocks as the worst case,
+with constant time still permitted. The signature, preconditions and
+results do not change.</p>
 <p>We have implemented the bound portably with a balanced tree of
 blocks. We have also implemented a constant-time lookup for platforms
 with flat addressing.</p>
@@ -1599,16 +1599,17 @@ the performance guarantees of
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>.
 The current bound has three consequences:</p>
 <ul>
-<li>erasing through stored pointers takes quadratic time;</li>
+<li>erasing through stored pointers takes quadratic time in the worst
+case;</li>
 <li>avoiding that cost takes extra memory; and</li>
 <li>one operation is much more expensive than all the others.</li>
 </ul>
-<p>Each erasure in the loop takes constant time, but the pointer lookup
-may search every block. Blocks have a maximum capacity, so their number
-grows in proportion to the size of the hive. When a fixed fraction of
-the elements is erased, the time taken is therefore <em>quadratic</em>
-in the size of the hive, which makes erasing by pointer impractical at
-scale.</p>
+<p>Each erasure in the loop takes constant time unless it empties a
+block, but the pointer lookup may search every block. Blocks have a
+maximum capacity, so their number grows in proportion to the size of the
+hive. When a fixed fraction of the elements is erased, the worst-case
+time is therefore <em>quadratic</em> in the size of the hive, which
+makes erasing by pointer impractical at scale.</p>
 <p>Portable code can avoid the lookup only by storing iterators.
 However, these are typically two or three times the size of a pointer,
 and must be kept in sync with the hive.</p>
@@ -1621,7 +1622,8 @@ handles in hives of any size. For example, a hive of 2<sup>32</sup>
 elements in blocks of 2<sup>16</sup> has 65,536 blocks. A block search
 may take up to 65,536 steps for each lookup, but a balanced tree takes
 about 16. Implementations may still do better than the bound requires.
-Our bitmap and skipfield hives look up any element in constant time.</p>
+Our bitmap and skipfield hives look up any element in constant time,
+also in the worst case.</p>
 <p>The following table gives the time per erasure in the loop above,
 when it erases a tenth of the elements in random order:</p>
 <div class="table-wrapper">
@@ -1730,8 +1732,9 @@ index performs none.</p>
 <p>The cost of updating the index is low. Blocks are added and removed
 infrequently, and the cost is normally amortised over all the elements
 in the block. For example, inserting 2<sup>32</sup> elements in blocks
-of 2<sup>16</sup> adds 65,536 blocks at about 16 steps each. That is
-about one million steps for four billion insertions.</p>
+of 2<sup>16</sup> adds 65,536 blocks, each at an amortised cost in the
+order of 16 steps. That is about a million steps for four billion
+insertions.</p>
 <p>An implementation that searches its blocks today would need to add an
 index, which changes the layout of the hive or its blocks. The change is
 cheapest before implementations commit to an ABI.</p>
@@ -1746,10 +1749,10 @@ than an address, such as CHERI capabilities, are not supported.</p>
 <p>A hash table keyed by rounded address would usually take constant
 time, but only as an <em>expected</em> cost. One lookup can take much
 longer when keys collide, and adding a block may have to allocate and
-rehash the table.</p>
-<p>A radix tree keyed by block address would also give constant time,
-but it needs more memory and code. We know of no portable method that
-takes constant time in the worst case.</p>
+rehash the table. A radix tree keyed by block address would give
+constant time in the worst case, but it also treats addresses as
+integers, and it needs more memory and code. We know of no portable
+method that takes constant time in the worst case.</p>
 <p>The logarithmic bound avoids these issues. It still removes the
 quadratic behaviour on every platform, and the measurements above show
 that the improvement is large in practice.</p>
@@ -1775,7 +1778,8 @@ We use a scapegoat tree because it stores no balancing data in the
 blocks, but any balanced tree would do.</p>
 <p>A lookup takes logarithmic time in the worst case, because the depth
 of the tree is always bounded. Only adding or removing a block is
-amortised: it takes amortised logarithmic time in the number of blocks.
+amortised: one update may rebuild the tree in linear time, but the
+amortised cost is logarithmic in the number of blocks.
 <code class="sourceCode cpp">splice</code> merges the two trees in time
 linear in their blocks, which its current bound allows.</p>
 <p>Our tree also holds reserved blocks, so its lookups are logarithmic
@@ -1813,8 +1817,8 @@ finds. Markers could not, because reading a marker is valid only if
 <p><a href="https://wg21.link/p3933">P3933</a> proposes a
 <code class="sourceCode cpp"><span class="kw">constexpr</span></code>
 hive for C++29. Pointers into different blocks cannot be ordered during
-constant evaluation, so the logarithmic bound would need library support
-there or should apply only at run time.</p>
+constant evaluation, so the bound may need to apply only at run
+time.</p>
 <h1 data-number="6" id="wording"><span class="header-section-number">6</span> Wording<a href="#wording" class="self-link"></a></h1>
 <p>Relative to the current working draft. Modify [hive.operations]:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>iterator get_iterator<span class="op">(</span>const_pointer p<span class="op">)</span> <span class="kw">noexcept</span><span class="op">;</span></span>

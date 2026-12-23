@@ -1605,8 +1605,8 @@ reasons:</p>
 <ul>
 <li>tasks that hold different blocks share no block and none of its
 bookkeeping; and</li>
-<li>each block reports its size in constant time, so a program can
-balance the work without visiting an element.</li>
+<li>each block reports its size in constant time in the worst case, so a
+program can balance the work without visiting an element.</li>
 </ul>
 <p>Balancing matters because erasure leaves blocks unevenly filled. We
 divided 52.5 million elements in 25,008 blocks between 10 threads. With
@@ -1661,7 +1661,8 @@ iterating over the hive.</p>
 <p>The design has three main properties:</p>
 <ul>
 <li>the range contains active blocks only;</li>
-<li>every step through it takes constant time; and</li>
+<li>moving to the next block takes constant time in the worst case;
+and</li>
 <li>the members of a block view are specified, but its type has no
 public name.</li>
 </ul>
@@ -1674,10 +1675,11 @@ leaves them out and no block view is ever empty. Their total capacity is
 less the sum of
 <code class="sourceCode cpp">b<span class="op">.</span>capacity<span class="op">()</span></code>.
 The implementation must keep a count of active blocks.</p>
-<p>Moving to the next block takes constant time. The iterators within a
-block are the hive’s own, so incrementing them takes amortized constant
-time, as the standard requires of every iterator. In our three
-implementations, both steps take constant time in the worst case.</p>
+<p>Moving to the next block takes constant time on every call, not just
+amortised constant time. The iterators within a block are the hive’s
+own, so incrementing them takes <em>amortised</em> constant time, as the
+standard requires of every iterator. In our three implementations, both
+steps take constant time in the worst case.</p>
 <p>The wording defines the block view as an exposition-only class.
 Programs can rely on its members and use
 <code class="sourceCode cpp"><span class="kw">auto</span></code> for its

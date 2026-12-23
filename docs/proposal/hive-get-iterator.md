@@ -15,8 +15,8 @@ toc: false
 
 `std::hive::get_iterator(p)` turns a pointer to an element back into an iterator. C++26 allows it to
 take time linear in the number of active blocks, which makes erasing by pointer too slow in a large
-hive. This paper proposes *logarithmic* in the number of active blocks, with constant time still
-permitted. The signature, preconditions and results do not change.
+hive. This paper proposes *logarithmic* in the number of active blocks as the worst case, with constant time
+still permitted. The signature, preconditions and results do not change.
 
 We have implemented the bound portably with a balanced tree of blocks. We have also implemented a
 constant-time lookup for platforms with flat addressing.
@@ -40,13 +40,14 @@ for (T* p : finished) {
 Not every use of a hive needs this lookup, but its cost is a gap in the performance guarantees of
 `std::hive`. The current bound has three consequences:
 
-- erasing through stored pointers takes quadratic time;
+- erasing through stored pointers takes quadratic time in the worst case;
 - avoiding that cost takes extra memory; and
 - one operation is much more expensive than all the others.
 
-Each erasure in the loop takes constant time, but the pointer lookup may search every block. Blocks have a
+Each erasure in the loop takes constant time unless it empties a block, but the pointer lookup may search
+every block. Blocks have a
 maximum capacity, so their number grows in proportion to the size of the hive. When a fixed fraction of the
-elements is erased, the time taken is therefore *quadratic* in the size of the hive, which makes erasing by
+elements is erased, the worst-case time is therefore *quadratic* in the size of the hive, which makes erasing by
 pointer impractical at scale.
 
 Portable code can avoid the lookup only by storing iterators. However, these are typically two or three
@@ -59,7 +60,7 @@ that the block held.
 With a *logarithmic* bound, plain pointers can serve as handles in hives of any size. For example, a hive
 of 2^32^ elements in blocks of 2^16^ has 65,536 blocks. A block search may take up to 65,536 steps for
 each lookup, but a balanced tree takes about 16. Implementations may still do better than the bound
-requires. Our bitmap and skipfield hives look up any element in constant time.
+requires. Our bitmap and skipfield hives look up any element in constant time, also in the worst case.
 
 The following table gives the time per erasure in the loop above, when it erases a tenth of the
 elements in random order:
@@ -92,13 +93,15 @@ bound applies to every call. It is a *worst-case* bound, not an amortised or exp
 The precondition does not change. As today, `p` must point to an element of `*this`. The bound covers finding the element, not checking that
 `p` belongs to the hive.
 
-The complexity of insertion and erasure does not change either. An index of blocks changes only when a block becomes active, stops being active or moves between hives.
+The complexity of insertion and erasure does not change either. An index of blocks changes only when a block
+becomes active, stops being active or moves between hives.
 Container complexity counts operations on the contained objects (\[container.requirements.pre\]), and
 updating the index performs none.
 
 The cost of updating the index is low. Blocks are added and removed infrequently, and the cost is normally
 amortised over all the elements in the block. For example, inserting 2^32^ elements in blocks of 2^16^
-adds 65,536 blocks at about 16 steps each. That is about one million steps for four billion insertions.
+adds 65,536 blocks, each at an amortised cost in the order of 16 steps. That is about a million steps for
+four billion insertions.
 
 An implementation that searches its blocks today would need to add an index, which changes the layout of
 the hive or its blocks. The change is cheapest before implementations commit to an ABI.
@@ -112,10 +115,8 @@ different address. The mappings must differ by a multiple of the marker spacing,
 than an address, such as CHERI capabilities, are not supported.
 
 A hash table keyed by rounded address would usually take constant time, but only as an *expected* cost. One
-lookup can take much longer when keys collide, and adding a block may have to allocate and rehash the table.
-
-A radix tree keyed by block address would also give constant time, but it needs more memory and code. We
-know of no portable method that takes constant time in the worst case.
+lookup can take much longer when keys collide, and adding a block may have to allocate and rehash the table. A radix tree keyed by block address would give constant time in the worst case, but it also treats addresses
+as integers, and it needs more memory and code. We know of no portable method that takes constant time in the worst case.
 
 The logarithmic bound avoids these issues. It still removes the quadratic behaviour on every platform, and
 the measurements above show that the improvement is large in practice.
@@ -140,8 +141,9 @@ The tree allocates no memory, and each block header gains two links. We use a sc
 blocks, but any balanced tree would do.
 
 A lookup takes logarithmic time in the worst case, because the depth of the tree is always bounded. Only
-adding or removing a block is amortised: it takes amortised logarithmic time in the number of blocks. `splice` merges the
-two trees in time linear in their blocks, which its current bound allows.
+adding or removing a block is amortised: one update may rebuild the tree in linear time, but the amortised
+cost is logarithmic in the number of blocks. `splice` merges the two trees in time linear in their blocks,
+which its current bound allows.
 
 Our tree also holds reserved blocks, so its lookups are logarithmic in all blocks. Adding a block only
 when it becomes active would meet the proposed bound exactly.
@@ -170,8 +172,7 @@ depend on that change. The tree could support it, by comparing `p` with the boun
 Markers could not, because reading a marker is valid only if `p` points into a block.
 
 [P3933](https://wg21.link/p3933) proposes a `constexpr` hive for C++29. Pointers into different blocks
-cannot be ordered during constant evaluation, so the logarithmic bound would need library support there or
-should apply only at run time.
+cannot be ordered during constant evaluation, so the bound may need to apply only at run time.
 
 # Wording
 
