@@ -86,7 +86,8 @@ over the first 10,000 erasures, or 1,000 at 100M elements. For details, see the
 
 # Proposal
 
-Change the complexity of `get_iterator` from linear to logarithmic in the number of active blocks.
+Change the complexity of `get_iterator` from linear to logarithmic in the number of active blocks. The
+bound applies to every call. It is a *worst-case* bound, not an amortised or expected one.
 
 The precondition does not change. As today, `p` must point to an element of `*this`. The bound covers finding the element, not checking that
 `p` belongs to the hive.
@@ -108,7 +109,10 @@ We could require constant time. However, our constant-time technique relies on p
 treats addresses as integers, so it requires a flat address space. Our implementation already supports
 allocators with fancy pointers, such as offset pointers into shared memory that each process maps at a
 different address. The mappings must differ by a multiple of the marker spacing, and pointers that hold more
-than an address are not supported.
+than an address, such as CHERI capabilities, are not supported.
+
+A hash table keyed by rounded address would usually take constant time, but only as an *expected* cost. One
+lookup can take much longer when keys collide, and adding a block may have to allocate and rehash the table.
 
 A radix tree keyed by block address would also give constant time, but it needs more memory and code. We
 know of no portable method that takes constant time in the worst case.
@@ -135,7 +139,8 @@ assumed about how pointers convert to integers.
 The tree allocates no memory, and each block header gains two links. We use a scapegoat tree because it stores no balancing data in the
 blocks, but any balanced tree would do.
 
-Adding or removing a block takes amortised logarithmic time in the number of blocks. `splice` merges the
+A lookup takes logarithmic time in the worst case, because the depth of the tree is always bounded. Only
+adding or removing a block is amortised: it takes amortised logarithmic time in the number of blocks. `splice` merges the
 two trees in time linear in their blocks, which its current bound allows.
 
 Our tree also holds reserved blocks, so its lookups are logarithmic in all blocks. Adding a block only
@@ -147,12 +152,10 @@ Our bitmap and skipfield hives place a small marker in block memory at every mul
 where _M_ is a power of two. `get_iterator(p)` rounds the address down to a multiple of _M_ and reads
 the marker there, which leads to the block.
 
-The lookup takes the same steps for any number of blocks. It still slows on large hives as markers fall
+The lookup takes the same steps on every call, for any number of blocks, so it is constant in the worst case.
+It still slows on large hives as markers fall
 out of cache. The slots that a marker overlaps cannot hold elements. The bitmap hive's total memory overhead for 1M
 8-byte elements is 6%, markers included.
-
-The technique is not fully portable. Rounding needs a flat address space, so it does not suit capability
-hardware such as CHERI.
 
 ## Related work
 

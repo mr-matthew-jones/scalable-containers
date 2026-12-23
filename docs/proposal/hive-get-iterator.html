@@ -1714,7 +1714,9 @@ benchmarks</a>, which cover x86-64 and ARM.<span> — <em>end note</em>
 <h1 data-number="3" id="proposal"><span class="header-section-number">3</span> Proposal<a href="#proposal" class="self-link"></a></h1>
 <p>Change the complexity of
 <code class="sourceCode cpp">get_iterator</code> from linear to
-logarithmic in the number of active blocks.</p>
+logarithmic in the number of active blocks. The bound applies to every
+call. It is a <em>worst-case</em> bound, not an amortised or expected
+one.</p>
 <p>The precondition does not change. As today,
 <code class="sourceCode cpp">p</code> must point to an element of
 <code class="sourceCode cpp"><span class="op">*</span><span class="kw">this</span></code>.
@@ -1740,7 +1742,11 @@ requires a flat address space. Our implementation already supports
 allocators with fancy pointers, such as offset pointers into shared
 memory that each process maps at a different address. The mappings must
 differ by a multiple of the marker spacing, and pointers that hold more
-than an address are not supported.</p>
+than an address, such as CHERI capabilities, are not supported.</p>
+<p>A hash table keyed by rounded address would usually take constant
+time, but only as an <em>expected</em> cost. One lookup can take much
+longer when keys collide, and adding a block may have to allocate and
+rehash the table.</p>
 <p>A radix tree keyed by block address would also give constant time,
 but it needs more memory and code. We know of no portable method that
 takes constant time in the worst case.</p>
@@ -1767,10 +1773,11 @@ how pointers convert to integers.</p>
 <p>The tree allocates no memory, and each block header gains two links.
 We use a scapegoat tree because it stores no balancing data in the
 blocks, but any balanced tree would do.</p>
-<p>Adding or removing a block takes amortised logarithmic time in the
-number of blocks. <code class="sourceCode cpp">splice</code> merges the
-two trees in time linear in their blocks, which its current bound
-allows.</p>
+<p>A lookup takes logarithmic time in the worst case, because the depth
+of the tree is always bounded. Only adding or removing a block is
+amortised: it takes amortised logarithmic time in the number of blocks.
+<code class="sourceCode cpp">splice</code> merges the two trees in time
+linear in their blocks, which its current bound allows.</p>
 <p>Our tree also holds reserved blocks, so its lookups are logarithmic
 in all blocks. Adding a block only when it becomes active would meet the
 proposed bound exactly.</p>
@@ -1782,12 +1789,11 @@ two.
 <code class="sourceCode cpp">get_iterator<span class="op">(</span>p<span class="op">)</span></code>
 rounds the address down to a multiple of <em>M</em> and reads the marker
 there, which leads to the block.</p>
-<p>The lookup takes the same steps for any number of blocks. It still
-slows on large hives as markers fall out of cache. The slots that a
-marker overlaps cannot hold elements. The bitmap hive’s total memory
-overhead for 1M 8-byte elements is 6%, markers included.</p>
-<p>The technique is not fully portable. Rounding needs a flat address
-space, so it does not suit capability hardware such as CHERI.</p>
+<p>The lookup takes the same steps on every call, for any number of
+blocks, so it is constant in the worst case. It still slows on large
+hives as markers fall out of cache. The slots that a marker overlaps
+cannot hold elements. The bitmap hive’s total memory overhead for 1M
+8-byte elements is 6%, markers included.</p>
 <h2 data-number="4.3" id="related-work"><span class="header-section-number">4.3</span> Related work<a href="#related-work" class="self-link"></a></h2>
 <p>The library also implements the sister proposal, “Block traversal for
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>”.
