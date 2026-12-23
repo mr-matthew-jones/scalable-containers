@@ -1617,14 +1617,15 @@ were at least 40% full.</p>
 <h2 data-number="2.2" id="efficient-parallel-traversal"><span class="header-section-number">2.2</span> Efficient parallel traversal<a href="#efficient-parallel-traversal" class="self-link"></a></h2>
 <p>A hive’s iterators do not expose its blocks, so a program cannot
 divide the work along block boundaries. With
-<code class="sourceCode cpp">blocks<span class="op">()</span></code>, it
-can balance the work more efficiently, even over a large hive:</p>
+<code class="sourceCode cpp">blocks<span class="op">()</span></code> it
+can, which makes parallel traversal efficient even over a large
+hive:</p>
 <ul>
-<li>tasks that hold different blocks share no block and none of its
+<li>tasks that work on different blocks share no block and none of its
 bookkeeping; and</li>
 <li>each block reports its size in constant time in the worst case, so a
-program can balance the work and prepare auxiliary or output buffers
-before visiting any elements.</li>
+program can balance the work, and prepare auxiliary or output buffers,
+before it visits any element.</li>
 </ul>
 <p>Balancing matters because erasure leaves blocks unevenly filled. We
 divided 52.5 million elements in 25,008 blocks between 10 threads. With

@@ -53,11 +53,11 @@ least 40% full.
 ## Efficient parallel traversal
 
 A hive's iterators do not expose its blocks, so a program cannot divide the work along block boundaries.
-With `blocks()`, it can balance the work more efficiently, even over a large hive:
+With `blocks()` it can, which makes parallel traversal efficient even over a large hive:
 
-- tasks that hold different blocks share no block and none of its bookkeeping; and
-- each block reports its size in constant time in the worst case, so a program can balance the work and
-  prepare auxiliary or output buffers before visiting any elements.
+- tasks that work on different blocks share no block and none of its bookkeeping; and
+- each block reports its size in constant time in the worst case, so a program can balance the work, and
+  prepare auxiliary or output buffers, before it visits any element.
 
 Balancing matters because erasure leaves blocks unevenly filled. We divided 52.5 million elements in
 25,008 blocks between 10 threads. With the same number of blocks for each thread, the busiest thread had
