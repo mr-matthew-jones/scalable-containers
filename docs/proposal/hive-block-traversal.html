@@ -1588,8 +1588,9 @@ changes the existing interface of
 program can divide a hive between threads without sharing blocks. It can
 also see how full each block is, which it needs in order to tune block
 limits. With <code class="sourceCode cpp">for_each</code>, a program can
-visit elements faster than with a loop over iterators: 1.5 times or more
-in five of the six cases we measured.</p>
+visit elements faster than with a loop over iterators: 1.5 to 2.2 times
+faster in seven of the eight cases that we measured at 40% occupancy or
+more, with smaller gains in sparser hives.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>h<span class="op">.</span>for_each<span class="op">([](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>advance<span class="op">(</span>dt<span class="op">);</span> <span class="op">});</span>         <span class="co">// the whole hive, serially</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span>                               <span class="co">// block by block</span></span>
@@ -1727,7 +1728,8 @@ bitmaps and the other on a skipfield.</p>
 <h2 data-number="4.1" id="serial-traversal"><span class="header-section-number">4.1</span> Serial traversal<a href="#serial-traversal" class="self-link"></a></h2>
 <p>The benchmark sums the elements of a hive with room for 10 million
 <code class="sourceCode cpp"><span class="dt">double</span></code>
-values. The table compares these two loops:</p>
+values. Occupancy is the proportion of slots that hold an element. The
+table compares these two loops:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Loop over iterators</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">double</span> x <span class="op">:</span> h<span class="op">)</span> sum <span class="op">+=</span> x<span class="op">;</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1736,10 +1738,20 @@ values. The table compares these two loops:</p>
 <p>Times are in nanoseconds per element:</p>
 <div class="table-wrapper">
 <table>
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 31%" />
+<col style="width: 20%" />
+<col style="width: 14%" />
+</colgroup>
 <thead>
 <tr>
 <th><div style="text-align:center">
 <strong>Hive</strong>
+</div></th>
+<th style="text-align: right;"><div style="text-align:center">
+<strong>Occupancy</strong>
 </div></th>
 <th style="text-align: right;"><div style="text-align:center">
 <strong>Loop over iterators</strong>
@@ -1754,46 +1766,95 @@ values. The table compares these two loops:</p>
 </thead>
 <tbody>
 <tr>
-<td>Bitmap, full</td>
-<td style="text-align: right;">3.10</td>
-<td style="text-align: right;">0.57</td>
-<td style="text-align: right;">5.5×</td>
+<td>Bitmap</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">1.07</td>
+<td style="text-align: right;">0.51</td>
+<td style="text-align: right;">2.1×</td>
 </tr>
 <tr>
-<td>Bitmap, half full</td>
-<td style="text-align: right;">2.23</td>
-<td style="text-align: right;">0.88</td>
-<td style="text-align: right;">2.5×</td>
+<td>Bitmap</td>
+<td style="text-align: right;">80%</td>
+<td style="text-align: right;">1.28</td>
+<td style="text-align: right;">0.66</td>
+<td style="text-align: right;">1.9×</td>
 </tr>
 <tr>
-<td>Bitmap, 10% full</td>
-<td style="text-align: right;">5.24</td>
-<td style="text-align: right;">2.29</td>
-<td style="text-align: right;">2.3×</td>
+<td>Bitmap</td>
+<td style="text-align: right;">60%</td>
+<td style="text-align: right;">1.36</td>
+<td style="text-align: right;">0.71</td>
+<td style="text-align: right;">1.9×</td>
 </tr>
 <tr>
-<td>Skipfield, full</td>
-<td style="text-align: right;">1.22</td>
-<td style="text-align: right;">0.57</td>
+<td>Bitmap</td>
+<td style="text-align: right;">40%</td>
+<td style="text-align: right;">1.62</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">1.6×</td>
+</tr>
+<tr>
+<td>Bitmap</td>
+<td style="text-align: right;">20%</td>
+<td style="text-align: right;">2.74</td>
+<td style="text-align: right;">2.18</td>
+<td style="text-align: right;">1.3×</td>
+</tr>
+<tr>
+<td>Bitmap</td>
+<td style="text-align: right;">10%</td>
+<td style="text-align: right;">6.17</td>
+<td style="text-align: right;">4.12</td>
+<td style="text-align: right;">1.5×</td>
+</tr>
+<tr>
+<td>Skipfield</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">0.67</td>
+<td style="text-align: right;">0.55</td>
+<td style="text-align: right;">1.2×</td>
+</tr>
+<tr>
+<td>Skipfield</td>
+<td style="text-align: right;">80%</td>
+<td style="text-align: right;">1.80</td>
+<td style="text-align: right;">0.82</td>
 <td style="text-align: right;">2.2×</td>
 </tr>
 <tr>
-<td>Skipfield, half full</td>
-<td style="text-align: right;">3.40</td>
-<td style="text-align: right;">1.44</td>
-<td style="text-align: right;">2.4×</td>
+<td>Skipfield</td>
+<td style="text-align: right;">60%</td>
+<td style="text-align: right;">1.85</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">2.0×</td>
 </tr>
 <tr>
-<td>Skipfield, 10% full</td>
-<td style="text-align: right;">4.13</td>
-<td style="text-align: right;">3.40</td>
-<td style="text-align: right;">1.2×</td>
+<td>Skipfield</td>
+<td style="text-align: right;">40%</td>
+<td style="text-align: right;">2.01</td>
+<td style="text-align: right;">1.30</td>
+<td style="text-align: right;">1.5×</td>
+</tr>
+<tr>
+<td>Skipfield</td>
+<td style="text-align: right;">20%</td>
+<td style="text-align: right;">2.48</td>
+<td style="text-align: right;">2.41</td>
+<td style="text-align: right;">1.0×</td>
+</tr>
+<tr>
+<td>Skipfield</td>
+<td style="text-align: right;">10%</td>
+<td style="text-align: right;">4.55</td>
+<td style="text-align: right;">4.15</td>
+<td style="text-align: right;">1.1×</td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>On a second architecture the speed-ups were 1.1 to 2.6 times. We also
-timed two loops over
+<p>Most of the gain is in hives that are at least 40% full. On a second
+architecture the speed-ups were 1.1 to 2.7 times. We also timed two
+loops over
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Nested loop: about as fast as the loop over iterators</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span></span>

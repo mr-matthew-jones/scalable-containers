@@ -24,7 +24,8 @@ The two parts are independent and can be voted on separately. Neither changes th
 
 With `blocks()`, a program can divide a hive between threads without sharing blocks. It can also see how
 full each block is, which it needs in order to tune block limits. With `for_each`, a program can visit
-elements faster than with a loop over iterators: 1.5 times or more in five of the six cases we measured.
+elements faster than with a loop over iterators: 1.5 to 2.2 times faster in seven of the eight cases that we
+measured at 40% occupancy or more, with smaller gains in sparser hives.
 
 ```cpp
 h.for_each([](particle& p) { p.advance(dt); });         // the whole hive, serially
@@ -146,7 +147,7 @@ skipfield.
 ## Serial traversal
 
 The benchmark sums the elements of a hive with room for 10 million `double`
-values. The table compares these two loops:
+values. Occupancy is the proportion of slots that hold an element. The table compares these two loops:
 
 ```cpp
 // Loop over iterators
@@ -158,16 +159,23 @@ h.for_each([&](double x) { sum += x; });
 
 Times are in nanoseconds per element:
 
-| Hive                 | Loop over iterators | `h.for_each` | Speed-up |
-|----------------------|--------------------:|-------------:|---------:|
-| Bitmap, full         | 3.10                | 0.57         | 5.5×     |
-| Bitmap, half full    | 2.23                | 0.88         | 2.5×     |
-| Bitmap, 10% full     | 5.24                | 2.29         | 2.3×     |
-| Skipfield, full      | 1.22                | 0.57         | 2.2×     |
-| Skipfield, half full | 3.40                | 1.44         | 2.4×     |
-| Skipfield, 10% full  | 4.13                | 3.40         | 1.2×     |
+| Hive      | Occupancy | Loop over iterators | `h.for_each` | Speed-up |
+|-----------|----------:|--------------------:|-------------:|---------:|
+| Bitmap    |      100% |                1.07 |         0.51 |     2.1× |
+| Bitmap    |       80% |                1.28 |         0.66 |     1.9× |
+| Bitmap    |       60% |                1.36 |         0.71 |     1.9× |
+| Bitmap    |       40% |                1.62 |         1.03 |     1.6× |
+| Bitmap    |       20% |                2.74 |         2.18 |     1.3× |
+| Bitmap    |       10% |                6.17 |         4.12 |     1.5× |
+| Skipfield |      100% |                0.67 |         0.55 |     1.2× |
+| Skipfield |       80% |                1.80 |         0.82 |     2.2× |
+| Skipfield |       60% |                1.85 |         0.91 |     2.0× |
+| Skipfield |       40% |                2.01 |         1.30 |     1.5× |
+| Skipfield |       20% |                2.48 |         2.41 |     1.0× |
+| Skipfield |       10% |                4.55 |         4.15 |     1.1× |
 
-On a second architecture the speed-ups were 1.1 to 2.6 times. We also timed two loops over
+Most of the gain is in hives that are at least 40% full. On a second architecture the speed-ups were 1.1 to
+2.7 times. We also timed two loops over
 `blocks()`:
 
 ```cpp
