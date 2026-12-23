@@ -132,8 +132,18 @@ Both parts are implemented and tested in the Scalable Containers library
 in a simple reference hive and in two optimised layouts, one based on bitmaps and the other on a
 skipfield.
 
-**Serial traversal.** Summing a hive with room for 10 million `double` elements, in nanoseconds per
-element:
+**Serial traversal.** The benchmark sums the elements of a hive with room for 10 million `double`
+values. The table compares these two loops:
+
+```cpp
+// Loop over iterators
+for (double x : h) sum += x;
+
+// h.for_each
+h.for_each([&](double x) { sum += x; });
+```
+
+Times are in nanoseconds per element:
 
 | Hive                 | Loop over iterators | `h.for_each` | Speed-up |
 |----------------------|--------------------:|-------------:|---------:|
@@ -144,9 +154,20 @@ element:
 | Skipfield, half full | 3.40                | 1.44         | 2.4×     |
 | Skipfield, 10% full  | 4.13                | 3.40         | 1.2×     |
 
-On a second architecture the speed-ups were 1.1 to 2.6 times. Calling `b.for_each` on each block of
-`blocks()` does the same work as `h.for_each`. Nested loops that use the iterators of each block run
-at about the speed of a plain loop, so the gain comes from `for_each`, not from `blocks()` alone.
+On a second architecture the speed-ups were 1.1 to 2.6 times. We also timed two loops over
+`blocks()`:
+
+```cpp
+// Nested loop: about as fast as the loop over iterators
+for (auto b : h.blocks())
+    for (double x : b) sum += x;
+
+// b.for_each: about as fast as h.for_each
+for (auto b : h.blocks())
+    b.for_each([&](double x) { sum += x; });
+```
+
+The gain therefore comes from `for_each`, not from `blocks()` alone.
 
 **What `for_each` makes possible.** Because `for_each` controls the whole loop over a block, an
 implementation can choose a loop suited to dense or sparse blocks, use heuristics to improve branch
@@ -157,8 +178,19 @@ the processor, but together they give the speed-ups above. Our proposal permits 
 optimisations but does not require them.
 
 **Parallel traversal.** `blocks()` is convenient to use with common parallel libraries, because each
-block is an independent work item. Our library includes an example that uses Intel oneTBB. With 4 threads
-and a heavier loop body, it ran 2 to 4 times faster than a serial loop over iterators.
+block is an independent work item. Our library includes an example that uses Intel oneTBB. We
+compared these two loops, where `work` is a heavier function that updates one element:
+
+```cpp
+// Serial loop over iterators
+for (double& x : h) work(x);
+
+// Parallel, one task for each block
+auto blocks = h.blocks();
+tbb::parallel_for_each(blocks.begin(), blocks.end(), [](auto b) { b.for_each(work); });
+```
+
+With 4 threads, the parallel loop ran 2 to 4 times faster.
 
 ::: note
 Each time is the best of 5 repetitions. For details, see the
