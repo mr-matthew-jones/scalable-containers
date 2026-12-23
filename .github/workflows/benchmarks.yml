@@ -32,6 +32,7 @@ jobs:
         run: |
           b=build/benchmarks
           $b/index_map_bench --benchmark_dry_run
+          $b/hive_bench_bulk --benchmark_dry_run --benchmark_filter='\.1M\.'
           $b/hive_bench_fancy --benchmark_dry_run
           $b/hive_bench --benchmark_dry_run --benchmark_filter='^hive\.(ops|build_small|ordering|workload)\.'
           $b/index_set_bench --benchmark_dry_run --benchmark_filter='^index_set\.(algebra|small|insert\.concurrent)'

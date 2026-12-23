@@ -7,6 +7,10 @@
 // fixture checks after every test that no Obj is left alive.
 #include "support/hive_test.hpp"
 
+#include <cstddef>
+#include <ranges>
+#include <vector>
+
 namespace {
 
 using HiveExceptionSafety = HiveTest;
@@ -84,6 +88,52 @@ TEST_F(HiveExceptionSafety, ThrowDuringRangeInsertKeepsAValidHive) {
     EXPECT_EQ(h.size(), 29u);   // the first 9 copies made it
     validate(h);
 }
+
+// Whichever copy throws, in an erased slot, the rest of the last block or a new block, the
+// elements before it stay, nothing leaks, and the hive goes on working.
+TEST_F(HiveExceptionSafety, ThrowAtEveryRangeInsertPositionKeepsTheElementsBefore) {
+    std::vector<Obj> src;
+    for (int i = 0; i < 90; ++i) src.emplace_back(1000 + i);
+    for (int at = 1; at <= 90; ++at) {
+        hive<Obj> h = holey_hive(70, 4, hive_limits(30, 30));
+        auto want = id_set(h);
+        for (int i = 0; i < at - 1; ++i) want.insert(1000 + i);
+        EXPECT_TRUE(throws_at(at, [&] { h.insert(src.begin(), src.end()); }));
+        validate(h, want);
+        h.insert(src.begin(), src.end());
+        for (auto& o : src) want.insert(o.id);
+        validate(h, want);
+    }
+}
+
+// An iterator over 0, 1, 2, ... whose increment to `bad` throws: the element read before that
+// increment was already inserted.
+struct ThrowingIncrement {
+    using value_type = int;
+    using difference_type = std::ptrdiff_t;
+    int i = 0, bad = -1;
+    int operator*() const { return i; }
+    ThrowingIncrement& operator++() {
+        if (i + 1 == bad) throw 42;
+        ++i;
+        return *this;
+    }
+    ThrowingIncrement operator++(int) { auto t = *this; ++*this; return t; }
+    friend bool operator==(const ThrowingIncrement& a, const ThrowingIncrement& b) { return a.i == b.i; }
+    friend std::ptrdiff_t operator-(const ThrowingIncrement& a, const ThrowingIncrement& b) { return a.i - b.i; }
+};
+#ifndef HIVE_PLF
+TEST_F(HiveExceptionSafety, ThrowingIteratorIncrementKeepsTheElementsBefore) {
+    for (int bad = 1; bad <= 90; ++bad) {
+        hive<Obj> h = holey_hive(70, 4, hive_limits(30, 30));
+        auto want = id_set(h);
+        for (int i = 0; i < bad; ++i) want.insert(i);
+        EXPECT_THROW(h.insert_range(std::ranges::subrange(ThrowingIncrement{0, bad}, ThrowingIncrement{100})
+                                    | std::views::transform([](int i) { return Obj(i); })), int);
+        validate(h, want);
+    }
+}
+#endif
 
 TEST_F(HiveExceptionSafety, ThrowDuringCountInsertKeepsAValidHive) {
     hive<Obj> h = holey_hive(30, 3);

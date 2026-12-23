@@ -192,6 +192,34 @@ constexpr reserve_step next_reserve_step(std::size_t cap, std::size_t n, hive_li
 template <class R, class T>
 concept compatible_range =
     std::ranges::input_range<R> && std::convertible_to<std::ranges::range_reference_t<R>, T>;
+
+// Where a bulk insert gets its elements. Every bulk insertion whose element count is known goes
+// through the scalable hives' insert_n(n, source). source(put) makes one element: it calls
+// put(args...) once, with the constructor arguments, and then moves on to the next. put is either
+// "emplace into the hive" or "construct at this address", so the source knows nothing of layouts.
+template <class It>
+struct range_source {  // the elements of an iterator range
+    It it;
+    template <class Put>
+    void operator()(Put&& put) {
+        put(*it);
+        ++it;
+    }
+};
+template <class T>
+struct value_source {  // copies of one value
+    const T& value;
+    template <class Put>
+    void operator()(Put&& put) const {
+        put(value);
+    }
+};
+struct default_source {  // value-initialised elements
+    template <class Put>
+    void operator()(Put&& put) const {
+        put();
+    }
+};
 }  // namespace detail
 
 #if MMJ_HIVE_EXTENSIONS

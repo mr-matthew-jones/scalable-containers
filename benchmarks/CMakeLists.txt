@@ -17,6 +17,7 @@
 #   hive_bench_large    benchmarks/hive/bench_large.cpp     (100M slots; with plf::hive if MMJ_PLF_COMPARISON)
 #   hive_bench_large_noprefetch  the same, built with MMJ_HIVE_CACHE_PREFETCH=0
 #   hive_bench_erase    benchmarks/hive/bench_erase.cpp     (with plf::hive if MMJ_PLF_COMPARISON)
+#   hive_bench_bulk     benchmarks/hive/bench_bulk.cpp      (with plf::hive if MMJ_PLF_COMPARISON)
 #   index_set_bench     benchmarks/index_set/bench_index_set.cpp
 #   index_map_bench     benchmarks/index_map/bench_index_map.cpp
 #   examples_bench      benchmarks/examples/bench_examples.cpp
@@ -88,6 +89,12 @@ mmj_bench(hive_bench_erase ${BM}/hive/bench_erase.cpp LIBS mmj::hive)
 if(MMJ_PLF_COMPARISON)
     target_compile_definitions(hive_bench_erase PRIVATE WITH_PLF)
     target_link_libraries(hive_bench_erase PRIVATE mmj_plf_hive)
+endif()
+# Bulk construction and insertion, 1M to 100M elements (run on its own: see README.md).
+mmj_bench(hive_bench_bulk ${BM}/hive/bench_bulk.cpp LIBS mmj::hive)
+if(MMJ_PLF_COMPARISON)
+    target_compile_definitions(hive_bench_bulk PRIVATE WITH_PLF)
+    target_link_libraries(hive_bench_bulk PRIVATE mmj_plf_hive)
 endif()
 mmj_bench(index_set_bench ${BM}/index_set/bench_index_set.cpp LIBS mmj::index_set)
 mmj_bench(index_map_bench ${BM}/index_map/bench_index_map.cpp LIBS mmj::index_map)

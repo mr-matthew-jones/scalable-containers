@@ -84,6 +84,12 @@
 //       rebuild(l, only_if_smaller)        move everything into fresh compact blocks
 //       reserve_blocks(n, tight)           allocate reserved blocks up to capacity n
 //
+//     -- Bulk insertion
+//       make_room(n)                       reserve for n more, growing as emplace() does
+//       insert_n(n, src)                   insert n elements from src: every counted bulk insert
+//       append_run(g, n, src)              append to g's unused slots, up to a dead slot
+//       mark_run_live(g, count)            record the elements append_run made
+//
 //     -- Elements
 //       element(g, i)                      the element in slot i of g
 //       construct(g, i, args...)           construct the element in slot i of g
@@ -325,10 +331,7 @@ public:
     /// @param l Block capacity limits for this hive. Throws `std::length_error` if they are outside block_capacity_hard_limits().
     /// @param a The allocator.
     hive_skipfield(size_type n, hive_limits l, const Allocator& a = Allocator()) : hive_skipfield(l, a) {
-        reserve(n);
-        while (n--) {
-            emplace();
-        }
+        insert_n(n, detail::default_source{});
     }
     /// @brief A hive of `n` copies of `v`. Linear in `n`.
     /// @param n The number of elements.
@@ -795,10 +798,12 @@ public:
     template <detail::compatible_range<T> R>
     void insert_range(R&& rg) {
         if constexpr (std::ranges::forward_range<R> || std::ranges::sized_range<R>) {
-            reserve(size_ + static_cast<size_type>(std::ranges::distance(rg)));
-        }
-        for (auto&& x : rg) {
-            emplace(std::forward<decltype(x)>(x));
+            const auto n = static_cast<size_type>(std::ranges::distance(rg));
+            insert_n(n, detail::range_source<std::ranges::iterator_t<R>>{std::ranges::begin(rg)});
+        } else {
+            for (auto&& x : rg) {
+                emplace(std::forward<decltype(x)>(x));
+            }
         }
     }
 
@@ -815,10 +820,7 @@ public:
     /// @param n The number of copies.
     /// @param v The value to copy.
     void insert(size_type n, const T& v) {
-        reserve(size_ + n);
-        while (n--) {
-            emplace(v);
-        }
+        insert_n(n, detail::value_source<T>{v});
     }
 
     /// @brief Destroys the element at `pos` and returns the iterator after it. O(1).
@@ -1195,6 +1197,79 @@ private:
 
     // Allocate reserved blocks until capacity reaches n.
     void reserve_blocks(size_type n, bool tight);
+
+    // ---- Bulk insertion -------------------------------------------------------------------------
+    // Reserve room for n more elements. Like emplace(), grows by at least next_capacity() slots,
+    // so that many small bulk inserts do not each allocate a small block.
+    void make_room(size_type n) {
+        if (n <= capacity_ - size_) {
+            return;
+        }
+        const size_type most = max_size();
+        if (n > most - size_) {
+            throw std::length_error("hive_skipfield: bulk insert would exceed max_size()");
+        }
+        const size_type grown = capacity_ + next_capacity();
+        reserve(grown <= most ? std::max(size_ + n, grown) : size_ + n);
+    }
+    // Every bulk insertion with a known count: insert n elements from src (hive_common.hpp), into
+    // the slots repeated emplace() calls would choose. emplace() fills erased slots and starts
+    // each new block, and append_run() does the rest. If a constructor or src throws, the elements
+    // already made stay.
+    template <class Source>
+    void insert_n(size_type n, Source src) {
+        make_room(n);
+        while (n != 0) {
+            if (!erased_ && tail_ && tail_->last != tail_->n) {
+                n -= append_run(tail_, n, src);
+            } else {
+                src([&](auto&&... args) { emplace(std::forward<decltype(args)>(args)...); });
+                --n;
+            }
+        }
+    }
+    // Append up to n elements from src to the tail block g, as far as its next dead slot, and
+    // return how many. Those slots are contiguous and their counters all become 0, so the elements
+    // are constructed in a plain loop and the counters cleared together.
+    // Precondition: g has unused slots at the end, and n > 0.
+    template <class Source>
+    size_type append_run(group* g, size_type n, Source& src) {
+        if (g->last == g->next_dead) {
+            pass_dead_slot(g);  // no observable change if construct throws
+        }
+        const std::size_t from = g->last;
+        const std::size_t run = std::min<size_type>(n, g->next_dead - from);
+        slot* const first = g->slots + from;
+        slot* const end = first + run;
+        slot* at = first;
+        try {
+            while (at != end) {
+                src([&](auto&&... args) {
+                    alloc_traits::construct(alloc_, reinterpret_cast<T*>(at),
+                                            std::forward<decltype(args)>(args)...);
+                    ++at;
+                });
+            }
+        } catch (...) {
+            mark_run_live(g, std::size_t(at - first));
+            throw;
+        }
+        mark_run_live(g, run);
+        return run;
+    }
+    // The first `count` unused slots at the end of g now hold elements: clear their counters, and
+    // start the tail gap after them.
+    void mark_run_live(group* g, std::size_t count) noexcept {
+        if (count == 0) {
+            return;
+        }
+        const std::size_t to = g->last + count;
+        std::fill_n(&g->skip[to - 1], count, skip_t(0));  // the counters are stored downwards
+        g->last = skip_t(to);
+        g->skip[to] = tail_len(g);
+        g->size = skip_t(g->size + count);
+        size_ += count;
+    }
 
     // ---- Elements -------------------------------------------------------------------------------
     static T* element(group* g, std::size_t i) noexcept {

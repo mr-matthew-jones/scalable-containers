@@ -83,6 +83,13 @@
 //       next_capacity()                    capacity for the next new block
 //       rebuild(l, only_if_smaller)        move everything into fresh compact blocks
 //
+//     -- Bulk insertion
+//       make_room(n)                       reserve for n more, growing as emplace() does
+//       insert_n(n, src)                   insert n elements from src: every counted bulk insert
+//       copy_source                        another hive's elements, read a run at a time
+//       fill_block(g, n, src)              fill g's free slots, a bitmap word at a time
+//       mark_word_live(g, w, made)         record the elements made in one bitmap word
+//
 //     -- Elements
 //       emplace_into_new_block(args...)    emplace's slow path: start a block at the back
 //       element(g, i)                      the element in slot i of g
@@ -191,6 +198,7 @@ class hive_bitmap : private bitmap_detail::block<T, detail::storage_for<Allocato
     using block_base::format;
     using block_base::HARD_MAX;
     using block_base::header_at;
+    using block_base::low_bits;
     using block_base::M;
     using block_base::mark_live;
     using block_base::plan;
@@ -303,10 +311,7 @@ public:
     /// @param a The allocator.
     hive_bitmap(size_type n, hive_limits l, const Allocator& a = Allocator())
         : hive_bitmap(l, a) {
-        reserve(n);
-        while (n--) {
-            emplace();
-        }
+        insert_n(n, detail::default_source{});
     }
     /// @brief A hive of `n` copies of `v`. Linear in `n`.
     /// @param n The number of elements.
@@ -388,7 +393,7 @@ public:
     /// @param a The allocator.
     hive_bitmap(const hive_bitmap& o, const std::type_identity_t<Allocator>& a)
         : hive_bitmap(o.limits_, a) {
-        insert_range(o);
+        insert_n(o.size_, copy_source(o));
     }
     /// @brief Takes `o`'s blocks, elements and limits in O(1); `o` is left empty.
     ///
@@ -434,7 +439,7 @@ public:
             alloc_ = o.alloc_;
         }
         clear();   // the limits stay this hive's own, as in std::hive
-        insert_range(o);
+        insert_n(o.size_, copy_source(o));
         return *this;
     }
 
@@ -769,10 +774,12 @@ public:
     template <detail::compatible_range<T> R>
     void insert_range(R&& rg) {
         if constexpr (std::ranges::forward_range<R> || std::ranges::sized_range<R>) {
-            reserve(size_ + static_cast<size_type>(std::ranges::distance(rg)));
-        }
-        for (auto&& x : rg) {
-            emplace(std::forward<decltype(x)>(x));
+            const auto n = static_cast<size_type>(std::ranges::distance(rg));
+            insert_n(n, detail::range_source<std::ranges::iterator_t<R>>{std::ranges::begin(rg)});
+        } else {
+            for (auto&& x : rg) {
+                emplace(std::forward<decltype(x)>(x));
+            }
         }
     }
 
@@ -789,10 +796,7 @@ public:
     /// @param n The number of copies.
     /// @param v The value to copy.
     void insert(size_type n, const T& v) {
-        reserve(size_ + n);
-        while (n--) {
-            emplace(v);
-        }
+        insert_n(n, detail::value_source<T>{v});
     }
 
     /// @brief Destroys the element at `pos` and returns the iterator after it. O(1).
@@ -1145,6 +1149,151 @@ private:
             tmp.emplace(std::move_if_noexcept(x));
         }
         swap(tmp);  // same allocator, so only the contents move
+    }
+
+    // ---- Bulk insertion -------------------------------------------------------------------------
+    // Reserve room for n more elements. Like emplace(), grows by at least next_capacity() slots,
+    // so that many small bulk inserts do not each allocate a small block.
+    void make_room(size_type n) {
+        if (n <= capacity_ - size_) {
+            return;
+        }
+        const size_type most = max_size();
+        if (n > most - size_) {
+            throw std::length_error("hive_bitmap: bulk insert would exceed max_size()");
+        }
+        const size_type grown = capacity_ + next_capacity();
+        reserve(grown <= most ? std::max(size_ + n, grown) : size_ + n);
+    }
+    // Every bulk insertion with a known count: insert n elements from src (hive_common.hpp), into
+    // the slots repeated emplace() calls would choose. emplace() starts each new block, and
+    // fill_block() does the rest. If a constructor or src throws, the elements already made stay.
+    template <class Source>
+    void insert_n(size_type n, Source src) {
+        make_room(n);
+        while (n != 0) {
+            if (free_) {
+                n -= fill_block(free_, n, src);
+            } else {
+                src([&](auto&&... args) { emplace(std::forward<decltype(args)>(args)...); });
+                --n;
+            }
+        }
+    }
+    // The elements of another hive, in iteration order, for copying it whole. Reads a contiguous run
+    // of live slots at a time from the block's bitmap words, where an iterator would check the
+    // bitmap at every step.
+    class copy_source {
+    public:
+        explicit copy_source(const hive_bitmap& o) noexcept : next_(o.head_) {}
+        template <class Put>
+        void operator()(Put&& put) {
+            if (at_ == end_) {
+                next_run();
+            }
+            put(*std::launder(reinterpret_cast<const T*>(at_)));
+            ++at_;
+        }
+
+    private:
+        void next_run() noexcept {  // precondition: an element is left
+            if (bits_ == 0) {
+                if (words_left_ == 0) {
+                    g_ = next_;
+                    next_ = g_->next;
+                    words_left_ = g_->live_summary;
+                }
+                w_ = std::countr_zero(words_left_);
+                words_left_ &= words_left_ - 1;
+                bits_ = g_->words[w_];
+            }
+            const std::size_t b = std::countr_zero(bits_);
+            const std::size_t run = std::countr_one(bits_ >> b);
+            at_ = g_->slots + w_ * WORD_BITS + b;
+            end_ = at_ + run;
+            bits_ &= ~(low_bits(run) << b);
+        }
+        const slot* at_ = nullptr;  // the current run
+        const slot* end_ = nullptr;
+        const group* g_ = nullptr;  // its block, and the block after
+        const group* next_;
+        word_t words_left_ = 0;  // bitmap words of g_ not yet read, from its live summary
+        word_t bits_ = 0;        // live bits of word w_ after the current run
+        std::size_t w_ = 0;
+    };
+    // Fill g's free slots, lowest first, with up to n elements from src, and return how many. Each
+    // bitmap word is read once and written once. Where nothing is live above the word's lowest
+    // free slot, as in a new block, its free slots are contiguous up to a dead slot or the word's
+    // end, and are constructed in a plain loop. Otherwise they are gaps left by erasing, usually
+    // short, and are filled one by one.
+    // Precondition: g has a free slot, and n > 0.
+    template <class Source>
+    size_type fill_block(group* g, size_type n, Source& src) {
+        size_type left = n;
+        do {
+            const std::size_t w = std::countr_zero(g->free_summary);
+            slot* const first = g->slots + w * WORD_BITS;
+            word_t todo = g->frees[w];
+            word_t made = 0;      // slots filled, except those of the current run:
+            slot* start = first;  // [start, at)
+            slot* at = first;
+            const auto put = [&](slot* p, auto&&... args) {
+                alloc_traits::construct(alloc_, reinterpret_cast<T*>(p),
+                                        std::forward<decltype(args)>(args)...);
+            };
+            try {
+                if (g->words[w] >> std::countr_zero(todo) == 0) {
+                    do {
+                        const std::size_t b = std::countr_zero(todo);
+                        const std::size_t run =
+                            std::min<size_type>(std::countr_one(todo >> b), left);
+                        start = at = first + b;
+                        for (slot* const end = start + run; at != end;) {
+                            src([&](auto&&... args) {
+                                put(at, std::forward<decltype(args)>(args)...);
+                                ++at;
+                            });
+                        }
+                        const word_t bits = low_bits(run) << b;
+                        made |= bits;
+                        todo &= ~bits;
+                        left -= run;
+                    } while (todo != 0 && left != 0);
+                } else {
+                    do {
+                        src([&](auto&&... args) {
+                            put(first + std::countr_zero(todo),
+                                std::forward<decltype(args)>(args)...);
+                            made |= todo & (~todo + 1);
+                        });
+                        todo &= todo - 1;
+                        --left;
+                    } while (todo != 0 && left != 0);
+                }
+            } catch (...) {
+                made |= low_bits(std::size_t(at - start)) << (start - first);
+                if (made != 0) {
+                    mark_word_live(g, w, made);
+                }
+                throw;
+            }
+            mark_word_live(g, w, made);
+        } while (left != 0 && g->free_summary != 0);
+        return n - left;
+    }
+    // The free slots `made` (not 0) of g's word w now hold elements.
+    void mark_word_live(group* g, std::size_t w, word_t made) noexcept {
+        const std::size_t count = std::popcount(made);
+        g->words[w] |= made;
+        g->live_summary |= word_t(1) << w;
+        g->size = std::uint16_t(g->size + count);
+        size_ += count;
+        if ((g->frees[w] &= ~made) == 0) {
+            g->free_summary &= ~(word_t(1) << w);
+            if (g->free_summary == 0) {
+                unlist_free(g);  // block now full
+            }
+        }
     }
 
     // ---- Elements -------------------------------------------------------------------------------

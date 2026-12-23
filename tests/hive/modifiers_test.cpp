@@ -5,7 +5,9 @@
 #include "support/hive_test.hpp"
 
 #include <list>
+#include <limits>
 #include <map>
+#include <random>
 #include <ranges>
 #include <sstream>
 
@@ -181,6 +183,129 @@ TEST_F(HiveInsert, BulkInsertIntoAHiveWithHoles) {
     h.insert(src.begin(), src.end());
     validate(h, want);
 }
+
+// hive(n) needs only a default constructor: the elements are made in place.
+TEST_F(HiveInsert, CountConstructorNeedsNoCopyOrMove) {
+    struct Fixed {
+        Fixed() = default;
+        Fixed(const Fixed&) = delete;
+        Fixed& operator=(const Fixed&) = delete;
+        int v = 3;
+    };
+    const hive<Fixed> h(500);
+    EXPECT_EQ(h.size(), 500u);
+    EXPECT_TRUE(std::ranges::all_of(h, [](const Fixed& f) { return f.v == 3; }));
+}
+
+#ifdef HIVE_SCALABLE  // hive_simple inserts ranges one element at a time
+// Not a standard guarantee: a bulk insert puts each element where inserting one at a time would.
+// Two hives with blocks of one size get the same random history, one in bulk and one through
+// emplace(), and must iterate in the same order throughout.
+template <class T, class Make>
+void bulk_matches_single(std::size_t block, unsigned seed, Make make) {
+    const hive_limits lim(block, block);
+    hive<T> bulk(lim), single(lim);
+    std::mt19937 r(seed);
+    int next = 0;
+    for (int step = 0; step < 60; ++step) {
+        const std::size_t n = r() % (r() % 4 ? block : 5 * block);
+        std::vector<T> src;
+        for (std::size_t i = 0; i < n; ++i) src.push_back(make(next++));
+        switch (r() % 8) {
+        case 0:  // blocks joined with their unused slots, which later inserts fill
+            if (n != 0) {
+                hive<T> a(lim), b(lim);
+                a.insert_range(src);
+                for (const T& x : src) b.emplace(x);
+                bulk.splice(a);
+                single.splice(b);
+            }
+            break;
+        case 1:
+            bulk.insert(n, make(next));
+            for (std::size_t i = 0; i < n; ++i) single.emplace(make(next));
+            ++next;
+            break;
+        case 2:
+            bulk.clear();
+            single.clear();
+            break;
+        default:
+            bulk.insert(src.begin(), src.end());
+            for (const T& x : src) single.emplace(x);
+        }
+        const unsigned one_in = 1 + r() % 6;
+        const std::mt19937 same = r;
+        for (hive<T>* h : {&bulk, &single}) {
+            std::mt19937 e = same;
+            for (auto it = h->begin(); it != h->end();) it = e() % one_in == 1 ? h->erase(it) : std::next(it);
+        }
+        r.discard(1);
+        ASSERT_EQ(bulk.size(), single.size());
+        ASSERT_TRUE(std::equal(bulk.begin(), bulk.end(), single.begin(), single.end()))
+            << "block " << block << " seed " << seed << " step " << step;
+        for (auto it = bulk.begin(); it != bulk.end(); ++it) ASSERT_TRUE(bulk.get_iterator(&*it) == it);
+    }
+}
+template <std::size_t N>
+struct Sized {  // default marker spacing: dead slots at every position within a bitmap word
+    int id;
+    char pad[N - sizeof(int)];
+    explicit Sized(int i) : id(i), pad{} {}
+    bool operator==(const Sized& o) const { return id == o.id; }
+};
+TEST_F(HiveInsert, BulkInsertPlacesElementsAsEmplaceWould) {
+    for (unsigned seed = 0; seed < 4; ++seed) {
+        for (std::size_t block : {5, 64, 200}) {  // int and Obj: tiny marker spacing, many dead slots
+            bulk_matches_single<int>(block, seed, [](int i) { return i; });
+            bulk_matches_single<Obj>(block, seed, [](int i) { return Obj(i); });
+        }
+        bulk_matches_single<long>(700, seed, [](int i) { return long(i); });
+        bulk_matches_single<Sized<24>>(700, seed, [](int i) { return Sized<24>(i); });
+        bulk_matches_single<Sized<100>>(300, seed, [](int i) { return Sized<100>(i); });
+    }
+}
+
+// Not a standard guarantee: copying keeps the order of iteration, whatever the gaps in the source.
+TEST_F(HiveInsert, CopyingKeepsIterationOrder) {
+    std::mt19937 r(5);
+    for (int n : {1, 63, 64, 65, 500, 9000}) {
+        for (unsigned one_in : {0u, 2u, 7u, 40u}) {
+            hive<int> a;
+            for (int i = 0; i < n; ++i) a.insert(i);
+            for (auto it = a.begin(); one_in != 0 && it != a.end();) {
+                it = r() % one_in == 0 ? a.erase(it) : std::next(it);
+            }
+            const hive<int> b(a);
+            hive<int> c{1, 2, 3};
+            c = a;
+            EXPECT_EQ(values(b), values(a));
+            EXPECT_EQ(values(c), values(a));
+        }
+    }
+}
+
+// Not a standard guarantee: many small bulk inserts share growing blocks, as single inserts do,
+// rather than each allocating a small one.
+#ifdef HIVE_EXTENSIONS
+TEST_F(HiveInsert, SmallBulkInsertsShareBlocks) {
+    const std::vector<long> v(10, 1);
+    hive<long> h;
+    for (int i = 0; i < 1000; ++i) h.insert(v.begin(), v.end());
+    EXPECT_EQ(h.size(), 10'000u);
+    EXPECT_LT(h.blocks().size(), 20u);
+}
+#endif
+
+// A count that cannot fit throws length_error before inserting anything, even when adding it to
+// size() would wrap around.
+TEST_F(HiveInsert, ImpossibleCountThrowsLengthError) {
+    hive<int> h{1, 2, 3};
+    EXPECT_THROW(h.insert(std::numeric_limits<std::size_t>::max(), 7), std::length_error);
+    EXPECT_THROW(h.insert(h.max_size(), 7), std::length_error);
+    EXPECT_EQ(h.size(), 3u);
+}
+#endif
 
 // ================================================================================================
 // [hive.modifiers]: erase
