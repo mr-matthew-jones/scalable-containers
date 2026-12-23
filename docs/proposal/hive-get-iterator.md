@@ -44,14 +44,13 @@ Not every use of a hive needs this lookup, but its cost is a gap in the performa
 - avoiding that cost takes extra memory; and
 - one operation is much more expensive than all the others.
 
-Each erasure in the loop takes constant time, but the lookup before it may search every block. Blocks
-have a maximum capacity, so their number grows in proportion to the size of the hive. When a fixed
-fraction of the elements is erased, a hive ten times the size needs ten times as many lookups, and each
-may search ten times as many blocks. The time taken is therefore *quadratic* in the size of the hive,
-which makes erasing by pointer impractical at scale.
+Each erasure in the loop takes constant time, but the pointer lookup may search every block. Blocks have a
+maximum capacity, so their number grows in proportion to the size of the hive. When a fixed fraction of the
+elements is erased, the time taken is therefore *quadratic* in the size of the hive, which makes erasing by
+pointer impractical at scale.
 
-Portable code can avoid the lookup only by storing iterators. These are often two or three times the size
-of a pointer, and they must be kept in step with the hive.
+Portable code can avoid the lookup only by storing iterators. However, these are typically two or three
+times the size of a pointer, and must be kept in sync with the hive.
 
 No other operation on a single element may cost this much on *every* call. `erase` may also take time
 linear in the blocks, but only when it empties one, and that cost is normally amortised over the elements
