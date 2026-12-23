@@ -37,7 +37,7 @@ build/bench/benchmarks/index_map_bench --benchmark_format=json
 | --- | --- | --- | --- |
 | `hive` | `hive_bench` | `hive/bench.cpp` | operations, workloads, `get_iterator()`, memory and allocation, for each hive layout and optionally plf::hive; also writes `hive/results.csv` |
 | `hive_occupancy` | `hive_bench_occupancy` | `hive/bench_occupancy.cpp` | plain loop and `for_each()`, and random erase and insert, for both scalable layouts at 5 to 100% occupancy, drawn as the two occupancy charts in the hive docs (`docs/hive/hive_occupancy.svg`, `docs/hive/hive_occupancy_ops.svg`) |
-| `hive_blocks` | `hive_bench_blocks` | `hive/bench_blocks.cpp` | plain loops against `blocks()`, `for_each()`, `erase_if()` and `parallel_for_each()` |
+| `hive_blocks` | `hive_bench_blocks` | `hive/bench_blocks.cpp` | plain loops against `blocks()` (nested loops, `views::join`, each block's `for_each()`), `for_each()`, `erase_if()` and `parallel_for_each()`; see [the table](#ways-to-traverse-a-hive) |
 | (proposals) | `hive_bench_erase` | `hive/bench_erase.cpp` | erasing through stored pointers, up to 100M elements, for each hive layout and optionally plf::hive; run on its own, not by `run_benchmarks.py` |
 | `index_set` | `index_set_bench` | `index_set/bench_index_set.cpp` | typical and worst-case insert, `contains()`, `lower_bound()` and iteration at capacity 2<sup>32</sup>; `insert<concurrent>`; set algebra; small, cache-resident sets |
 | `index_map` | `index_map_bench` | `index_map/bench_index_map.cpp` | insert, find (hit and miss), erase and iteration, both layouts, next to `std::unordered_map` and `vector<optional>` |
@@ -48,6 +48,37 @@ build/bench/benchmarks/index_map_bench --benchmark_format=json
 
 The workloads are not Google Benchmark programs: each is a whole algorithm run once, in its own
 process per container and scale, so that it can report that container's peak memory.
+
+## Ways to traverse a hive
+
+Time per live element, in ns, for hives of `double` at 10M slots, from `hive/bench_blocks.cpp`:
+
+[//]: # (gen:hive-traversal-md)
+
+| Layout, occupancy | plain loop | `blocks() \| views::join` | `blocks()` + `b.for_each` | `h.for_each` | `parallel_for_each` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| bitmap, 100% | 4.02 | 3.94 | 0.90 | 0.88 | 0.27 |
+| bitmap, 50% | 3.25 | 4.21 | 1.83 | 1.99 | 0.43 |
+| bitmap, 10% | 13.04 | 12.49 | 4.10 | 4.86 | 1.50 |
+| skipfield, 100% | 1.91 | 1.91 | 1.02 | 1.00 | 0.18 |
+| skipfield, 50% | 4.70 | 4.55 | 2.52 | 2.53 | 0.41 |
+| skipfield, 10% | 9.53 | 9.45 | 7.37 | 6.08 | 1.38 |
+| simple, 100% | 2.88 | 2.95 | 3.04 | 3.03 | 0.77 |
+| simple, 50% | 3.24 | 3.43 | 3.30 | 3.25 | 0.74 |
+| simple, 10% | 8.75 | 9.07 | 9.09 | 8.77 | 1.40 |
+
+[//]: # (/gen:hive-traversal-md)
+
+The serial columns sum the elements; `parallel_for_each` adds 1 to each, on every core, so compare
+it with the others only loosely. In full, the serial forms are `for (double x : h)`,
+`for (double x : h.blocks() | std::views::join)`, `for (auto b : h.blocks()) b.for_each(f)` and
+`h.for_each(f)`.
+
+Best of 5 runs, measured on [](#m:meta.hive_blocks.date)22 Dec 2026[](#/m) on a shared cloud machine
+([](#m:meta.hive_blocks.machine)4 logical CPUs, Intel Xeon Processor @ 2.10GHz[](#/m),
+[](#m:meta.hive_blocks.compiler)GCC 13.3[](#/m)), so treat small gaps as noise. The 10% rows are the least
+repeatable, since those loops mostly wait for memory: an immediate rerun gave up to 1.7 times the
+`for_each` times shown for them.
 
 ## x86-64 and ARM
 

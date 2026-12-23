@@ -58,7 +58,8 @@ import large_chart  # noqa: E402
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DEFAULT_FILES = ['README.md', 'docs/index.html', 'docs/hive/hive_reference.html',
                  'docs/index_set/index_containers_reference.html', 'docs/hive/README.md',
-                 'docs/index_set/README.md', 'docs/hive/hive_variants_and_features.md']
+                 'docs/index_set/README.md', 'docs/hive/hive_variants_and_features.md',
+                 'benchmarks/README.md']
 
 MARK = re.compile(r'<!--m:([^ >]+)(?: ([a-z0-9]+))?-->(.*?)<!--/m-->', re.S)
 GEN = re.compile(r'<!--gen:([a-z0-9_-]+)-->(.*?)<!--/gen:\1-->', re.S)
@@ -203,6 +204,20 @@ def hive_measured_md(metrics, meta):
     return '\n'.join(out)
 
 
+def hive_traversal_md(metrics, meta):
+    """The ways to visit every element of a hive, side by side (benchmarks/hive/bench_blocks.cpp)."""
+    cols = [('plain loop', 'plain'), ('`blocks() \\| views::join`', 'blocks_join'),
+            ('`blocks()` + `b.for_each`', 'blocks_for_each'), ('`h.for_each`', 'for_each'),
+            ('`parallel_for_each`', 'parallel_cheap')]
+    out = ['| Layout, occupancy | ' + ' | '.join(c for c, _ in cols) + ' |',
+           '| --- ' + '| ---: ' * len(cols) + '|']
+    for layout in HIVE_LAYOUTS:
+        for pct in (100, 50, 10):
+            cells = [num(lookup(metrics, f'hive.blocks.{layout}.{pct}pct_occupancy.{k}')[0], 2) for _, k in cols]
+            out.append(f'| {layout}, {pct}% | ' + ' | '.join(cells) + ' |')
+    return '\n'.join(out)
+
+
 def workload_verdicts(container):
     """The rows of the Verdicts table in benchmarks/workloads/RESULTS.md for one container."""
     def build(metrics, meta):
@@ -285,6 +300,7 @@ def hive_large(metrics, meta):
 
 
 TABLES = {'intro': overview_intro, 'hive-occupancy': hive_occupancy, 'hive-occupancy-ops': hive_occupancy_ops, 'hive-large': hive_large, 'hive-measured': hive_measured, 'hive-measured-md': hive_measured_md,
+          'hive-traversal-md': hive_traversal_md,
           'workloads-hive': workload_verdicts('hive'), 'workloads-index-set': workload_verdicts('index_set')}
 
 
