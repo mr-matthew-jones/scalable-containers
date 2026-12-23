@@ -161,6 +161,8 @@ def hive_measured(metrics, meta):
         ('Memory overhead at 1M elements', 'hive.memory.1M_elements.8B', 'pct'),
         ('Memory overhead at 100K elements', 'hive.memory.100k_elements.8B', 'pct'),
         ('Build a 100-element hive, ns per element', 'hive.build_small.100_element_hive.8B', 'num1'),
+        ('Build a 1M-element hive, ns per element', 'hive.build_large.1M_element_hive.8B', 'num1'),
+        ('Build a 100M-element hive, ns per element', 'hive.build_large.100M_element_hive.8B', 'num1'),
     ]
     out = ['<table class="mx stack"><thead><tr><th>Measure</th><th>bitmap</th><th>skipfield</th>'
            '<th>simple</th><th class="plf">plf::hive</th></tr></thead><tbody>']
@@ -193,7 +195,9 @@ def hive_measured_md(metrics, meta):
             ('Pointer to iterator, 10M elements (ns)', 'hive.get_iterator.10M_elements.8B', 'int'),
             ('Memory overhead, 1M elements (%)', 'hive.memory.1M_elements.8B', 'int'),
             ('Memory overhead, 100K elements (%)', 'hive.memory.100k_elements.8B', 'int'),
-            ('Build a 100-element hive (ns/element)', 'hive.build_small.100_element_hive.8B', 'num1')]
+            ('Build a 100-element hive (ns/element)', 'hive.build_small.100_element_hive.8B', 'num1'),
+            ('Build a 1M-element hive (ns/element)', 'hive.build_large.1M_element_hive.8B', 'num1'),
+            ('Build a 100M-element hive (ns/element)', 'hive.build_large.100M_element_hive.8B', 'num1')]
     rows = [('reference', 'simple'), ('hive\\_skipfield', 'skipfield'), ('hive\\_bitmap', 'bitmap'), ('plf::hive', 'plf')]
     out = ['| Variant | ' + ' | '.join(c for c, _, _ in cols) + ' |', '| --- ' * (len(cols) + 1) + '|']
     for name, key in rows:

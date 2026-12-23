@@ -1,7 +1,7 @@
 {
  "meta": {
   "hive": {
-   "date": "20 Dec 2026",
+   "date": "23 Dec 2026",
    "compiler": "GCC 13.3",
    "machine": "4 logical CPUs, Intel Xeon Processor @ 2.10GHz",
    "plf": true
@@ -528,52 +528,100 @@
    "value": 12.69,
    "unit": "ns"
   },
+  "hive.build_large.100M_element_hive.8B.bitmap": {
+   "value": 4.143,
+   "unit": "ns"
+  },
+  "hive.build_large.100M_element_hive.8B.plf": {
+   "value": 5.353,
+   "unit": "ns"
+  },
+  "hive.build_large.100M_element_hive.8B.simple": {
+   "value": 3.584,
+   "unit": "ns"
+  },
+  "hive.build_large.100M_element_hive.8B.skipfield": {
+   "value": 3.816,
+   "unit": "ns"
+  },
+  "hive.build_large.10M_element_hive.8B.bitmap": {
+   "value": 4.303,
+   "unit": "ns"
+  },
+  "hive.build_large.10M_element_hive.8B.plf": {
+   "value": 6.811,
+   "unit": "ns"
+  },
+  "hive.build_large.10M_element_hive.8B.simple": {
+   "value": 3.573,
+   "unit": "ns"
+  },
+  "hive.build_large.10M_element_hive.8B.skipfield": {
+   "value": 4.039,
+   "unit": "ns"
+  },
+  "hive.build_large.1M_element_hive.8B.bitmap": {
+   "value": 3.28,
+   "unit": "ns"
+  },
+  "hive.build_large.1M_element_hive.8B.plf": {
+   "value": 3.362,
+   "unit": "ns"
+  },
+  "hive.build_large.1M_element_hive.8B.simple": {
+   "value": 2.952,
+   "unit": "ns"
+  },
+  "hive.build_large.1M_element_hive.8B.skipfield": {
+   "value": 2.93,
+   "unit": "ns"
+  },
   "hive.build_small.100_element_hive.8B.bitmap": {
-   "value": 3.698,
+   "value": 4.753,
    "unit": "ns"
   },
   "hive.build_small.100_element_hive.8B.plf": {
-   "value": 1.871,
+   "value": 2.865,
    "unit": "ns"
   },
   "hive.build_small.100_element_hive.8B.simple": {
-   "value": 3.256,
+   "value": 4.743,
    "unit": "ns"
   },
   "hive.build_small.100_element_hive.8B.skipfield": {
-   "value": 4.801,
+   "value": 4.713,
    "unit": "ns"
   },
   "hive.build_small.10k_element_hive.8B.bitmap": {
-   "value": 2.53,
+   "value": 3.306,
    "unit": "ns"
   },
   "hive.build_small.10k_element_hive.8B.plf": {
-   "value": 1.613,
+   "value": 2.616,
    "unit": "ns"
   },
   "hive.build_small.10k_element_hive.8B.simple": {
-   "value": 2.038,
+   "value": 2.744,
    "unit": "ns"
   },
   "hive.build_small.10k_element_hive.8B.skipfield": {
-   "value": 2.313,
+   "value": 2.976,
    "unit": "ns"
   },
   "hive.build_small.1k_element_hive.8B.bitmap": {
-   "value": 2.708,
+   "value": 4.209,
    "unit": "ns"
   },
   "hive.build_small.1k_element_hive.8B.plf": {
-   "value": 1.533,
+   "value": 2.295,
    "unit": "ns"
   },
   "hive.build_small.1k_element_hive.8B.simple": {
-   "value": 2.41,
+   "value": 3.219,
    "unit": "ns"
   },
   "hive.build_small.1k_element_hive.8B.skipfield": {
-   "value": 3.01,
+   "value": 3.308,
    "unit": "ns"
   },
   "hive.get_iterator.100M_elements.8B.bitmap": {
@@ -1697,35 +1745,35 @@
    "unit": "ns"
   },
   "hive.ops.insert.64B.bitmap": {
-   "value": 13.098,
+   "value": 12.908,
    "unit": "ns"
   },
   "hive.ops.insert.64B.plf": {
-   "value": 4.433,
+   "value": 9.342,
    "unit": "ns"
   },
   "hive.ops.insert.64B.simple": {
-   "value": 5.771,
+   "value": 7.847,
    "unit": "ns"
   },
   "hive.ops.insert.64B.skipfield": {
-   "value": 10.956,
+   "value": 13.934,
    "unit": "ns"
   },
   "hive.ops.insert.8B.bitmap": {
-   "value": 2.522,
+   "value": 3.455,
    "unit": "ns"
   },
   "hive.ops.insert.8B.plf": {
-   "value": 2.087,
+   "value": 2.875,
    "unit": "ns"
   },
   "hive.ops.insert.8B.simple": {
-   "value": 2.317,
+   "value": 2.827,
    "unit": "ns"
   },
   "hive.ops.insert.8B.skipfield": {
-   "value": 2.713,
+   "value": 3.238,
    "unit": "ns"
   },
   "hive.ops.insert_into_erased_slots.64B.bitmap": {

@@ -35,7 +35,7 @@ build/bench/benchmarks/index_map_bench --benchmark_format=json
 
 | Benchmark | Target | Source | Measures |
 | --- | --- | --- | --- |
-| `hive` | `hive_bench` | `hive/bench.cpp` | operations, workloads, `get_iterator()`, memory and allocation, for each hive layout and optionally plf::hive; also writes `hive/results.csv` |
+| `hive` | `hive_bench` | `hive/bench.cpp` | operations, workloads, `get_iterator()`, building small (100 to 10k) and large (1M to 100M) hives, memory and allocation, for each hive layout and optionally plf::hive; also writes `hive/results.csv` |
 | `hive_occupancy` | `hive_bench_occupancy` | `hive/bench_occupancy.cpp` | plain loop and `for_each()`, and random erase and insert, for both scalable layouts at 5 to 100% occupancy, drawn as the two occupancy charts in the hive docs (`docs/hive/hive_occupancy.svg`, `docs/hive/hive_occupancy_ops.svg`) |
 | `hive_blocks` | `hive_bench_blocks` | `hive/bench_blocks.cpp` | plain loops against `blocks()` (nested loops, `views::join`, each block's `for_each()`), `for_each()`, `erase_if()` and `parallel_for_each()`; see [the table](#ways-to-traverse-a-hive) |
 | (proposals) | `hive_bench_erase` | `hive/bench_erase.cpp` | erasing through stored pointers, up to 100M elements, for each hive layout and optionally plf::hive; run on its own, not by `run_benchmarks.py` |
@@ -140,3 +140,7 @@ The CTest test `docs.benchmark_numbers` runs `fill_docs.py --check`, which fails
 in the docs differs from `metrics.json` or names an unknown metric.
 
 Timings vary by 10–30% between runs on a shared machine, so treat small gaps as noise.
+Slow spells can last minutes, longer than one benchmark's repetitions, and do not hit every layout
+equally: `--benchmark_enable_random_interleaving=true` spreads the repetitions over the run. The
+hive rows for building hives and `insert` (23 Dec 2026) are the best of four runs; the other hive
+rows are from the full run of 20 Dec 2026.

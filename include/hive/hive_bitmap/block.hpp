@@ -169,6 +169,15 @@ struct block {
     static constexpr std::size_t word_count(std::size_t n) noexcept {
         return n / WORD_BITS + 1;  // the extra word keeps bit n (one past the end) readable
     }
+    // The index of the lowest set bit of w, which must not be 0. std::countr_zero also has to
+    // give an answer for 0, which without BMI costs a test and a conditional move or branch.
+    static constexpr std::size_t lowest_bit(word_t w) noexcept {
+#if defined(__GNUC__) || defined(__clang__)
+        return std::size_t(__builtin_ctzll(w));
+#else
+        return std::size_t(std::countr_zero(w));
+#endif
+    }
     // Bits of word w that are real slot indices below n.
     static constexpr word_t valid_bits(std::size_t n, std::size_t w) noexcept {
         return w * WORD_BITS >= n ? 0 : low_bits(n - w * WORD_BITS);
@@ -306,12 +315,17 @@ struct block {
     // waiting for the bit index: consecutive inserts into one word form a
     // chain, so keeping each step short matters. Returns true when that was
     // the block's last free slot (the container then takes it off its list).
+    // The summaries are written only when the word's first slot becomes live
+    // or its last free one is taken, not on every insert.
     static bool take_lowest_free(group* g, std::size_t w, word_t f) noexcept {
         const word_t rest = f & (f - 1);
         g->frees[w] = rest;
-        g->words[w] |= f & (~f + 1);
-        g->live_summary |= word_t(1) << w;
-        if (rest == 0) {
+        const word_t live = g->words[w];
+        g->words[w] = live | (f & (~f + 1));
+        if (live == 0) [[unlikely]] {
+            g->live_summary |= word_t(1) << w;
+        }
+        if (rest == 0) [[unlikely]] {
             g->free_summary &= ~(word_t(1) << w);
             return g->free_summary == 0;
         }
