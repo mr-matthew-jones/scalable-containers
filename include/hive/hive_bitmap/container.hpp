@@ -191,6 +191,7 @@ class hive_bitmap : private bitmap_detail::block<T, detail::storage_for<Allocato
     using block_base::format;
     using block_base::HARD_MAX;
     using block_base::header_at;
+    using block_base::lowest_bit;
     using block_base::M;
     using block_base::mark_live;
     using block_base::plan;
@@ -721,9 +722,9 @@ public:
         }
 
         // The lowest free slot: the first word with room, then its lowest free bit.
-        const std::size_t w = std::countr_zero(g->free_summary);
+        const std::size_t w = lowest_bit(g->free_summary);
         const word_t f = g->frees[w];
-        const std::size_t i = w * WORD_BITS + std::countr_zero(f);
+        const std::size_t i = w * WORD_BITS + lowest_bit(f);
         alloc_traits::construct(alloc_, reinterpret_cast<T*>(g->slots + i),
                                 std::forward<Args>(args)...);
         if (take_lowest_free(g, w, f)) {
@@ -1366,8 +1367,22 @@ private:
         limits_ = o.limits_;
     }
 
+    // Destroy every element and free every block. The active blocks are freed directly, not
+    // through clear(), which would first reset their bitmaps for reuse.
     void release() noexcept {
-        clear();
+        for (group* g = head_; g;) {
+            group* next = g->next;
+            if constexpr (!std::is_trivially_destructible_v<T>) {
+                destroy_all(g);
+            }
+            deallocate_group(g);
+            g = next;
+        }
+        head_ = nullptr;
+        tail_ = nullptr;
+        free_ = nullptr;
+        size_ = 0;
+        blocks_ = 0;
         trim_capacity();
     }
 };

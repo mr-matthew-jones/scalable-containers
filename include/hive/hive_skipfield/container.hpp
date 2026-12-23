@@ -752,9 +752,14 @@ public:
         // The new element takes slot `last`, which was the first slot of the tail
         // gap. Its counter becomes 0 (live), and the tail gap now starts one slot
         // later, one slot shorter.
-        std::size_t i = g->last++;
-        g->skip[i] = 0;
-        g->skip[g->last] = tail_len(g);
+        // The counters are written through local copies: they have the type of the
+        // header's fields, so the compiler would reload those after each write.
+        const std::size_t i = g->last;
+        const rskip skip = g->skip;
+        const skip_t tail = skip_t(g->n - i);  // tail_len(g) once last is i + 1
+        g->last = skip_t(i + 1);
+        skip[i] = 0;
+        skip[i + 1] = tail;
         ++g->size;
         ++size_;
         return {g, i};

@@ -14,6 +14,7 @@ GROUPS = {
     'memory (mean of 40 heap states)': 'memory',
     'allocation calls (mean of 40 heap states)': 'alloc_calls',
     'building small hives': 'build_small',
+    'building large hives': 'build_large',
     'get_iterator scaling': 'get_iterator',
     'get_iterator occupancy': 'get_iterator_occupancy',
     'iterator ordering': 'ordering',
