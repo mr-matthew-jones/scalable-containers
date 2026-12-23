@@ -1583,17 +1583,10 @@ blocks. We have also implemented a constant-time lookup for platforms
 with flat addressing.</p>
 <h1 data-number="2" id="motivation"><span class="header-section-number">2</span> Motivation<a href="#motivation" class="self-link"></a></h1>
 <p>A hive balances fast insertion, erasure and iteration with compact
-memory and stable addresses. Many programs choose it for that balance
-and never need to turn a pointer back into an iterator. This paper
-closes one gap in the performance guarantees of
-<code class="sourceCode cpp">std<span class="op">::</span>hive</code>,
-which makes hive competitive for more use cases.</p>
-<p>The gap affects programs that rely on stable addresses. A common use
-case at scale is an application that inserts, iterates and erases
-frequently, in some balance, while other data structures hold pointers
-or handles to the elements. Some of these programs mark finished
-elements as dead and leave them in place. Others erase them to reuse the
-memory, and may have only their pointers:</p>
+memory and stable addresses. Because addresses are stable, other data
+structures can hold plain pointers to the elements. To erase an element
+through such a pointer, the hive must first turn the pointer back into
+an iterator:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span> hive <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>vector<span class="op">&lt;</span>T<span class="op">*&gt;</span> finished <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span>   <span class="co">// pointers to elements of hive</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1601,9 +1594,10 @@ memory, and may have only their pointers:</p>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> it <span class="op">=</span> hive<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">);</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    hive<span class="op">.</span>erase<span class="op">(</span>it<span class="op">);</span></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<p>Examples are entities destroyed by handle, graph nodes unlinked by
-their neighbours, and mesh triangles removed during refinement.</p>
-<p>The current bound has three consequences for such programs:</p>
+<p>Not every use of a hive needs this lookup, but its cost is a gap in
+the performance guarantees of
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>.
+The current bound has three consequences:</p>
 <ul>
 <li>erasing through stored pointers takes quadratic time;</li>
 <li>avoiding that cost takes extra memory; and</li>
@@ -1611,13 +1605,11 @@ their neighbours, and mesh triangles removed during refinement.</p>
 </ul>
 <p>Each erasure in the loop takes constant time, but the lookup before
 it may search every block. Blocks have a maximum capacity, so their
-number grows in proportion to the size of the hive. When a program
-erases a fixed fraction of the elements, a hive ten times the size needs
-ten times as many lookups, and each may search ten times as many blocks.
-The time taken is therefore <em>quadratic</em> in the size of the hive,
-which makes
-<code class="sourceCode cpp">std<span class="op">::</span>hive</code>
-impractical at scale for programs that erase by pointer.</p>
+number grows in proportion to the size of the hive. When a fixed
+fraction of the elements is erased, a hive ten times the size needs ten
+times as many lookups, and each may search ten times as many blocks. The
+time taken is therefore <em>quadratic</em> in the size of the hive,
+which makes erasing by pointer impractical at scale.</p>
 <p>Portable code can avoid the lookup only by storing iterators. These
 are often two or three times the size of a pointer, and they must be
 kept in step with the hive.</p>

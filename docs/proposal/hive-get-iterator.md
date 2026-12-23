@@ -23,15 +23,9 @@ constant-time lookup for platforms with flat addressing.
 
 # Motivation
 
-A hive balances fast insertion, erasure and iteration with compact memory and stable addresses. Many
-programs choose it for that balance and never need to turn a pointer back into an iterator. This paper
-closes one gap in the performance guarantees of `std::hive`, which makes hive competitive for more use
-cases.
-
-The gap affects programs that rely on stable addresses. A common use case at scale is an application
-that inserts, iterates and erases frequently, in some balance, while other data structures hold
-pointers or handles to the elements. Some of these programs mark finished elements as dead and leave
-them in place. Others erase them to reuse the memory, and may have only their pointers:
+A hive balances fast insertion, erasure and iteration with compact memory and stable addresses. Because
+addresses are stable, other data structures can hold plain pointers to the elements. To erase an element
+through such a pointer, the hive must first turn the pointer back into an iterator:
 
 ```cpp
 std::hive<T> hive = /* ... */;
@@ -43,20 +37,18 @@ for (T* p : finished) {
 }
 ```
 
-Examples are entities destroyed by handle, graph nodes unlinked by their neighbours, and mesh
-triangles removed during refinement.
-
-The current bound has three consequences for such programs:
+Not every use of a hive needs this lookup, but its cost is a gap in the performance guarantees of
+`std::hive`. The current bound has three consequences:
 
 - erasing through stored pointers takes quadratic time;
 - avoiding that cost takes extra memory; and
 - one operation is much more expensive than all the others.
 
 Each erasure in the loop takes constant time, but the lookup before it may search every block. Blocks
-have a maximum capacity, so their number grows in proportion to the size of the hive. When a program
-erases a fixed fraction of the elements, a hive ten times the size needs ten times as many lookups, and
-each may search ten times as many blocks. The time taken is therefore *quadratic* in the size of the
-hive, which makes `std::hive` impractical at scale for programs that erase by pointer.
+have a maximum capacity, so their number grows in proportion to the size of the hive. When a fixed
+fraction of the elements is erased, a hive ten times the size needs ten times as many lookups, and each
+may search ten times as many blocks. The time taken is therefore *quadratic* in the size of the hive,
+which makes erasing by pointer impractical at scale.
 
 Portable code can avoid the lookup only by storing iterators. These are often two or three times the size
 of a pointer, and they must be kept in step with the hive.
