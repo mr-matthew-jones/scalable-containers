@@ -182,12 +182,14 @@ for (auto b : h.blocks())
 
 The gain therefore comes from `for_each`, not from `blocks()` alone.
 
-`for_each` controls the whole loop over a block. An implementation can
-therefore choose a loop suited to dense or sparse blocks, use heuristics to improve branch prediction and
-cache prefetching, and process the bitmap or skipfield with vector instructions to reduce branch
-mispredictions. A public loop advances one element at a time, which leaves little room for these. Our
-library uses all of them. How much each one helps depends on the processor, but together they give the
-speed-ups above. Our proposal permits these optimisations but does not require them.
+`for_each` controls the whole loop over a block. An implementation can therefore choose a loop at run
+time to suit dense or sparse blocks, use heuristics to improve branch prediction and cache prefetching,
+and process the bitmap or skipfield many slots at a time, for example with vector instructions, to reduce
+branch mispredictions. By contrast, a standard iterator loop in the client advances one element at a time,
+which makes these optimisations difficult. Our two optimised layouts apply all of these techniques between
+them. In combination, they give the speed-ups above on this benchmark.
+
+Our proposal permits these optimisations but does not require them.
 
 ## Parallel traversal
 

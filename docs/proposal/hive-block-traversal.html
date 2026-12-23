@@ -1807,14 +1807,17 @@ timed two loops over
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
 alone.</p>
 <p><code class="sourceCode cpp">for_each</code> controls the whole loop
-over a block. An implementation can therefore choose a loop suited to
-dense or sparse blocks, use heuristics to improve branch prediction and
-cache prefetching, and process the bitmap or skipfield with vector
-instructions to reduce branch mispredictions. A public loop advances one
-element at a time, which leaves little room for these. Our library uses
-all of them. How much each one helps depends on the processor, but
-together they give the speed-ups above. Our proposal permits these
-optimisations but does not require them.</p>
+over a block. An implementation can therefore choose a loop at run time
+to suit dense or sparse blocks, use heuristics to improve branch
+prediction and cache prefetching, and process the bitmap or skipfield
+many slots at a time, for example with vector instructions, to reduce
+branch mispredictions. By contrast, a standard iterator loop in the
+client advances one element at a time, which makes these optimisations
+difficult. Our two optimised layouts apply all of these techniques
+between them. In combination, they give the speed-ups above on this
+benchmark.</p>
+<p>Our proposal permits these optimisations but does not require
+them.</p>
 <h2 data-number="4.2" id="parallel-traversal"><span class="header-section-number">4.2</span> Parallel traversal<a href="#parallel-traversal" class="self-link"></a></h2>
 <p><code class="sourceCode cpp">blocks<span class="op">()</span></code>
 is convenient to use with common parallel libraries, because each block
