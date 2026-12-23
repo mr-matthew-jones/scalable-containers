@@ -1615,16 +1615,18 @@ times the average number of elements. Balancing by block size brought
 that to within 0.1% of the average.</p>
 <h2 data-number="2.2" id="faster-serial-traversal"><span class="header-section-number">2.2</span> Faster serial traversal<a href="#faster-serial-traversal" class="self-link"></a></h2>
 <p>A hive’s iterators stay valid when other elements are inserted or
-erased, so a loop body may do either. Each
-<code class="sourceCode cpp"><span class="op">++</span></code> must
-therefore read the block’s current state. The compiler can remove that
-work only if it can prove that the body leaves the hive alone, which it
-often cannot, for example when the body calls a function that it cannot
-see.</p>
-<p>If <code class="sourceCode cpp">f</code> promises not to insert or
-erase, the implementation can run a simple loop over each block. It can
-visit a full block as a plain array, and a partly filled one by scanning
-a bitmap or skipfield many slots at a time.</p>
+erased, so in general a loop body is permitted to do either. Each
+iterator increment must therefore read the block’s current state. The
+compiler can remove that work only if it can prove that the body leaves
+the hive alone. Often it cannot, for example when the body calls a
+function that it cannot see.</p>
+<p>With
+<code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>,
+however, <code class="sourceCode cpp">f</code> promises not to insert or
+erase. The implementation can then run a simpler loop over each block,
+and cache state that is known not to change. It can visit a full block
+as a plain array, and a partly filled one by scanning a bitmap or
+skipfield many slots at a time.</p>
 <h2 data-number="2.3" id="measuring-fragmentation-and-tuning-block-limits"><span class="header-section-number">2.3</span> Measuring fragmentation and
 tuning block limits<a href="#measuring-fragmentation-and-tuning-block-limits" class="self-link"></a></h2>
 <p>Users can already set block limits, with the constructors and

@@ -53,14 +53,14 @@ average.
 
 ## Faster serial traversal
 
-A hive's iterators stay valid when other elements are inserted or erased, so a loop body may do either.
-Each `++` must therefore read the block's current state. The compiler can remove that work only if it can
-prove that the body leaves the hive alone, which it often cannot, for example when the body calls a
-function that it cannot see.
+A hive's iterators stay valid when other elements are inserted or erased, so in general a loop body is
+permitted to do either. Each iterator increment must therefore read the block's current state. The compiler
+can remove that work only if it can prove that the body leaves the hive alone. Often it cannot, for example
+when the body calls a function that it cannot see.
 
-If `f` promises not to insert or erase, the implementation can run a simple loop over each block. It can
-visit a full block as a plain array, and a partly filled one by scanning a bitmap or skipfield many slots
-at a time.
+With `for_each(f)`, however, `f` promises not to insert or erase. The implementation can then run a simpler
+loop over each block, and cache state that is known not to change. It can visit a full block as a plain
+array, and a partly filled one by scanning a bitmap or skipfield many slots at a time.
 
 ## Measuring fragmentation and tuning block limits
 
