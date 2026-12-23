@@ -34,7 +34,7 @@ jobs:
           $b/index_map_bench --benchmark_dry_run
           $b/hive_bench_bulk --benchmark_dry_run --benchmark_filter='\.1M\.'
           $b/hive_bench_fancy --benchmark_dry_run
-          $b/hive_bench --benchmark_dry_run --benchmark_filter='^hive\.(ops|build_small|ordering|workload)\.'
+          $b/hive_bench --benchmark_dry_run --benchmark_filter='^hive\.(ops|build_small|build_large\.1M_element_hive|ordering|workload)\.'
           $b/index_set_bench --benchmark_dry_run --benchmark_filter='^index_set\.(algebra|small|insert\.concurrent)'
       - name: Results pipeline (dry run into metrics.json and the docs)
         run: |
@@ -65,5 +65,5 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$b/hive_bench_fancy.exe" --benchmark_dry_run
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & "$b/hive_bench.exe" --benchmark_dry_run "--benchmark_filter=^hive\.(ops|build_small|ordering|workload)\."
+          & "$b/hive_bench.exe" --benchmark_dry_run "--benchmark_filter=^hive\.(ops|build_small|build_large\.1M_element_hive|ordering|workload)\."
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

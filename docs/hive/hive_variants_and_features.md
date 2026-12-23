@@ -67,16 +67,16 @@ Of the variants below, hive\_skipfield and hive\_bitmap are scalable. They share
 
 ## Measured at a glance
 
-From bench.cpp on [](#m:meta.hive.date)20 Dec 2026[](#/m) ([](#m:meta.hive.compiler)GCC 13.3[](#/m), -O3, [](#m:meta.hive.machine)4 logical CPUs, Intel Xeon Processor @ 2.10GHz[](#/m); gaps under about 15% are noise; regenerate with tools/bench/run\_benchmarks.py). Iteration and refill use 1M 8-byte elements; lower is better throughout.
+From bench.cpp on [](#m:meta.hive.date)23 Dec 2026[](#/m) ([](#m:meta.hive.compiler)GCC 13.3[](#/m), -O3, [](#m:meta.hive.machine)4 logical CPUs, Intel Xeon Processor @ 2.10GHz[](#/m); gaps under about 15% are noise; regenerate with tools/bench/run\_benchmarks.py). Iteration and refill use 1M 8-byte elements; lower is better throughout.
 
 [//]: # (gen:hive-measured-md)
 
-| Variant | Dense iteration (ns/element) | Iteration, 75% occupancy (ns/element) | Iteration, 50% occupancy (ns/element) | Insert into erased slots (ns) | Pointer to iterator, 10M elements (ns) | Memory overhead, 1M elements (%) | Memory overhead, 100K elements (%) | Build a 100-element hive (ns/element) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| reference | 1.64 | 1.69 | 1.73 | 8.3 | 81 | 26 | 33 | 3.3 |
-| hive\_skipfield | 0.89 | 2.10 | 2.15 | 9.6 | 14 | 28 | 33 | 4.8 |
-| hive\_bitmap | 1.47 | 1.68 | 1.75 | 3.4 | 16 | 6 | 9 | 3.7 |
-| plf::hive | 1.66 | 1.68 | 1.72 | 7.6 | 289,717 | 16 | 16 | 1.9 |
+| Variant | Dense iteration (ns/element) | Iteration, 75% occupancy (ns/element) | Iteration, 50% occupancy (ns/element) | Insert into erased slots (ns) | Pointer to iterator, 10M elements (ns) | Memory overhead, 1M elements (%) | Memory overhead, 100K elements (%) | Build a 100-element hive (ns/element) | Build a 1M-element hive (ns/element) | Build a 100M-element hive (ns/element) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| reference | 1.64 | 1.69 | 1.73 | 8.3 | 81 | 26 | 33 | 4.7 | 3.0 | 3.6 |
+| hive\_skipfield | 0.89 | 2.10 | 2.15 | 9.6 | 14 | 28 | 33 | 4.7 | 2.9 | 3.8 |
+| hive\_bitmap | 1.47 | 1.68 | 1.75 | 3.4 | 16 | 6 | 9 | 4.8 | 3.3 | 4.1 |
+| plf::hive | 1.66 | 1.68 | 1.72 | 7.6 | 289,717 | 16 | 16 | 2.9 | 3.4 | 5.4 |
 
 [//]: # (/gen:hive-measured-md)
 

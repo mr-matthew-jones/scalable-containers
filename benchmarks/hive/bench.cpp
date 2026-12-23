@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // Benchmarks: hive_simple.hpp against the two scalable hives (and plf::hive): operations,
-// workloads, get_iterator(), iterator ordering, building small hives, memory and allocation.
+// workloads, get_iterator(), iterator ordering, building small and large hives, memory and allocation.
 //
 // Google Benchmark; build the CMake target hive_bench (configure with -DMMJ_BUILD_BENCHMARKS=ON,
 // and -DMMJ_PLF_COMPARISON=ON for plf::hive) and run it, e.g.
@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <initializer_list>
 #include <memory>
 #include <random>
 #include <string>
@@ -483,24 +484,32 @@ void register_ordering() {
     });
 }
 
-// ---- small hives -------------------------------------------------------------------------
-// Build and destroy a hive of n elements, repeatedly: dominated by block allocation.
-void register_small_hives() {
-    each_variant<long, std_alloc>([&]<class H>(const char* v, const char* vk) {
-        for (std::size_t n : {100u, 1000u, 10000u}) {
-            reg(row{"building small hives", "build_small",
-                    "build " + std::to_string(n) + "-element hive",
-                    count_key(n) + "_element_hive", "8B", "ns/element"},
-                v, vk, [n](state& s) {
-                    for (auto _ : s) {
-                        H h;
-                        for (std::size_t i = 0; i < n; ++i) h.insert(long(i));
-                        keep(h.size());
-                    }
-                    per_op_each(s, double(n));
-                });
-        }
-    });
+// ---- building hives ----------------------------------------------------------------------
+// Build a hive of n elements with insert(), one at a time and without reserve(), and destroy it.
+// Small hives are dominated by block allocation, large ones by the insert path and, once they
+// outgrow the cache, by memory: first touches of new pages, and freeing the blocks.
+template <class H>
+void build(state& s, std::size_t n) {
+    for (auto _ : s) {
+        H h;
+        for (std::size_t i = 0; i < n; ++i) h.insert(long(i));
+        keep(h.size());
+    }
+    per_op_each(s, double(n));
+}
+void register_builds() {
+    auto add = [](const char* group, const char* group_key,
+                  std::initializer_list<std::size_t> sizes) {
+        each_variant<long, std_alloc>([&]<class H>(const char* v, const char* vk) {
+            for (std::size_t n : sizes) {
+                reg(row{group, group_key, "build " + std::to_string(n) + "-element hive",
+                        count_key(n) + "_element_hive", "8B", "ns/element"},
+                    v, vk, [n](state& s) { build<H>(s, n); });
+            }
+        });
+    };
+    add("building small hives", "build_small", {100, 1'000, 10'000});
+    add("building large hives", "build_large", {1'000'000, 10'000'000, 100'000'000});
 }
 
 // ---- memory ------------------------------------------------------------------------------
@@ -577,7 +586,7 @@ const bool registered = [] {
     register_workloads();
     register_get_iterator();
     register_ordering();
-    register_small_hives();
+    register_builds();
     register_memory<B<8>>("8B");
     register_memory<B<64>>("64B");
     return true;

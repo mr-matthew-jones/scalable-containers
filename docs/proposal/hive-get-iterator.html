@@ -1573,59 +1573,59 @@ background-color: #4b6345;
 <h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract<a href="#abstract" class="self-link"></a></h1>
 <p><code class="sourceCode cpp">std<span class="op">::</span>hive<span class="op">::</span>get_iterator<span class="op">(</span>p<span class="op">)</span></code>
 turns a pointer to an element back into an iterator. C++26 allows it to
-take time linear in the number of active blocks. This is a gap in the
-performance guarantees of hive, and it makes erasing by pointer too slow
-in a large hive. This paper proposes <strong>logarithmic in the number
-of active blocks</strong>, with constant time still permitted. The
-signature, preconditions and results do not change.</p>
-<p>The bound can be met portably. We have implemented it with a balanced
-tree of blocks, and have also implemented a constant-time lookup for
-platforms with flat addressing.</p>
+take time linear in the number of active blocks, which makes erasing by
+pointer too slow in a large hive. This paper proposes
+<em>logarithmic</em> in the number of active blocks as the worst case,
+with constant time still permitted. The signature, preconditions and
+results do not change.</p>
+<p>We have implemented the bound portably with a balanced tree of
+blocks. We have also implemented a constant-time lookup for platforms
+with flat addressing.</p>
 <h1 data-number="2" id="motivation"><span class="header-section-number">2</span> Motivation<a href="#motivation" class="self-link"></a></h1>
 <p>A hive balances fast insertion, erasure and iteration with compact
-memory and stable addresses. Many programs choose it for that balance
-and never need to turn a pointer back into an iterator. This paper does
-not claim otherwise. It addresses one gap in the performance guarantees
-of
-<code class="sourceCode cpp">std<span class="op">::</span>hive</code>,
-and closing that gap makes hive competitive for more use cases.</p>
-<p>The gap affects programs that rely on stable addresses. A common use
-case at scale is an application that inserts, iterates and erases
-frequently, in some balance, while other data structures hold pointers
-or handles to the elements. Sooner or later, such a program erases an
-element that it knows only by its pointer:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> dead<span class="op">)</span> h<span class="op">.</span>erase<span class="op">(</span>h<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">));</span></span></code></pre></div>
-<p>Examples are entities destroyed by handle, graph nodes unlinked by
-their neighbours, and mesh triangles removed during refinement.</p>
-<p><strong>The current bound makes this quadratic.</strong> The erasure
-takes constant time, but the lookup before it may search every block. A
-hive’s blocks have a maximum capacity, so the number of blocks grows in
-proportion to the number of elements. Erasing a fixed fraction of the
-elements this way therefore takes quadratic time: ten times the data
-takes about a hundred times as long, before cache effects make it worse.
-At scale, this rules out
-<code class="sourceCode cpp">std<span class="op">::</span>hive</code>
-for programs that erase by pointer.</p>
-<p><strong>The workaround gives up compact memory.</strong> Portable
-code can avoid the lookup only by storing an iterator beside each
-pointer, or in place of it. An iterator is often two or three times the
-size of a pointer, and a separate table of iterators must be kept in
-step with the hive.</p>
-<p>No other operation on a single element is allowed to cost this much
-on every call. (<code class="sourceCode cpp">erase</code> may also take
-time linear in the blocks, but only when it empties one.)</p>
-<p><strong>A logarithmic bound removes the problem.</strong> Consider
-2<sup>32</sup> elements in blocks of 2<sup>16</sup>, which makes 65,536
-blocks. A search of the blocks may take up to 65,536 steps for each
-lookup, but a balanced tree takes about 16. Ten times the elements adds
-only three or four more. Plain pointers can then serve as handles in
-hives of any size.</p>
-<p><strong>The bound is a ceiling, not a target.</strong>
-Implementations are free to do better, and our bitmap and skipfield
-hives look up any element in constant time.</p>
-<p>The following times are per erasure in that loop, with a tenth of the
-elements in random order as
-<code class="sourceCode cpp">dead</code>:</p>
+memory and stable addresses. Because addresses are stable, other data
+structures can hold plain pointers to the elements. To erase an element
+through such a pointer, the hive must first turn the pointer back into
+an iterator:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span> hive <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>vector<span class="op">&lt;</span>T<span class="op">*&gt;</span> finished <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span>   <span class="co">// pointers to elements of hive</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> finished<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> it <span class="op">=</span> hive<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">);</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    hive<span class="op">.</span>erase<span class="op">(</span>it<span class="op">);</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Not every use of a hive needs this lookup, but its cost is a gap in
+the performance guarantees of
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>.
+The current bound has three consequences:</p>
+<ul>
+<li>erasing through stored pointers takes quadratic time in the worst
+case;</li>
+<li>avoiding that cost takes extra memory; and</li>
+<li>one operation is much more expensive than all the others.</li>
+</ul>
+<p>Each erasure in the loop takes constant time unless it empties a
+block, but the pointer lookup may search every block. Blocks have a
+maximum capacity, so their number grows in proportion to the size of the
+hive. When a fixed fraction of the elements is erased, the worst-case
+time is therefore <em>quadratic</em> in the size of the hive, which
+makes erasing by pointer impractical at scale.</p>
+<p>Portable code can avoid the lookup only by storing iterators.
+However, these are typically two or three times the size of a pointer,
+and must be kept in sync with the hive.</p>
+<p>No other operation on a single element may cost this much on
+<em>every</em> call. <code class="sourceCode cpp">erase</code> may also
+take time linear in the blocks, but only when it empties one, and that
+cost is normally amortised over the elements that the block held.</p>
+<p>With a <em>logarithmic</em> bound, plain pointers can serve as
+handles in hives of any size. For example, a hive of 2<sup>32</sup>
+elements in blocks of 2<sup>16</sup> has 65,536 blocks. A block search
+may take up to 65,536 steps for each lookup, but a balanced tree takes
+about 16. Implementations may still do better than the bound requires.
+Our bitmap and skipfield hives look up any element in constant time,
+also in the worst case.</p>
+<p>The following table gives the time per erasure in the loop above,
+when it erases a tenth of the elements in random order:</p>
 <div class="table-wrapper">
 <table>
 <colgroup>
@@ -1670,28 +1670,28 @@ elements in random order as
 <td style="text-align: right;">94 µs</td>
 </tr>
 <tr>
-<td><strong>Logarithmic: tree, our reference hive</strong></td>
+<td>Logarithmic: tree, our reference hive</td>
 <td>8 bytes</td>
 <td style="text-align: right;">0.044 µs</td>
 <td style="text-align: right;">0.076 µs</td>
 <td style="text-align: right;">0.22 µs</td>
 </tr>
 <tr>
-<td><strong>Logarithmic: tree, our reference hive</strong></td>
+<td>Logarithmic: tree, our reference hive</td>
 <td>16 bytes</td>
 <td style="text-align: right;">0.044 µs</td>
 <td style="text-align: right;">0.075 µs</td>
 <td style="text-align: right;">0.20 µs</td>
 </tr>
 <tr>
-<td><strong>Constant: markers, our bitmap hive</strong></td>
+<td>Constant: markers, our bitmap hive</td>
 <td>8 bytes</td>
 <td style="text-align: right;">0.008 µs</td>
 <td style="text-align: right;">0.014 µs</td>
 <td style="text-align: right;">0.040 µs</td>
 </tr>
 <tr>
-<td><strong>Constant: markers, our bitmap hive</strong></td>
+<td>Constant: markers, our bitmap hive</td>
 <td>16 bytes</td>
 <td style="text-align: right;">0.009 µs</td>
 <td style="text-align: right;">0.016 µs</td>
@@ -1702,46 +1702,64 @@ elements in random order as
 </div>
 <p>At these rates, erasing 10 million of 100 million 8-byte elements
 takes nearly 7 hours with the block search and about 2 seconds with the
-tree. The block search depends heavily on the block size: plf::hive’s
-blocks hold at most 255 elements of 8 bytes, but 8,192 of 16 bytes.
-Larger blocks delay the problem but do not remove it.</p>
+tree. The block search is faster with 16-byte elements because plf::hive
+then allows 8,192 elements in a block instead of 255. Larger blocks
+delay the problem but do not remove it.</p>
 <div class="note">
 <p><span>[ <em>Note:</em> </span>Each time is the best of 5 repetitions
-and covers lookup and erasure together. Block searches are timed over
-the first 10,000 erasures, or 1,000 at 100M elements. For details, see
-the <a href="https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md">library’s
+and includes both lookup and erasure. Block searches are timed over the
+first 10,000 erasures, or 1,000 at 100M elements. For details, see the
+<a href="https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md">library’s
 benchmarks</a>, which cover x86-64 and ARM.<span> — <em>end note</em>
 ]</span></p>
 </div>
 <h1 data-number="3" id="proposal"><span class="header-section-number">3</span> Proposal<a href="#proposal" class="self-link"></a></h1>
 <p>Change the complexity of
 <code class="sourceCode cpp">get_iterator</code> from linear to
-logarithmic in the number of active blocks.</p>
-<p><strong>The precondition stays.</strong> As today,
+logarithmic in the number of active blocks. The bound applies to every
+call. It is a <em>worst-case</em> bound, not an amortised or expected
+one.</p>
+<p>The precondition does not change. As today,
 <code class="sourceCode cpp">p</code> must point to an element of
-<code class="sourceCode cpp"><span class="op">*</span><span class="kw">this</span></code>,
-and the behaviour is undefined otherwise. The bound covers finding the
-element, not checking that <code class="sourceCode cpp">p</code> belongs
-to the hive.</p>
-<p><strong>Insertion and erasure keep their bounds.</strong> An index of
-blocks changes only when a block becomes active, stops being active or
-moves between hives, not on each insertion or erasure. Container
-complexity is stated in operations on the contained objects
-([container.requirements.pre]), and updating the index performs
-none.</p>
-<p><strong>Why not require constant time?</strong> The constant-time
-technique we use relies on converting pointers to integers and back,
-which is not portable. A radix tree keyed by block address would also
-give constant time, but it needs more memory and code. The logarithmic
-bound removes the quadratic behaviour on every platform and leaves
-implementations free to do better.</p>
-<p><strong>Why not leave it to implementations?</strong> Portable code
-can rely only on the specified bound, so it would still need to store
-iterators.</p>
-<p><strong>ABI.</strong> An implementation that searches its blocks
-today would need to add an index, changing the layout of the hive or its
-blocks. The change is cheapest before implementations commit to an
-ABI.</p>
+<code class="sourceCode cpp"><span class="op">*</span><span class="kw">this</span></code>.
+The bound covers finding the element, not checking that
+<code class="sourceCode cpp">p</code> belongs to the hive.</p>
+<p>The complexity of insertion and erasure does not change either. An
+index of blocks changes only when a block becomes active, stops being
+active or moves between hives. Container complexity counts operations on
+the contained objects ([container.requirements.pre]), and updating the
+index performs none.</p>
+<p>The cost of updating the index is low. Blocks are added and removed
+infrequently, and the cost is normally amortised over all the elements
+in the block. For example, inserting 2<sup>32</sup> elements in blocks
+of 2<sup>16</sup> adds 65,536 blocks, each at an amortised cost in the
+order of 16 steps. That is about a million steps for four billion
+insertions.</p>
+<p>An implementation that searches its blocks today would need to add an
+index, which changes the layout of the hive or its blocks. The change is
+cheapest before implementations commit to an ABI.</p>
+<h2 data-number="3.1" id="alternatives-considered"><span class="header-section-number">3.1</span> Alternatives considered<a href="#alternatives-considered" class="self-link"></a></h2>
+<p>We could require constant time. However, our constant-time technique
+relies on pointer arithmetic that treats addresses as integers, so it
+requires a flat address space. Our implementation already supports
+allocators with fancy pointers, such as offset pointers into shared
+memory that each process maps at a different address. The mappings must
+differ by a multiple of the marker spacing, and pointers that hold more
+than an address, such as CHERI capabilities, are not supported.</p>
+<p>A hash table keyed by rounded address would usually take constant
+time, but only as an <em>expected</em> cost. One lookup can take much
+longer when keys collide, and adding a block may have to allocate and
+rehash the table. A radix tree keyed by block address would give
+constant time in the worst case, but it also treats addresses as
+integers, and it needs more memory and code. We know of no portable
+method that takes constant time in the worst case.</p>
+<p>The logarithmic bound avoids these issues. It still removes the
+quadratic behaviour on every platform, and the measurements above show
+that the improvement is large in practice.</p>
+<p>The bound could also stay as it is, leaving a faster lookup to
+implementations. Portable code could not rely on one, so it would have
+to store iterators at the expense of memory, accept slow erasure on some
+platforms, or use another container.</p>
 <h1 data-number="4" id="implementation-experience"><span class="header-section-number">4</span> Implementation experience<a href="#implementation-experience" class="self-link"></a></h1>
 <p>Both techniques are implemented and tested in the Scalable Containers
 library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>).</p>
@@ -1751,69 +1769,56 @@ keeps its blocks in a binary search tree ordered by address.
 <code class="sourceCode cpp">get_iterator<span class="op">(</span>p<span class="op">)</span></code>
 finds the last block that starts at or before
 <code class="sourceCode cpp">p</code>.</p>
-<ul>
-<li><strong>Portable.</strong> Addresses are compared with
+<p>The tree is portable. Addresses are compared with
 <code class="sourceCode cpp">std<span class="op">::</span>less</code>,
-which gives a strict total order over pointers, so nothing is assumed
-about how pointers convert to integers.</li>
-<li><strong>Small.</strong> The tree is intrusive: each block header
-gains two links, and the tree allocates nothing. We use a scapegoat tree
-because it stores no balancing data in the blocks. Any balanced tree
-would do.</li>
-<li><strong>Cheap to maintain.</strong> Adding or removing a block is
-amortised logarithmic in the number of blocks.
+which gives a strict total order over pointers. Nothing is assumed about
+how pointers convert to integers.</p>
+<p>The tree allocates no memory, and each block header gains two links.
+We use a scapegoat tree because it stores no balancing data in the
+blocks, but any balanced tree would do.</p>
+<p>A lookup takes logarithmic time in the worst case, because the depth
+of the tree is always bounded. Only adding or removing a block is
+amortised: one update may rebuild the tree in linear time, but the
+amortised cost is logarithmic in the number of blocks.
 <code class="sourceCode cpp">splice</code> merges the two trees in time
-linear in their blocks, which its current bound allows.</li>
-<li><strong>One simplification.</strong> Our tree also holds reserved
-blocks, so its lookups are logarithmic in all blocks. Adding a block
-only when it becomes active would meet the proposed bound exactly.</li>
-</ul>
+linear in their blocks, which its current bound allows.</p>
+<p>Our tree also holds reserved blocks, so its lookups are logarithmic
+in all blocks. Adding a block only when it becomes active would meet the
+proposed bound exactly.</p>
 <h2 data-number="4.2" id="constant-markers-at-regular-addresses"><span class="header-section-number">4.2</span> Constant: markers at regular
 addresses<a href="#constant-markers-at-regular-addresses" class="self-link"></a></h2>
 <p>Our bitmap and skipfield hives place a small marker in block memory
 at every multiple of <em>M</em> bytes, where <em>M</em> is a power of
-two. Each marker leads to its block.
+two.
 <code class="sourceCode cpp">get_iterator<span class="op">(</span>p<span class="op">)</span></code>
 rounds the address down to a multiple of <em>M</em> and reads the marker
-there.</p>
-<ul>
-<li><strong>One read.</strong> The lookup takes the same steps for any
-number of blocks. It still slows on large hives as markers fall out of
-cache.</li>
-<li><strong>Small cost in space.</strong> The slots that a marker
-overlaps cannot hold elements. The bitmap hive’s total memory overhead
-for 1M 8-byte elements is 6%, markers included.</li>
-<li><strong>Not fully portable.</strong> Rounding needs a flat address
-space, so the technique does not suit capability hardware such as
-CHERI.</li>
-</ul>
+there, which leads to the block.</p>
+<p>The lookup takes the same steps on every call, for any number of
+blocks, so it is constant in the worst case. It still slows on large
+hives as markers fall out of cache. The slots that a marker overlaps
+cannot hold elements. The bitmap hive’s total memory overhead for 1M
+8-byte elements is 6%, markers included.</p>
 <h2 data-number="4.3" id="related-work"><span class="header-section-number">4.3</span> Related work<a href="#related-work" class="self-link"></a></h2>
-<p>The library provides this proposal together with its sister proposal,
-on block traversal
-(<code class="sourceCode cpp">blocks<span class="op">()</span></code>
-and a member <code class="sourceCode cpp">for_each</code>), as one
-collection of hive improvements. The two papers are independent, and
-either can be adopted without the other.</p>
+<p>The library also implements the sister proposal, “Block traversal for
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>”.
+The two form a collection of hive improvements, and each can be adopted
+without the other.</p>
 <h1 data-number="5" id="interaction-with-other-proposals"><span class="header-section-number">5</span> Interaction with other
 proposals<a href="#interaction-with-other-proposals" class="self-link"></a></h1>
-<ul>
-<li><strong><a href="https://cplusplus.github.io/LWG/issue4600">LWG4600</a></strong>
+<p><a href="https://cplusplus.github.io/LWG/issue4600">LWG4600</a>
 suggests removing the precondition, so that
 <code class="sourceCode cpp">get_iterator</code> returns
 <code class="sourceCode cpp">end<span class="op">()</span></code> for a
 pointer that is not to an element of the hive. This paper does not
-depend on that change. The tree supports this, because it compares
+depend on that change. The tree could support it, by comparing
 <code class="sourceCode cpp">p</code> with the bounds of the block it
-finds. Markers do not, because <code class="sourceCode cpp">p</code>
-must point into a block for the marker read to be valid. Adopting that
-change would rule out markers, but not the bound proposed here.</li>
-<li><strong><a href="https://wg21.link/p3933">P3933</a></strong>
-proposes a
+finds. Markers could not, because reading a marker is valid only if
+<code class="sourceCode cpp">p</code> points into a block.</p>
+<p><a href="https://wg21.link/p3933">P3933</a> proposes a
 <code class="sourceCode cpp"><span class="kw">constexpr</span></code>
-hive for C++29. Pointers into different blocks have no order that can be
-tested during constant evaluation, so the logarithmic bound would need
-library support there or should apply only at run time.</li>
-</ul>
+hive for C++29. Pointers into different blocks cannot be ordered during
+constant evaluation, so the bound may need to apply only at run
+time.</p>
 <h1 data-number="6" id="wording"><span class="header-section-number">6</span> Wording<a href="#wording" class="self-link"></a></h1>
 <p>Relative to the current working draft. Modify [hive.operations]:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>iterator get_iterator<span class="op">(</span>const_pointer p<span class="op">)</span> <span class="kw">noexcept</span><span class="op">;</span></span>

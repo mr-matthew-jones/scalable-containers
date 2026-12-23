@@ -3,12 +3,13 @@
 """Tables of the benchmarks behind the proposals, on x86-64 and ARM.
 
 The "Benchmark results" workflow (.github/workflows/benchmark-results.yml) prints its results as
-JSON lines in each job's log. Save the six logs, then
+JSON lines in each job's log. Save the logs, then
 
     python3 tools/bench/platform_results.py job1.log job2.log ...
 
 writes benchmarks/results/platforms.json (every result) and benchmarks/results/platforms.md (the
-tables). Without arguments, it rebuilds platforms.md from platforms.json.
+tables). A log replaces all earlier results of its suite and architecture, and other results are
+kept, so one suite can be measured again on its own. Without arguments, it rebuilds platforms.md from platforms.json.
 """
 import json
 import os
@@ -28,6 +29,10 @@ def suite_of(name):
 
 def read_logs(paths):
     data = {a: {'machines': {}, 'metrics': {}} for a in ARCHS}
+    if os.path.exists(RESULTS):
+        with open(RESULTS) as f:
+            data = json.load(f)
+    replaced = set()
     for path in paths:
         arch = header = None
         with open(path, encoding='utf-8-sig') as f:
@@ -43,7 +48,12 @@ def read_logs(paths):
                     if 'cpu' in r:
                         header = r
                         continue
-                    data[arch]['machines'][suite_of(r['name'])] = header
+                    suite = suite_of(r['name'])
+                    if (arch, suite) not in replaced:
+                        replaced.add((arch, suite))
+                        old = data[arch]['metrics']
+                        data[arch]['metrics'] = {k: v for k, v in old.items() if suite_of(k) != suite}
+                    data[arch]['machines'][suite] = header
                     # Times in ns; cv is a fraction.
                     value = r['per_op'] if r['stat'] == 'cv' else r['per_op'] * 1e9
                     data[arch]['metrics'].setdefault(r['name'], {})[r['stat']] = float(f'{value:.4g}')
@@ -97,7 +107,7 @@ def tables(data):
     for a, label in zip(ARCHS, ('x86-64', 'ARM')):
         rows = []
         for layout in ('bitmap', 'skipfield'):
-            for pct in (100, 50, 10):
+            for pct in (100, 80, 60, 40, 20, 10):
                 p = f'hive.blocks.{layout}.{pct}pct_occupancy.'
                 loop, each = best(a, p + 'plain'), best(a, p + 'for_each')
                 rows.append([f'{layout}, {pct}% full', f'{loop:.2f}', f'{each:.2f}', f'{loop / each:.1f}×',
