@@ -1594,10 +1594,13 @@ case at scale is an application that inserts, iterates and erases
 frequently, in some balance, while other data structures hold pointers
 or handles to the elements. Sooner or later, such a program erases an
 element that it knows only by its pointer:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> dead<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> it <span class="op">=</span> h<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">);</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    h<span class="op">.</span>erase<span class="op">(</span>it<span class="op">);</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span> hive <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>vector<span class="op">&lt;</span>T<span class="op">*&gt;</span> finished <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span>   <span class="co">// pointers to elements of hive</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> finished<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> it <span class="op">=</span> hive<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">);</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    hive<span class="op">.</span>erase<span class="op">(</span>it<span class="op">);</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Examples are entities destroyed by handle, graph nodes unlinked by
 their neighbours, and mesh triangles removed during refinement.</p>
 <p><strong>The current bound makes this quadratic.</strong> The erasure
@@ -1630,7 +1633,7 @@ Implementations are free to do better, and our bitmap and skipfield
 hives look up any element in constant time.</p>
 <p>The following times are per erasure in that loop, with a tenth of the
 elements in random order as
-<code class="sourceCode cpp">dead</code>:</p>
+<code class="sourceCode cpp">finished</code>:</p>
 <div class="table-wrapper">
 <table>
 <colgroup>

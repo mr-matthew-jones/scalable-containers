@@ -36,9 +36,12 @@ pointers or handles to the elements. Sooner or later, such a program erases an e
 only by its pointer:
 
 ```cpp
-for (T* p : dead) {
-    auto it = h.get_iterator(p);
-    h.erase(it);
+std::hive<T> hive = /* ... */;
+std::vector<T*> finished = /* ... */;   // pointers to elements of hive
+
+for (T* p : finished) {
+    auto it = hive.get_iterator(p);
+    hive.erase(it);
 }
 ```
 
@@ -69,7 +72,7 @@ handles in hives of any size.
 skipfield hives look up any element in constant time.
 
 The following times are per erasure in that loop, with a tenth of the elements in random order as
-`dead`:
+`finished`:
 
 | Lookup                                    | Element  | 1M elements | 10M elements | 100M elements |
 |-------------------------------------------|----------|------------:|-------------:|--------------:|
