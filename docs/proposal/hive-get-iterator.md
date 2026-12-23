@@ -36,7 +36,10 @@ pointers or handles to the elements. Sooner or later, such a program erases an e
 only by its pointer:
 
 ```cpp
-for (T* p : dead) h.erase(h.get_iterator(p));
+for (T* p : dead) {
+    auto it = h.get_iterator(p);
+    h.erase(it);
+}
 ```
 
 Examples are entities destroyed by handle, graph nodes
@@ -45,8 +48,9 @@ unlinked by their neighbours, and mesh triangles removed during refinement.
 **The current bound makes this quadratic.** The erasure takes constant time, but
 the lookup before it may search every block. A hive's blocks have a maximum capacity, so the number of
 blocks grows in proportion to the number of elements. Erasing a fixed fraction of the elements this
-way therefore takes quadratic time: ten times the data takes about a hundred times as long, before cache
-effects make it worse. At scale, this rules out `std::hive` for programs that erase by pointer.
+way therefore takes quadratic time in the size of the hive. A hive ten times the size has ten times
+as many elements to erase, and each lookup may search ten times as many blocks, so the loop takes about
+a hundred times as long. At scale, this rules out `std::hive` for programs that erase by pointer.
 
 **The workaround gives up compact memory.** Portable code can avoid the lookup only by storing an
 iterator beside each pointer, or in place of it. An iterator is often two or three times the size of a

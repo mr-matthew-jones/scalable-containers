@@ -1594,16 +1594,20 @@ case at scale is an application that inserts, iterates and erases
 frequently, in some balance, while other data structures hold pointers
 or handles to the elements. Sooner or later, such a program erases an
 element that it knows only by its pointer:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> dead<span class="op">)</span> h<span class="op">.</span>erase<span class="op">(</span>h<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">));</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> dead<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> it <span class="op">=</span> h<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">);</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    h<span class="op">.</span>erase<span class="op">(</span>it<span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Examples are entities destroyed by handle, graph nodes unlinked by
 their neighbours, and mesh triangles removed during refinement.</p>
 <p><strong>The current bound makes this quadratic.</strong> The erasure
 takes constant time, but the lookup before it may search every block. A
 hive’s blocks have a maximum capacity, so the number of blocks grows in
 proportion to the number of elements. Erasing a fixed fraction of the
-elements this way therefore takes quadratic time: ten times the data
-takes about a hundred times as long, before cache effects make it worse.
-At scale, this rules out
+elements this way therefore takes quadratic time in the size of the
+hive. A hive ten times the size has ten times as many elements to erase,
+and each lookup may search ten times as many blocks, so the loop takes
+about a hundred times as long. At scale, this rules out
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>
 for programs that erase by pointer.</p>
 <p><strong>The workaround gives up compact memory.</strong> Portable
