@@ -1583,37 +1583,21 @@ a member that visits every element, where
 <p>The two parts are independent and can be voted on separately. Neither
 changes the existing interface of
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>.</p>
-<p>With
+<p>With <code class="sourceCode cpp">for_each</code>, a program can
+visit elements faster than with a loop over iterators. In hives that
+were at least 40% full, it was typically about twice as fast in our
+benchmarks: 1.5 to 2.2 times in seven of the eight cases. The gains were
+smaller in sparser hives. With
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>, a
 program can divide a hive between threads without sharing blocks. It can
 also see how full each block is, which it needs in order to tune block
-limits. With <code class="sourceCode cpp">for_each</code>, a program can
-visit elements faster than with a loop over iterators: 1.5 to 2.2 times
-faster in seven of the eight cases that we measured at 40% occupancy or
-more, with smaller gains in sparser hives.</p>
+limits.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>h<span class="op">.</span>for_each<span class="op">([](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>advance<span class="op">(</span>dt<span class="op">);</span> <span class="op">});</span>         <span class="co">// the whole hive, serially</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span>                               <span class="co">// block by block</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>for_each<span class="op">([](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>advance<span class="op">(</span>dt<span class="op">);</span> <span class="op">});</span></span></code></pre></div>
 <h1 data-number="2" id="motivation"><span class="header-section-number">2</span> Motivation<a href="#motivation" class="self-link"></a></h1>
-<h2 data-number="2.1" id="dividing-a-hive-between-threads"><span class="header-section-number">2.1</span> Dividing a hive between
-threads<a href="#dividing-a-hive-between-threads" class="self-link"></a></h2>
-<p>A hive’s iterators are bidirectional, so splitting a hive into equal
-parts means stepping through it. The parts can also start or end in the
-middle of a block. Blocks are a better unit of work, for two
-reasons:</p>
-<ul>
-<li>tasks that hold different blocks share no block and none of its
-bookkeeping; and</li>
-<li>each block reports its size in constant time in the worst case, so a
-program can balance the work without visiting an element.</li>
-</ul>
-<p>Balancing matters because erasure leaves blocks unevenly filled. We
-divided 52.5 million elements in 25,008 blocks between 10 threads. With
-the same number of blocks for each thread, the busiest thread had 1.78
-times the average number of elements. Balancing by block size brought
-that to within 0.1% of the average.</p>
-<h2 data-number="2.2" id="faster-serial-traversal"><span class="header-section-number">2.2</span> Faster serial traversal<a href="#faster-serial-traversal" class="self-link"></a></h2>
+<h2 data-number="2.1" id="faster-serial-traversal"><span class="header-section-number">2.1</span> Faster serial traversal<a href="#faster-serial-traversal" class="self-link"></a></h2>
 <p>A hive’s iterators stay valid when other elements are inserted or
 erased, so in general a loop body is permitted to do either. Each
 iterator increment must therefore read the block’s current state. The
@@ -1627,6 +1611,26 @@ erase. The implementation can then run a simpler loop over each block,
 and cache state that is known not to change. It can visit a full block
 as a plain array, and a partly filled one by scanning a bitmap or
 skipfield many slots at a time.</p>
+<p>In our benchmarks, <code class="sourceCode cpp">for_each</code> was
+typically about twice as fast as a loop over iterators in hives that
+were at least 40% full.</p>
+<h2 data-number="2.2" id="dividing-a-hive-between-threads"><span class="header-section-number">2.2</span> Dividing a hive between
+threads<a href="#dividing-a-hive-between-threads" class="self-link"></a></h2>
+<p>A hive’s iterators do not expose its blocks, so a program cannot
+divide the work along block boundaries. With
+<code class="sourceCode cpp">blocks<span class="op">()</span></code>, it
+can balance the work efficiently, even over a large hive:</p>
+<ul>
+<li>tasks that hold different blocks share no block and none of its
+bookkeeping; and</li>
+<li>each block reports its size in constant time in the worst case, so a
+program can balance the work without visiting an element.</li>
+</ul>
+<p>Balancing matters because erasure leaves blocks unevenly filled. We
+divided 52.5 million elements in 25,008 blocks between 10 threads. With
+the same number of blocks for each thread, the busiest thread had 1.78
+times the average number of elements. Balancing by block size brought
+that to within 0.1% of the average.</p>
 <h2 data-number="2.3" id="measuring-fragmentation-and-tuning-block-limits"><span class="header-section-number">2.3</span> Measuring fragmentation and
 tuning block limits<a href="#measuring-fragmentation-and-tuning-block-limits" class="self-link"></a></h2>
 <p>Users can already set block limits, with the constructors and

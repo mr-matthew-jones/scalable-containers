@@ -22,10 +22,10 @@ next begins. This paper proposes two additions:
 The two parts are independent and can be voted on separately. Neither changes the existing interface of
 `std::hive`.
 
-With `blocks()`, a program can divide a hive between threads without sharing blocks. It can also see how
-full each block is, which it needs in order to tune block limits. With `for_each`, a program can visit
-elements faster than with a loop over iterators: 1.5 to 2.2 times faster in seven of the eight cases that we
-measured at 40% occupancy or more, with smaller gains in sparser hives.
+With `for_each`, a program can visit elements faster than with a loop over iterators. In hives that were at
+least 40% full, it was typically about twice as fast in our benchmarks: 1.5 to 2.2 times in seven of the eight
+cases. The gains were smaller in sparser hives. With `blocks()`, a program can divide a hive between threads
+without sharing blocks. It can also see how full each block is, which it needs in order to tune block limits.
 
 ```cpp
 h.for_each([](particle& p) { p.advance(dt); });         // the whole hive, serially
@@ -35,21 +35,6 @@ for (auto b : h.blocks())                               // block by block
 ```
 
 # Motivation
-
-## Dividing a hive between threads
-
-A hive's iterators are bidirectional, so splitting a hive into equal parts means stepping through it.
-The parts can also start or end in the middle of a block. Blocks are a better unit of work, for two
-reasons:
-
-- tasks that hold different blocks share no block and none of its bookkeeping; and
-- each block reports its size in constant time in the worst case, so a program can balance the work without visiting an
-  element.
-
-Balancing matters because erasure leaves blocks unevenly filled. We divided 52.5 million elements in
-25,008 blocks between 10 threads. With the same number of blocks for each thread, the busiest thread had
-1.78 times the average number of elements. Balancing by block size brought that to within 0.1% of the
-average.
 
 ## Faster serial traversal
 
@@ -61,6 +46,23 @@ when the body calls a function that it cannot see.
 With `for_each(f)`, however, `f` promises not to insert or erase. The implementation can then run a simpler
 loop over each block, and cache state that is known not to change. It can visit a full block as a plain
 array, and a partly filled one by scanning a bitmap or skipfield many slots at a time.
+
+In our benchmarks, `for_each` was typically about twice as fast as a loop over iterators in hives that were at
+least 40% full.
+
+## Dividing a hive between threads
+
+A hive's iterators do not expose its blocks, so a program cannot divide the work along block boundaries.
+With `blocks()`, it can balance the work efficiently, even over a large hive:
+
+- tasks that hold different blocks share no block and none of its bookkeeping; and
+- each block reports its size in constant time in the worst case, so a program can balance the work without visiting an
+  element.
+
+Balancing matters because erasure leaves blocks unevenly filled. We divided 52.5 million elements in
+25,008 blocks between 10 threads. With the same number of blocks for each thread, the busiest thread had
+1.78 times the average number of elements. Balancing by block size brought that to within 0.1% of the
+average.
 
 ## Measuring fragmentation and tuning block limits
 
