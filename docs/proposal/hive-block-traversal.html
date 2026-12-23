@@ -1689,6 +1689,8 @@ can rely on its members and use
 <code class="sourceCode cpp"><span class="kw">auto</span></code> for its
 type. Implementations choose what it stores, so slots, bitmaps and
 skipfields stay hidden.</li>
+<li><strong>Why not a callback?</strong> A range also works with
+standard algorithms and parallel libraries.</li>
 <li><strong>It costs little.</strong> The implementation must keep a
 count of active blocks.</li>
 </ul>
@@ -1710,9 +1712,11 @@ A free function would not be found by a call to
 <code class="sourceCode cpp">std<span class="op">::</span>ranges<span class="op">::</span>for_each</code>.</li>
 <li><strong>Why not improve
 <code class="sourceCode cpp">std<span class="op">::</span>for_each</code>?</strong>
-A library could special-case its own hive, but it has no stated
-guarantee that <code class="sourceCode cpp">f</code> leaves the hive
-alone, and a third-party hive has no portable way to take part.</li>
+A library could special-case its own hive, as libc++ does for
+<code class="sourceCode cpp">deque</code>, which it visits one segment
+at a time. However, nothing states that
+<code class="sourceCode cpp">f</code> leaves the hive alone, and a
+third-party hive has no portable way to take part.</li>
 </ul>
 <p>If both parts are adopted, each block view also has
 <code class="sourceCode cpp">b<span class="op">.</span>for_each<span class="op">(</span>f<span class="op">)</span></code>,
@@ -1902,12 +1906,13 @@ for the second. Its type, in namespace
 <code class="sourceCode default cpp">borrowed_range</code>,
 <code class="sourceCode default cpp">forward_range</code>,
 <code class="sourceCode default cpp">common_range</code> and
-<code class="sourceCode default cpp">sized_range</code>. [<em>Note</em>:
+<code class="sourceCode default cpp">sized_range</code>. Concatenating
+the elements of these objects in order yields
+[<code class="sourceCode default cpp">begin()</code>,
+<code class="sourceCode default cpp">end()</code>). [<em>Note</em>:
 Reserved blocks are not included, so no
 <em><code class="sourceCode default cpp">block-view</code></em> in the
-range is empty, and the range is empty if and only if
-<code class="sourceCode default cpp">*this</code> is empty. — <em>end
-note</em>]</p>
+range is empty. — <em>end note</em>]</p>
 <p><span class="marginalizedparent"><a href="#pnum-7" id="pnum-7" class="marginalized">7</a></span> <em>Complexity</em>: Constant. For the
 returned range, obtaining its size, calling
 <code class="sourceCode default cpp">begin()</code> or

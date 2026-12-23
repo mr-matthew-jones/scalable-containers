@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="mpark/wg21" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="dcterms.date" content="2026-12-22" />
+  <meta name="dcterms.date" content="2026-12-23" />
   <title>Logarithmic `get_iterator` for `std::hive`</title>
   <style>
 
@@ -1548,7 +1548,7 @@ background-color: #4b6345;
   </tr>
   <tr>
     <td>Date:</td>
-    <td>2026-12-22</td>
+    <td>2026-12-23</td>
   </tr>
   <tr>
     <td style="vertical-align:top">Project:</td>
@@ -1573,28 +1573,56 @@ background-color: #4b6345;
 <h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract<a href="#abstract" class="self-link"></a></h1>
 <p><code class="sourceCode cpp">std<span class="op">::</span>hive<span class="op">::</span>get_iterator<span class="op">(</span>p<span class="op">)</span></code>
 turns a pointer to an element back into an iterator. C++26 allows it to
-take time linear in the number of active blocks. This paper proposes
-<strong>logarithmic in the number of active blocks</strong>, with
-constant time still permitted. The signature, preconditions and results
-do not change.</p>
+take time linear in the number of active blocks. This is a gap in the
+performance guarantees of hive, and it makes erasing by pointer too slow
+in a large hive. This paper proposes <strong>logarithmic in the number
+of active blocks</strong>, with constant time still permitted. The
+signature, preconditions and results do not change.</p>
 <p>The bound can be met portably. We have implemented it with a balanced
 tree of blocks, and have also implemented a constant-time lookup for
 platforms with flat addressing.</p>
 <h1 data-number="2" id="motivation"><span class="header-section-number">2</span> Motivation<a href="#motivation" class="self-link"></a></h1>
-<p>A hive offers stable addresses and constant-time erasure, so a
-natural use is to keep pointers to elements and erase through them:</p>
+<p>A hive balances fast insertion, erasure and iteration with compact
+memory and stable addresses. Many programs choose it for that balance
+and never need to turn a pointer back into an iterator. This paper does
+not claim otherwise. It addresses one gap in the performance guarantees
+of
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>,
+and closing that gap makes hive competitive for more use cases.</p>
+<p>The gap affects programs that rely on stable addresses. A common use
+case at scale is an application that inserts, iterates and erases
+frequently, in some balance, while other data structures hold pointers
+or handles to the elements. Sooner or later, such a program erases an
+element that it knows only by its pointer:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> dead<span class="op">)</span> h<span class="op">.</span>erase<span class="op">(</span>h<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">));</span></span></code></pre></div>
-<p>The erasure is cheap, but the lookup may search every block. A hive’s
-blocks have a maximum capacity, so the number of blocks grows in
+<p>Examples are entities destroyed by handle, graph nodes unlinked by
+their neighbours, and mesh triangles removed during refinement.</p>
+<p><strong>The current bound makes this quadratic.</strong> The erasure
+takes constant time, but the lookup before it may search every block. A
+hive’s blocks have a maximum capacity, so the number of blocks grows in
 proportion to the number of elements. Erasing a fixed fraction of the
-elements this way is therefore quadratic: ten times the data takes about
-a hundred times as long, before cache effects make it worse.</p>
+elements this way therefore takes quadratic time: ten times the data
+takes about a hundred times as long, before cache effects make it worse.
+At scale, this rules out
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>
+for programs that erase by pointer.</p>
+<p><strong>The workaround gives up compact memory.</strong> Portable
+code can avoid the lookup only by storing an iterator beside each
+pointer, or in place of it. An iterator is often two or three times the
+size of a pointer, and a separate table of iterators must be kept in
+step with the hive.</p>
 <p>No other operation on a single element is allowed to cost this much
 on every call. (<code class="sourceCode cpp">erase</code> may also take
-time linear in the blocks, but only when it empties one.) Portable code
-can avoid the lookup only by storing an iterator beside each pointer,
-which costs memory and gives up the benefit of using the pointer as the
-handle.</p>
+time linear in the blocks, but only when it empties one.)</p>
+<p><strong>A logarithmic bound removes the problem.</strong> Consider
+2<sup>32</sup> elements in blocks of 2<sup>16</sup>, which makes 65,536
+blocks. A search of the blocks may take up to 65,536 steps for each
+lookup, but a balanced tree takes about 16. Ten times the elements adds
+only three or four more. Plain pointers can then serve as handles in
+hives of any size.</p>
+<p><strong>The bound is a ceiling, not a target.</strong>
+Implementations are free to do better, and our bitmap and skipfield
+hives look up any element in constant time.</p>
 <p>The following times are per erasure in that loop, with a tenth of the
 elements in random order as
 <code class="sourceCode cpp">dead</code>:</p>
@@ -1703,9 +1731,10 @@ complexity is stated in operations on the contained objects
 none.</p>
 <p><strong>Why not require constant time?</strong> The constant-time
 technique we use relies on converting pointers to integers and back,
-which is not portable. The logarithmic bound removes the quadratic
-behaviour on every platform and leaves implementations free to do
-better.</p>
+which is not portable. A radix tree keyed by block address would also
+give constant time, but it needs more memory and code. The logarithmic
+bound removes the quadratic behaviour on every platform and leaves
+implementations free to do better.</p>
 <p><strong>Why not leave it to implementations?</strong> Portable code
 can rely only on the specified bound, so it would still need to store
 iterators.</p>

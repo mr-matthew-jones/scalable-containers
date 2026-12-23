@@ -107,6 +107,7 @@ every block's elements in turn gives the same sequence as iterating over the hiv
   exposition-only class, as the standard does for the iterators of many views. Programs can rely on
   its members and use `auto` for its type. Implementations choose what it stores, so slots, bitmaps
   and skipfields stay hidden.
+- **Why not a callback?** A range also works with standard algorithms and parallel libraries.
 - **It costs little.** The implementation must keep a count of active blocks.
 
 ## Part 2: `for_each(f)`
@@ -117,9 +118,9 @@ the hive. `f` may still modify the elements.
 
 - **Why a member?** The hive's structure is needed to make it fast, as with `list::sort`. A free
   function would not be found by a call to `std::ranges::for_each`.
-- **Why not improve `std::for_each`?** A library could special-case its own hive, but it has no
-  stated guarantee that `f` leaves the hive alone, and a third-party hive has no portable way to
-  take part.
+- **Why not improve `std::for_each`?** A library could special-case its own hive, as libc++ does for
+  `deque`, which it visits one segment at a time. However, nothing states that `f` leaves the hive
+  alone, and a third-party hive has no portable way to take part.
 
 If both parts are adopted, each block view also has `b.for_each(f)`, with the same precondition.
 That gives parallel code the fast loop within each task.
@@ -244,8 +245,9 @@ size_type capacity() const noexcept;
 [#]{.pnum} _Returns_: A range with one _`block-view`_ object for each active block of `*this`, in
 iteration order. Its reference type is _`block-view`_`<false>` for the first overload and
 _`block-view`_`<true>` for the second. Its type, in namespace `ranges`, models `view`, `borrowed_range`, `forward_range`,
-`common_range` and `sized_range`. [*Note*: Reserved blocks are not included, so no _`block-view`_ in the
-range is empty, and the range is empty if and only if `*this` is empty. --- *end note*]
+`common_range` and `sized_range`. Concatenating the elements
+of these objects in order yields \[`begin()`, `end()`). [*Note*: Reserved blocks are not included, so no _`block-view`_ in the
+range is empty. --- *end note*]
 
 [#]{.pnum} _Complexity_: Constant. For the returned range, obtaining its size, calling `begin()` or
 `end()`, and incrementing or dereferencing its iterators each have constant complexity.
