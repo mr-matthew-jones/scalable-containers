@@ -311,8 +311,8 @@ size_type capacity() const noexcept;
 iteration order. Its reference type is _`block-view`_`<false>` for the first overload and
 _`block-view`_`<true>` for the second. Its type, in namespace `ranges`, models `view`, `borrowed_range`, `forward_range`,
 `common_range` and `sized_range`. Concatenating the elements
-of these objects in order yields \[`begin()`, `end()`). [*Note*: Reserved blocks are not included, so no _`block-view`_ in the
-range is empty. --- *end note*]
+of these objects in order yields \[`begin()`, `end()`). For each _`block-view`_ object `b` in the range,
+`b.size() > 0` is `true`. [*Note*: Reserved blocks are not included. --- *end note*]
 
 [#]{.pnum} _Complexity_: Constant. For the returned range, obtaining its size, calling `begin()` or
 `end()`, and incrementing or dereferencing its iterators each have constant complexity.

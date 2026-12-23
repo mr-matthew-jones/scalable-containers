@@ -1999,10 +1999,12 @@ for the second. Its type, in namespace
 <code class="sourceCode default cpp">sized_range</code>. Concatenating
 the elements of these objects in order yields
 [<code class="sourceCode default cpp">begin()</code>,
-<code class="sourceCode default cpp">end()</code>). [<em>Note</em>:
-Reserved blocks are not included, so no
-<em><code class="sourceCode default cpp">block-view</code></em> in the
-range is empty. — <em>end note</em>]</p>
+<code class="sourceCode default cpp">end()</code>). For each
+<em><code class="sourceCode default cpp">block-view</code></em> object
+<code class="sourceCode default cpp">b</code> in the range,
+<code class="sourceCode default cpp">b.size() &gt; 0</code> is
+<code class="sourceCode default cpp">true</code>. [<em>Note</em>:
+Reserved blocks are not included. — <em>end note</em>]</p>
 <p><span class="marginalizedparent"><a href="#pnum-7" id="pnum-7" class="marginalized">7</a></span> <em>Complexity</em>: Constant. For the
 returned range, obtaining its size, calling
 <code class="sourceCode default cpp">begin()</code> or
