@@ -66,19 +66,22 @@ average.
 
 ## Fragmentation and tuning
 
-Users can already set block limits, with the constructors and `reshape()`, but they cannot
-directly measure the effect. `size()` and `capacity()` give only an average for the whole hive, which also counts empty
-reserved blocks. The average is the same whether every block is half full, or half the blocks are full
-and the rest nearly empty.
+Users can already set block limits, with the constructors and `reshape()`, but they cannot directly measure
+the effect. `size()` and `capacity()` give only an average for the whole hive, which also counts empty
+reserved blocks. The average is the same whether every block is half full, or half the blocks are full and the
+rest nearly empty. A program could estimate density from the addresses of the elements, but it would have to
+visit every element, and the result would not relate to blocks.
 
-`b.size()` and `b.capacity()` give the load factor of each block, without visiting an element:
+With the proposed block interface, a program can read `b.size()` and `b.capacity()` directly. From these it can
+calculate the load factor of each block, and fragmentation statistics for the hive, without visiting any
+element. For example, this counts the blocks that are less than a quarter full:
 
 ```cpp
 auto sparse = std::ranges::count_if(h.blocks(),
     [](auto b) { return b.size() < b.capacity() / 4; });
 ```
 
-A program can use this to choose block limits, and to decide when compacting with `shrink_to_fit()` or
+A program can use this to refine block limits, and to decide when compacting with `shrink_to_fit()` or
 `reshape()` is worthwhile.
 
 # Proposal

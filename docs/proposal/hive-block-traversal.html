@@ -1640,14 +1640,20 @@ but they cannot directly measure the effect.
 <code class="sourceCode cpp">capacity<span class="op">()</span></code>
 give only an average for the whole hive, which also counts empty
 reserved blocks. The average is the same whether every block is half
-full, or half the blocks are full and the rest nearly empty.</p>
-<p><code class="sourceCode cpp">b<span class="op">.</span>size<span class="op">()</span></code>
+full, or half the blocks are full and the rest nearly empty. A program
+could estimate density from the addresses of the elements, but it would
+have to visit every element, and the result would not relate to
+blocks.</p>
+<p>With the proposed block interface, a program can read
+<code class="sourceCode cpp">b<span class="op">.</span>size<span class="op">()</span></code>
 and
 <code class="sourceCode cpp">b<span class="op">.</span>capacity<span class="op">()</span></code>
-give the load factor of each block, without visiting an element:</p>
+directly. From these it can calculate the load factor of each block, and
+fragmentation statistics for the hive, without visiting any element. For
+example, this counts the blocks that are less than a quarter full:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> sparse <span class="op">=</span> std<span class="op">::</span>ranges<span class="op">::</span>count_if<span class="op">(</span>h<span class="op">.</span>blocks<span class="op">(),</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">[](</span><span class="kw">auto</span> b<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> b<span class="op">.</span>size<span class="op">()</span> <span class="op">&lt;</span> b<span class="op">.</span>capacity<span class="op">()</span> <span class="op">/</span> <span class="dv">4</span><span class="op">;</span> <span class="op">});</span></span></code></pre></div>
-<p>A program can use this to choose block limits, and to decide when
+<p>A program can use this to refine block limits, and to decide when
 compacting with
 <code class="sourceCode cpp">shrink_to_fit<span class="op">()</span></code>
 or <code class="sourceCode cpp">reshape<span class="op">()</span></code>
