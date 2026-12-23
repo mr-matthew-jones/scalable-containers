@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// Plain iteration against h.blocks(), h.for_each(f), erase_if(h, pred) and
-// parallel_for_each(h, f), for each hive layout, at 10M elements with 100%, 50% or 10% occupancy
-// (0%, 50% or 90% erased).
+// Plain iteration against h.blocks() (as a nested loop, through std::views::join, and with each
+// block's own for_each), h.for_each(f), erase_if(h, pred) and parallel_for_each(h, f), for each
+// hive layout, at 10M elements with 100%, 50% or 10% occupancy (0%, 50% or 90% erased).
 // Times are ns per live element.
 //
 // Google Benchmark, needs oneTBB; build the CMake target hive_bench_blocks (configure with
@@ -16,6 +16,7 @@
 #include "../shared_fixture.hpp"
 
 #include <random>
+#include <ranges>
 #include <string>
 #include <typeinfo>
 
@@ -73,6 +74,17 @@ void register_layout(const char* key, int pct) {
         for (auto b : h.blocks()) {
             for (double x : b) sum += x;
         }
+        keep(sum);
+    });
+    // The same blocks flattened by the standard library, and with each block's own for_each.
+    add("blocks_join", [](state&, H& h) {
+        double sum = 0;
+        for (double x : h.blocks() | std::views::join) sum += x;
+        keep(sum);
+    });
+    add("blocks_for_each", [](state&, H& h) {
+        double sum = 0;
+        for (auto b : h.blocks()) b.for_each([&](double x) { sum += x; });
         keep(sum);
     });
     // Cheap work per element: shows the overhead of handing out blocks. The free
