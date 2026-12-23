@@ -1173,6 +1173,8 @@ private:
     void insert_n(size_type n, Source src) {
         make_room(n);
         while (n != 0) {
+            // A block has free slots: fill as many of them as we need. Otherwise start a new block
+            // with one element, and fill the rest of it next time round.
             if (free_) {
                 n -= fill_block(free_, n, src);
             } else {
@@ -1181,14 +1183,20 @@ private:
             }
         }
     }
-    // The elements of another hive, in iteration order, for copying it whole. Reads a contiguous run
-    // of live slots at a time from the block's bitmap words, where an iterator would check the
-    // bitmap at every step.
+    // Hands out the elements of another hive one by one, in iteration order, for copying it whole.
+    //
+    // An iterator would look at the bitmap again for every element. This finds a run of
+    // neighbouring live slots once, then just walks along it: in a full hive a run is about 60
+    // elements long.
     class copy_source {
     public:
+        // Start before the first block; the first call finds the first run.
         explicit copy_source(const hive_bitmap& o) noexcept : next_(o.head_) {}
+
+        // Give the next element to put, and move on to the one after.
         template <class Put>
         void operator()(Put&& put) {
+            // Reached the end of this run: find the next one.
             if (at_ == end_) {
                 next_run();
             }
@@ -1197,57 +1205,90 @@ private:
         }
 
     private:
-        void next_run() noexcept {  // precondition: an element is left
+        // Find the next run of neighbouring live slots. Precondition: an element is left.
+        void next_run() noexcept {
+            // No live slots left in this bitmap word: go to the next word that has some.
             if (bits_ == 0) {
+                // No such word left in this block: go to the next block. Every active block has
+                // at least one element, so it has at least one such word.
                 if (words_left_ == 0) {
                     g_ = next_;
                     next_ = g_->next;
                     words_left_ = g_->live_summary;
                 }
+                // Take the first word on the list, and cross it off (x & (x - 1) clears the
+                // lowest set bit of x).
                 w_ = lowest_bit(words_left_);
                 words_left_ &= words_left_ - 1;
                 bits_ = g_->words[w_];
             }
+
+            // The run starts at the first live slot, and is as long as the row of 1s there.
             const std::size_t b = lowest_bit(bits_);
             const std::size_t run = std::countr_one(bits_ >> b);
+
+            // Turn those bit positions into slot addresses to walk along.
             at_ = g_->slots + w_ * WORD_BITS + b;
             end_ = at_ + run;
+
+            // Cross this run off, so that the next call finds the one after it.
             bits_ &= ~(low_bits(run) << b);
         }
-        const slot* at_ = nullptr;  // the current run
-        const slot* end_ = nullptr;
-        const group* g_ = nullptr;  // its block, and the block after
-        const group* next_;
-        word_t words_left_ = 0;  // bitmap words of g_ not yet read, from its live summary
-        word_t bits_ = 0;        // live bits of word w_ after the current run
-        std::size_t w_ = 0;
+
+        const slot* at_ = nullptr;   // the next element to hand out
+        const slot* end_ = nullptr;  // the end of its run
+        const group* g_ = nullptr;   // the block being read
+        const group* next_;          // the block after it
+        word_t words_left_ = 0;      // which bitmap words of g_ with live slots are still to read
+        word_t bits_ = 0;            // which live slots of the current word are still to hand out
+        std::size_t w_ = 0;          // the current word's index
     };
-    // Fill g's free slots, lowest first, with up to n elements from src, and return how many. Each
-    // bitmap word is read once and written once. Where nothing is live above the word's lowest
-    // free slot, as in a new block, its free slots are contiguous up to a dead slot or the word's
-    // end, and are constructed in a plain loop. Otherwise they are gaps left by erasing, usually
-    // short, and are filled one by one.
+
+    // Fill block g's free slots, lowest first, with up to n elements from src. Returns how many
+    // it made: fewer than n if the block fills up first.
+    //
+    // It works through the block one bitmap word (64 slots) at a time: read which slots are free,
+    // construct elements in them, then mark them all live in one go. Within a word there are two
+    // cases:
+    //   * never-used space, as in a new block: long rows of free slots, filled row by row in a
+    //     plain loop, which the compiler can turn into a block copy;
+    //   * gaps left by erased elements: usually short and scattered, so filled one at a time.
     // Precondition: g has a free slot, and n > 0.
     template <class Source>
     size_type fill_block(group* g, size_type n, Source& src) {
-        size_type left = n;
+        size_type left = n;  // elements still to insert
+
+        // Construct an element in slot p.
+        const auto put = [&](slot* p, auto&&... args) {
+            alloc_traits::construct(alloc_, reinterpret_cast<T*>(p),
+                                    std::forward<decltype(args)>(args)...);
+        };
+
         do {
+            // The first bitmap word with a free slot, and the address of that word's first slot.
             const std::size_t w = lowest_bit(g->free_summary);
             slot* const first = g->slots + w * WORD_BITS;
-            word_t todo = g->frees[w];
-            word_t made = 0;      // slots filled, except those of the current run:
-            slot* start = first;  // [start, at)
+
+            word_t todo = g->frees[w];  // this word's free slots, one bit each, still to fill
+            word_t made = 0;            // the slots filled so far, one bit each
+
+            // The row being filled is [start, at) so far. It joins `made` when it is complete, so
+            // that the loop below only has to move a pointer. If a constructor throws half way,
+            // these say how far it got.
+            slot* start = first;
             slot* at = first;
-            const auto put = [&](slot* p, auto&&... args) {
-                alloc_traits::construct(alloc_, reinterpret_cast<T*>(p),
-                                        std::forward<decltype(args)>(args)...);
-            };
+
             try {
+                // Is every slot above the first free one also unused? Then this is new space.
                 if (g->words[w] >> lowest_bit(todo) == 0) {
                     do {
+                        // The next row of free slots: where it starts, and how long it is (or
+                        // how much of it we need). Rows end at the slots that hold markers.
                         const std::size_t b = lowest_bit(todo);
                         const std::size_t run =
                             std::min<size_type>(std::countr_one(todo >> b), left);
+
+                        // Construct an element in each slot of the row.
                         start = at = first + b;
                         for (slot* const end = start + run; at != end;) {
                             src([&](auto&&... args) {
@@ -1255,44 +1296,62 @@ private:
                                 ++at;
                             });
                         }
+
+                        // Row complete: note its slots as filled, and cross them off.
                         const word_t bits = low_bits(run) << b;
                         made |= bits;
                         todo &= ~bits;
                         left -= run;
                     } while (todo != 0 && left != 0);
                 } else {
+                    // Some slots above are in use, so these are gaps: fill one slot at a time.
                     do {
                         src([&](auto&&... args) {
+                            // Construct in the lowest free slot, then note it as filled
+                            // (x & (~x + 1) is the lowest set bit of x).
                             put(first + lowest_bit(todo),
                                 std::forward<decltype(args)>(args)...);
                             made |= todo & (~todo + 1);
                         });
-                        todo &= todo - 1;
+                        todo &= todo - 1;  // cross that slot off
                         --left;
                     } while (todo != 0 && left != 0);
                 }
             } catch (...) {
+                // A constructor or src threw. Keep the elements already made: add the part of the
+                // row that was finished, mark everything made as live, and pass the error on.
                 made |= low_bits(std::size_t(at - start)) << (start - first);
                 if (made != 0) {
                     mark_word_live(g, w, made);
                 }
                 throw;
             }
+
+            // This word is done: its new elements become part of the hive.
             mark_word_live(g, w, made);
-        } while (left != 0 && g->free_summary != 0);
+        } while (left != 0 && g->free_summary != 0);  // until all inserted, or the block is full
+
         return n - left;
     }
-    // The free slots `made` (not 0) of g's word w now hold elements.
+
+    // Record that the slots in `made` (one bit each, at least one) of block g's bitmap word w now
+    // hold elements.
     void mark_word_live(group* g, std::size_t w, word_t made) noexcept {
-        const std::size_t count = std::popcount(made);
+        // Mark the slots live, and note that this word has live slots.
         g->words[w] |= made;
         g->live_summary |= word_t(1) << w;
+
+        // Count the new elements, in the block and in the hive.
+        const std::size_t count = std::popcount(made);
         g->size = std::uint16_t(g->size + count);
         size_ += count;
+
+        // The slots are no longer free. If that was the word's last free slot, note that; if it
+        // was the block's last one, take the block off the list of blocks with room.
         if ((g->frees[w] &= ~made) == 0) {
             g->free_summary &= ~(word_t(1) << w);
             if (g->free_summary == 0) {
-                unlist_free(g);  // block now full
+                unlist_free(g);
             }
         }
     }

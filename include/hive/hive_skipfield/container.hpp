@@ -1225,6 +1225,8 @@ private:
     void insert_n(size_type n, Source src) {
         make_room(n);
         while (n != 0) {
+            // No erased slots to reuse, and unused slots at the end of the last block: fill those
+            // together. Otherwise insert one element, into an erased slot or a new block.
             if (!erased_ && tail_ && tail_->last != tail_->n) {
                 n -= append_run(tail_, n, src);
             } else {
@@ -1239,14 +1241,20 @@ private:
     // Precondition: g has unused slots at the end, and n > 0.
     template <class Source>
     size_type append_run(group* g, size_type n, Source& src) {
+        // The next unused slot holds a marker, not elements: step over it first.
         if (g->last == g->next_dead) {
             pass_dead_slot(g);  // no observable change if construct throws
         }
+
+        // The row to fill: from the first unused slot up to the next marker, or as much of that as
+        // we need.
         const std::size_t from = g->last;
         const std::size_t run = std::min<size_type>(n, g->next_dead - from);
         slot* const first = g->slots + from;
         slot* const end = first + run;
-        slot* at = first;
+        slot* at = first;  // the next slot to fill
+
+        // Construct an element in each slot of the row.
         try {
             while (at != end) {
                 src([&](auto&&... args) {
@@ -1256,9 +1264,12 @@ private:
                 });
             }
         } catch (...) {
+            // A constructor or src threw: keep the elements already made, and pass the error on.
             mark_run_live(g, std::size_t(at - first));
             throw;
         }
+
+        // The whole row is done: its elements become part of the hive.
         mark_run_live(g, run);
         return run;
     }
@@ -1268,10 +1279,16 @@ private:
         if (count == 0) {
             return;
         }
+        // A counter of 0 means "live". The counters are stored downwards in memory, so the last
+        // slot's counter comes first.
         const std::size_t to = g->last + count;
-        std::fill_n(&g->skip[to - 1], count, skip_t(0));  // the counters are stored downwards
+        std::fill_n(&g->skip[to - 1], count, skip_t(0));
+
+        // The unused slots now start after the new elements.
         g->last = skip_t(to);
         g->skip[to] = tail_len(g);
+
+        // Count the new elements, in the block and in the hive.
         g->size = skip_t(g->size + count);
         size_ += count;
     }
