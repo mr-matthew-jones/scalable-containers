@@ -1734,16 +1734,19 @@ about one million steps for four billion insertions.</p>
 index, which changes the layout of the hive or its blocks. The change is
 cheapest before implementations commit to an ABI.</p>
 <h2 data-number="3.1" id="alternatives-considered"><span class="header-section-number">3.1</span> Alternatives considered<a href="#alternatives-considered" class="self-link"></a></h2>
-<p>The bound could require constant time. However, our constant-time
-technique relies on pointer arithmetic that treats addresses as
-integers, so it requires a flat address space. Our implementation
-already supports allocators with fancy pointers, such as offset pointers
-into shared memory that each process maps at a different address. The
-mappings must differ by a multiple of the marker spacing, and pointers
-that hold more than an address are not supported. A radix tree keyed by
-block address would also give constant time, but it needs more memory
-and code. The logarithmic bound removes the quadratic behaviour on every
-platform.</p>
+<p>We could require constant time. However, our constant-time technique
+relies on pointer arithmetic that treats addresses as integers, so it
+requires a flat address space. Our implementation already supports
+allocators with fancy pointers, such as offset pointers into shared
+memory that each process maps at a different address. The mappings must
+differ by a multiple of the marker spacing, and pointers that hold more
+than an address are not supported.</p>
+<p>A radix tree keyed by block address would also give constant time,
+but it needs more memory and code. We know of no portable method that
+takes constant time in the worst case.</p>
+<p>The logarithmic bound avoids these issues. It still removes the
+quadratic behaviour on every platform, and the measurements above show
+that the improvement is large in practice.</p>
 <p>The bound could also stay as it is, leaving a faster lookup to
 implementations. Portable code could not rely on one, so it would have
 to store iterators at the expense of memory, accept slow erasure on some

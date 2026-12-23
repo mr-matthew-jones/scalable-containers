@@ -104,12 +104,17 @@ the hive or its blocks. The change is cheapest before implementations commit to 
 
 ## Alternatives considered
 
-The bound could require constant time. However, our constant-time technique relies on pointer arithmetic
-that treats addresses as integers, so it requires a flat address space. Our implementation already supports
+We could require constant time. However, our constant-time technique relies on pointer arithmetic that
+treats addresses as integers, so it requires a flat address space. Our implementation already supports
 allocators with fancy pointers, such as offset pointers into shared memory that each process maps at a
 different address. The mappings must differ by a multiple of the marker spacing, and pointers that hold more
-than an address are not supported. A radix tree keyed by block address would also give constant time, but it needs more memory
-and code. The logarithmic bound removes the quadratic behaviour on every platform.
+than an address are not supported.
+
+A radix tree keyed by block address would also give constant time, but it needs more memory and code. We
+know of no portable method that takes constant time in the worst case.
+
+The logarithmic bound avoids these issues. It still removes the quadratic behaviour on every platform, and
+the measurements above show that the improvement is large in practice.
 
 The bound could also stay as it is, leaving a faster lookup to implementations. Portable code could not
 rely on one, so it would have to store iterators at the expense of memory, accept slow erasure on some platforms, or use another container.
