@@ -32,8 +32,9 @@ closing that gap makes hive competitive for more use cases.
 
 The gap affects programs that rely on stable addresses. A common use case at scale is an application
 that inserts, iterates and erases frequently, in some balance, while other data structures hold
-pointers or handles to the elements. Sooner or later, such a program erases an element that it knows
-only by its pointer:
+pointers or handles to the elements. Some of these programs leave finished
+elements in place and mark them as dead. Others erase them to reuse the memory. To erase a large
+subset of the elements, such a program may hold only their pointers:
 
 ```cpp
 std::hive<T> hive = /* ... */;
