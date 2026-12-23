@@ -104,9 +104,11 @@ the hive or its blocks. The change is cheapest before implementations commit to 
 
 ## Alternatives considered
 
-The bound could require constant time. However, our constant-time technique converts pointers to integers and back, which is not portable. A radix tree
-keyed by block address would also give constant time, but it needs more memory and code. The logarithmic
-bound removes the quadratic behaviour on every platform.
+The bound could require constant time. However, our constant-time technique treats addresses as integers, so
+it requires a flat address space. It also restricts allocators with fancy pointers: these must convert to
+ordinary addresses, and if the memory is mapped at a different address, it may move only by a multiple of the
+marker spacing. A radix tree keyed by block address would also give constant time, but it needs more memory
+and code. The logarithmic bound removes the quadratic behaviour on every platform.
 
 The bound could also stay as it is, leaving a faster lookup to implementations. Portable code could not
 rely on one, so it would have to store iterators at the expense of memory, accept slow erasure on some platforms, or use another container.
