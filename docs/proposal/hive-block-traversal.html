@@ -1632,11 +1632,10 @@ divided 52.5 million elements in 25,008 blocks between 10 threads. With
 the same number of blocks for each thread, the busiest thread had 1.78
 times the average number of elements. Balancing by block size brought
 that to within 0.1% of the average.</p>
-<h2 data-number="2.3" id="measuring-fragmentation-and-tuning-block-limits"><span class="header-section-number">2.3</span> Measuring fragmentation and
-tuning block limits<a href="#measuring-fragmentation-and-tuning-block-limits" class="self-link"></a></h2>
+<h2 data-number="2.3" id="fragmentation-and-tuning"><span class="header-section-number">2.3</span> Fragmentation and tuning<a href="#fragmentation-and-tuning" class="self-link"></a></h2>
 <p>Users can already set block limits, with the constructors and
 <code class="sourceCode cpp">reshape<span class="op">()</span></code>,
-but they cannot see the effect.
+but they cannot directly measure the effect.
 <code class="sourceCode cpp">size<span class="op">()</span></code> and
 <code class="sourceCode cpp">capacity<span class="op">()</span></code>
 give only an average for the whole hive, which also counts empty

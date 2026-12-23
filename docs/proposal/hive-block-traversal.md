@@ -64,10 +64,10 @@ Balancing matters because erasure leaves blocks unevenly filled. We divided 52.5
 1.78 times the average number of elements. Balancing by block size brought that to within 0.1% of the
 average.
 
-## Measuring fragmentation and tuning block limits
+## Fragmentation and tuning
 
-Users can already set block limits, with the constructors and `reshape()`, but they cannot see the
-effect. `size()` and `capacity()` give only an average for the whole hive, which also counts empty
+Users can already set block limits, with the constructors and `reshape()`, but they cannot
+directly measure the effect. `size()` and `capacity()` give only an average for the whole hive, which also counts empty
 reserved blocks. The average is the same whether every block is half full, or half the blocks are full
 and the rest nearly empty.
 
