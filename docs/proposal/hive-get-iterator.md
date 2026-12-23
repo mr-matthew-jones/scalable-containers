@@ -104,8 +104,8 @@ the hive or its blocks. The change is cheapest before implementations commit to 
 
 ## Alternatives considered
 
-The bound could require constant time. However, our constant-time technique treats addresses as integers, so
-it requires a flat address space. It also restricts allocators with fancy pointers: these must convert to
+The bound could require constant time. However, our constant-time technique relies on pointer arithmetic
+that treats addresses as integers, so it requires a flat address space. It also restricts allocators with fancy pointers: these must convert to
 ordinary addresses, and if the memory is mapped at a different address, it may move only by a multiple of the
 marker spacing. A radix tree keyed by block address would also give constant time, but it needs more memory
 and code. The logarithmic bound removes the quadratic behaviour on every platform.
