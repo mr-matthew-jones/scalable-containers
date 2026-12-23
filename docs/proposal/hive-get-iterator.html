@@ -1594,8 +1594,8 @@ case at scale is an application that inserts, iterates and erases
 frequently, in some balance, while other data structures hold pointers
 or handles to the elements. Some of these programs leave finished
 elements in place and mark them as dead. Others erase them to reuse the
-memory. To erase a large subset of the elements, such a program may hold
-only their pointers:</p>
+memory. When erasing a large subset of the elements, such a program may
+have only their pointers:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span> hive <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>vector<span class="op">&lt;</span>T<span class="op">*&gt;</span> finished <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span>   <span class="co">// pointers to elements of hive</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
