@@ -8,12 +8,17 @@ amortised, and that constant is small: compact bit-level storage and cache-frien
 operations to a few nanoseconds typically and rarely more than about 100, tens of millions per
 second on one thread, whether a container holds a thousand elements or a billion.
 
-The library has two families. The **hives** are implementations of C++26 `std::hive` for objects
-that must never move, and they strengthen the C++26 requirements: turning a pointer back into an
-iterator (`get_iterator()`) takes constant time, where C++26 allows time linear in the number of
-active blocks. So plain element pointers can serve as handles. The **index containers** hold sets
-and maps of unsigned indices of up to 32 bits, such as vertex, element or particle numbers, in
-compact bit-level storage with ordered traversal and parallel loops.
+The library has two families. The **hives** implement C++26 `std::hive`, which balances fast
+insertion, erasure and iteration with compact memory and stable pointers: inserting or erasing never
+moves other elements. Many uses need only the speed and the compact memory. For those that also keep
+pointers to elements, the cost of turning a pointer back into an iterator (`get_iterator()`)
+matters: C++26 allows time linear in the number of active blocks, but it is logarithmic in
+`hive_simple` and constant in `hive`, so plain element pointers can serve as handles even in very
+large hives. The hives also extend the standard with optimised block traversal, through `for_each()`
+and `blocks()`, for faster loops and easy splitting across threads.
+
+The **index containers** hold sets and maps of unsigned indices of up to 32 bits, such as vertex,
+element or particle numbers, in compact bit-level storage with ordered traversal and parallel loops.
 
 Everything is header-only C++20 in namespace `mmj::containers` (C++23 library features are used
 where available), and depends only on the standard library, with optional oneTBB for parallel loops.

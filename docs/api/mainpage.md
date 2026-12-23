@@ -10,9 +10,10 @@ the API: each function documents its inputs, its result, its cost and its caveat
 
 ## The containers
 
-- **hive** (`hive/hive.hpp`): C++26 `std::hive` with constant-time `get_iterator()`, for objects
-  that must never move, so plain element pointers can serve as handles. Two layouts behind one
-  interface: mmj::containers::detail::hive_bitmap (the default and best all-rounder) and
+- **hive** (`hive/hive.hpp`): C++26 `std::hive`, balancing fast insertion, erasure and iteration
+  with compact memory and stable pointers, plus constant-time `get_iterator()`, so plain element
+  pointers can serve as handles, and optimised block traversal. Two layouts behind one interface:
+  mmj::containers::detail::hive_bitmap (the default and best all-rounder) and
   mmj::containers::detail::hive_skipfield (the fastest plain loops over full hives). Also
   mmj::containers::hive_simple, the short reference implementation, and
   mmj::containers::hive_checked, a wrapper that checks every iterator, for debugging.
