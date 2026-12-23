@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="mpark/wg21" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="dcterms.date" content="2026-12-22" />
+  <meta name="dcterms.date" content="2026-12-23" />
   <title>Block traversal for `std::hive`</title>
   <style>
 
@@ -1547,7 +1547,7 @@ background-color: #4b6345;
   </tr>
   <tr>
     <td>Date:</td>
-    <td>2026-12-22</td>
+    <td>2026-12-23</td>
   </tr>
   <tr>
     <td style="vertical-align:top">Project:</td>
@@ -1727,10 +1727,16 @@ within each task.</p>
 library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>),
 in a simple reference hive and in two optimised layouts, one based on
 bitmaps and the other on a skipfield.</p>
-<p><strong>Serial traversal.</strong> Summing a hive with room for 10
-million
+<p><strong>Serial traversal.</strong> The benchmark sums the elements of
+a hive with room for 10 million
 <code class="sourceCode cpp"><span class="dt">double</span></code>
-elements, in nanoseconds per element:</p>
+values. The table compares these two loops:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Loop over iterators</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">double</span> x <span class="op">:</span> h<span class="op">)</span> sum <span class="op">+=</span> x<span class="op">;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">// h.for_each</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>h<span class="op">.</span>for_each<span class="op">([&amp;](</span><span class="dt">double</span> x<span class="op">)</span> <span class="op">{</span> sum <span class="op">+=</span> x<span class="op">;</span> <span class="op">});</span></span></code></pre></div>
+<p>Times are in nanoseconds per element:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -1789,14 +1795,17 @@ elements, in nanoseconds per element:</p>
 </tbody>
 </table>
 </div>
-<p>On a second architecture the speed-ups were 1.1 to 2.6 times. Calling
-<code class="sourceCode cpp">b<span class="op">.</span>for_each</code>
-on each block of
-<code class="sourceCode cpp">blocks<span class="op">()</span></code>
-does the same work as
-<code class="sourceCode cpp">h<span class="op">.</span>for_each</code>.
-Nested loops that use the iterators of each block run at about the speed
-of a plain loop, so the gain comes from
+<p>On a second architecture the speed-ups were 1.1 to 2.6 times. We also
+timed two loops over
+<code class="sourceCode cpp">blocks<span class="op">()</span></code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Nested loop: about as fast as the loop over iterators</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">double</span> x <span class="op">:</span> b<span class="op">)</span> sum <span class="op">+=</span> x<span class="op">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">// b.for_each: about as fast as h.for_each</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>for_each<span class="op">([&amp;](</span><span class="dt">double</span> x<span class="op">)</span> <span class="op">{</span> sum <span class="op">+=</span> x<span class="op">;</span> <span class="op">});</span></span></code></pre></div>
+<p>The gain therefore comes from
 <code class="sourceCode cpp">for_each</code>, not from
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
 alone.</p>
@@ -1815,8 +1824,16 @@ them.</p>
 <code class="sourceCode cpp">blocks<span class="op">()</span></code> is
 convenient to use with common parallel libraries, because each block is
 an independent work item. Our library includes an example that uses
-Intel oneTBB. With 4 threads and a heavier loop body, it ran 2 to 4
-times faster than a serial loop over iterators.</p>
+Intel oneTBB. We compared these two loops, where
+<code class="sourceCode cpp">work</code> is a heavier function that
+updates one element:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Serial loop over iterators</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">double</span><span class="op">&amp;</span> x <span class="op">:</span> h<span class="op">)</span> work<span class="op">(</span>x<span class="op">);</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">// Parallel, one task for each block</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> blocks <span class="op">=</span> h<span class="op">.</span>blocks<span class="op">();</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>tbb<span class="op">::</span>parallel_for_each<span class="op">(</span>blocks<span class="op">.</span>begin<span class="op">(),</span> blocks<span class="op">.</span>end<span class="op">(),</span> <span class="op">[](</span><span class="kw">auto</span> b<span class="op">)</span> <span class="op">{</span> b<span class="op">.</span>for_each<span class="op">(</span>work<span class="op">);</span> <span class="op">});</span></span></code></pre></div>
+<p>With 4 threads, the parallel loop ran 2 to 4 times faster.</p>
 <div class="note">
 <p><span>[ <em>Note:</em> </span>Each time is the best of 5 repetitions.
 For details, see the <a href="https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md">library’s
@@ -1843,25 +1860,25 @@ each with the date of adoption.</p>
 <h2 data-number="5.1" id="part-1"><span class="header-section-number">5.1</span> Part 1<a href="#part-1" class="self-link"></a></h2>
 <p>Add to the class synopsis in [hive.overview]:</p>
 <div class="add">
-<div class="sourceCode" id="cb4"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>// [hive.blocks], block access</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>template&lt;bool Const&gt; class <em>block-view</em>;    // exposition only</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>// [hive.blocks], block access</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>template&lt;bool Const&gt; class <em>block-view</em>;    // exposition only</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
 </div>
 <p>Add a new subclause [hive.blocks] after [hive.operations]:</p>
 <div class="add">
-<div class="sourceCode" id="cb5"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>template&lt;class T, class Allocator&gt;</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>template&lt;bool Const&gt;</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>class hive&lt;T, Allocator&gt;::<em>block-view</em> {    // exposition only</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>public:</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  using iterator = conditional_t&lt;Const, hive::const_iterator, hive::iterator&gt;;</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  iterator begin() const noexcept;</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  iterator end() const noexcept;</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  size_type size() const noexcept;</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  bool empty() const noexcept { return size() == 0; }</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  size_type capacity() const noexcept;</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>};</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>template&lt;class T, class Allocator&gt;</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>template&lt;bool Const&gt;</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>class hive&lt;T, Allocator&gt;::<em>block-view</em> {    // exposition only</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>public:</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  using iterator = conditional_t&lt;Const, hive::const_iterator, hive::iterator&gt;;</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  iterator begin() const noexcept;</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  iterator end() const noexcept;</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  size_type size() const noexcept;</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  bool empty() const noexcept { return size() == 0; }</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  size_type capacity() const noexcept;</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>};</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-1" id="pnum-1" class="marginalized">1</a></span> An object of type
 <em><code class="sourceCode default cpp">block-view</code></em> obtained
 from a hive refers to one active block ([hive.overview]) of that hive.
@@ -1878,20 +1895,20 @@ trivially copyable and, in namespace
 synopsis has constant complexity. [<em>Note</em>: Incrementing or
 decrementing an iterator into the block takes amortized constant time
 ([iterator.requirements.general]). — <em>end note</em>]</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>iterator begin() const noexcept;</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>iterator end() const noexcept;</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>iterator begin() const noexcept;</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>iterator end() const noexcept;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-3" id="pnum-3" class="marginalized">3</a></span> <em>Returns</em>: Iterators such that
 [<code class="sourceCode default cpp">begin()</code>,
 <code class="sourceCode default cpp">end()</code>) is the range of
 elements in the block, in iteration order.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>size_type size() const noexcept;</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>size_type size() const noexcept;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-4" id="pnum-4" class="marginalized">4</a></span> <em>Returns</em>: The number of
 elements in the block.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>size_type capacity() const noexcept;</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>size_type capacity() const noexcept;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-5" id="pnum-5" class="marginalized">5</a></span> <em>Returns</em>: The number of
 elements that the block can hold.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() noexcept;</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><em>see below</em> blocks() const noexcept;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-6" id="pnum-6" class="marginalized">6</a></span> <em>Returns</em>: A range with one
 <em><code class="sourceCode default cpp">block-view</code></em> object
 for each active block of
@@ -1928,8 +1945,8 @@ iterators to its elements or changes their order.</p>
 <p>Add to the class synopsis in [hive.overview], and to
 [hive.operations]:</p>
 <div class="add">
-<div class="sourceCode" id="cb10"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f);</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f) const;</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f);</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; F for_each(F f) const;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-9" id="pnum-9" class="marginalized">1</a></span> <em>Preconditions</em>:
 <code class="sourceCode default cpp">F</code> meets the
 <em>Cpp17MoveConstructible</em> requirements. No invocation of
@@ -1947,7 +1964,7 @@ from <code class="sourceCode default cpp">*this</code>.</p>
 <em><code class="sourceCode cpp">block<span class="op">-</span>view</code></em>
 in [hive.blocks]:</p>
 <div class="add">
-<div class="sourceCode" id="cb11"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; void for_each(F&amp;&amp; f) const;</span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode default cpp"><code class="sourceCode default"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>template&lt;class F&gt; void for_each(F&amp;&amp; f) const;</span></code></pre></div>
 <p><span class="marginalizedparent"><a href="#pnum-13" id="pnum-13" class="marginalized">1</a></span> <em>Preconditions</em>: No invocation
 of <code class="sourceCode default cpp">f</code> inserts into or erases
 from the hive.</p>

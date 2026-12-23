@@ -1592,18 +1592,27 @@ and closing that gap makes hive competitive for more use cases.</p>
 <p>The gap affects programs that rely on stable addresses. A common use
 case at scale is an application that inserts, iterates and erases
 frequently, in some balance, while other data structures hold pointers
-or handles to the elements. Sooner or later, such a program erases an
-element that it knows only by its pointer:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> dead<span class="op">)</span> h<span class="op">.</span>erase<span class="op">(</span>h<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">));</span></span></code></pre></div>
+or handles to the elements. Some of these programs leave finished
+elements in place and mark them as dead. Others erase them to reuse the
+memory. When erasing a large subset of the elements, such a program may
+have only their pointers:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span> hive <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>vector<span class="op">&lt;</span>T<span class="op">*&gt;</span> finished <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span>   <span class="co">// pointers to elements of hive</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> finished<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> it <span class="op">=</span> hive<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">);</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    hive<span class="op">.</span>erase<span class="op">(</span>it<span class="op">);</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Examples are entities destroyed by handle, graph nodes unlinked by
 their neighbours, and mesh triangles removed during refinement.</p>
 <p><strong>The current bound makes this quadratic.</strong> The erasure
 takes constant time, but the lookup before it may search every block. A
 hive’s blocks have a maximum capacity, so the number of blocks grows in
 proportion to the number of elements. Erasing a fixed fraction of the
-elements this way therefore takes quadratic time: ten times the data
-takes about a hundred times as long, before cache effects make it worse.
-At scale, this rules out
+elements this way therefore takes quadratic time in the size of the
+hive. A hive ten times the size has ten times as many elements to erase,
+and each lookup may search ten times as many blocks, so the loop takes
+about a hundred times as long. At scale, this rules out
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>
 for programs that erase by pointer.</p>
 <p><strong>The workaround gives up compact memory.</strong> Portable
@@ -1613,7 +1622,8 @@ size of a pointer, and a separate table of iterators must be kept in
 step with the hive.</p>
 <p>No other operation on a single element is allowed to cost this much
 on every call. (<code class="sourceCode cpp">erase</code> may also take
-time linear in the blocks, but only when it empties one.)</p>
+time linear in the blocks, but only when it empties one, so that cost is
+normally amortised over the elements that the block held.)</p>
 <p><strong>A logarithmic bound removes the problem.</strong> Consider
 2<sup>32</sup> elements in blocks of 2<sup>16</sup>, which makes 65,536
 blocks. A search of the blocks may take up to 65,536 steps for each
@@ -1625,7 +1635,7 @@ Implementations are free to do better, and our bitmap and skipfield
 hives look up any element in constant time.</p>
 <p>The following times are per erasure in that loop, with a tenth of the
 elements in random order as
-<code class="sourceCode cpp">dead</code>:</p>
+<code class="sourceCode cpp">finished</code>:</p>
 <div class="table-wrapper">
 <table>
 <colgroup>
@@ -1729,6 +1739,12 @@ moves between hives, not on each insertion or erasure. Container
 complexity is stated in operations on the contained objects
 ([container.requirements.pre]), and updating the index performs
 none.</p>
+<p><strong>Updating the index costs little.</strong> Adding or removing
+a block is an infrequent path, and its cost is normally amortised over
+all the elements that the block holds. For example, inserting
+2<sup>32</sup> elements in blocks of 2<sup>16</sup> adds 65,536 blocks
+at about 16 steps each. That is about one million steps for four billion
+insertions.</p>
 <p><strong>Why not require constant time?</strong> The constant-time
 technique we use relies on converting pointers to integers and back,
 which is not portable. A radix tree keyed by block address would also
@@ -1736,8 +1752,9 @@ give constant time, but it needs more memory and code. The logarithmic
 bound removes the quadratic behaviour on every platform and leaves
 implementations free to do better.</p>
 <p><strong>Why not leave it to implementations?</strong> Portable code
-can rely only on the specified bound, so it would still need to store
-iterators.</p>
+can rely only on the specified bound. It would have to store iterators,
+at the expense of memory, or accept slow erasure on some platforms, or
+use another container.</p>
 <p><strong>ABI.</strong> An implementation that searches its blocks
 today would need to add an index, changing the layout of the hive or its
 blocks. The change is cheapest before implementations commit to an

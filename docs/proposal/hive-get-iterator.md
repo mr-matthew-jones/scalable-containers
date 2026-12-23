@@ -32,11 +32,18 @@ closing that gap makes hive competitive for more use cases.
 
 The gap affects programs that rely on stable addresses. A common use case at scale is an application
 that inserts, iterates and erases frequently, in some balance, while other data structures hold
-pointers or handles to the elements. Sooner or later, such a program erases an element that it knows
-only by its pointer:
+pointers or handles to the elements. Some of these programs leave finished
+elements in place and mark them as dead. Others erase them to reuse the memory. When erasing a
+large subset of the elements, such a program may have only their pointers:
 
 ```cpp
-for (T* p : dead) h.erase(h.get_iterator(p));
+std::hive<T> hive = /* ... */;
+std::vector<T*> finished = /* ... */;   // pointers to elements of hive
+
+for (T* p : finished) {
+    auto it = hive.get_iterator(p);
+    hive.erase(it);
+}
 ```
 
 Examples are entities destroyed by handle, graph nodes
@@ -45,15 +52,17 @@ unlinked by their neighbours, and mesh triangles removed during refinement.
 **The current bound makes this quadratic.** The erasure takes constant time, but
 the lookup before it may search every block. A hive's blocks have a maximum capacity, so the number of
 blocks grows in proportion to the number of elements. Erasing a fixed fraction of the elements this
-way therefore takes quadratic time: ten times the data takes about a hundred times as long, before cache
-effects make it worse. At scale, this rules out `std::hive` for programs that erase by pointer.
+way therefore takes quadratic time in the size of the hive. A hive ten times the size has ten times
+as many elements to erase, and each lookup may search ten times as many blocks, so the loop takes about
+a hundred times as long. At scale, this rules out `std::hive` for programs that erase by pointer.
 
 **The workaround gives up compact memory.** Portable code can avoid the lookup only by storing an
 iterator beside each pointer, or in place of it. An iterator is often two or three times the size of a
 pointer, and a separate table of iterators must be kept in step with the hive.
 
 No other operation on a single element is allowed to cost this much on every call. (`erase` may also
-take time linear in the blocks, but only when it empties one.)
+take time linear in the blocks, but only when it empties one, so that cost is normally amortised over
+the elements that the block held.)
 
 **A logarithmic bound removes the problem.** Consider 2^32^ elements in blocks of 2^16^, which makes
 65,536 blocks. A search of the blocks may take up to 65,536 steps for each lookup, but a balanced tree
@@ -64,7 +73,7 @@ handles in hives of any size.
 skipfield hives look up any element in constant time.
 
 The following times are per erasure in that loop, with a tenth of the elements in random order as
-`dead`:
+`finished`:
 
 | Lookup                                    | Element  | 1M elements | 10M elements | 100M elements |
 |-------------------------------------------|----------|------------:|-------------:|--------------:|
@@ -99,13 +108,19 @@ active, stops being active or moves between hives, not on each insertion or eras
 complexity is stated in operations on the contained objects (\[container.requirements.pre\]), and
 updating the index performs none.
 
+**Updating the index costs little.** Adding or removing a block is an infrequent path, and its cost is
+normally amortised over all the elements that the block holds. For example, inserting 2^32^ elements in
+blocks of 2^16^ adds 65,536 blocks at about 16 steps each. That is about one million steps for four
+billion insertions.
+
 **Why not require constant time?** The constant-time technique we use relies on converting pointers
 to integers and back, which is not portable. A radix tree keyed by block address would also give
 constant time, but it needs more memory and code. The logarithmic bound removes the quadratic behaviour
 on every platform and leaves implementations free to do better.
 
-**Why not leave it to implementations?** Portable code can rely only on the specified bound, so it
-would still need to store iterators.
+**Why not leave it to implementations?** Portable code can rely only on the specified bound.
+It would have to store iterators, at the expense of memory, or accept slow erasure on some platforms,
+or use another container.
 
 **ABI.** An implementation that searches its blocks today would need to add an index, changing the
 layout of the hive or its blocks. The change is cheapest before implementations commit to an ABI.
