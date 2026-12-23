@@ -16,14 +16,16 @@ toc: false
 `std::hive` stores its elements in blocks, but a program cannot see where one block ends and the
 next begins. This paper proposes two additions:
 
-1. **`blocks()`**: the active blocks, as a range of small views.
-2. **`for_each(f)`**: a member that visits every element, where `f` may not insert or erase.
+1. `blocks()`: the active blocks, as a range of small views.
+2. `for_each(f)`: a member that visits every element, where `f` may not insert or erase.
 
-The two parts are independent and can be voted on separately. Neither changes the existing interface
-of `std::hive`. With `blocks()`, a program can divide a hive between threads without sharing blocks.
-With `for_each`, it can visit elements faster than with a loop over iterators. The gain was 1.5 times
-or more in five of the six cases we measured. `blocks()` also shows how full each block is, which programs need in order
-to tune block limits and cannot find out today.
+The two parts are independent and can be voted on separately. Neither changes the existing interface of
+`std::hive`.
+
+With `for_each`, a program can visit elements faster than with a loop over iterators. In hives that were at
+least 40% full, it was typically about twice as fast in our benchmarks: 1.5 to 2.2 times in seven of the eight
+cases. The gains were smaller in sparser hives. With `blocks()`, a program can divide a hive between threads
+without sharing blocks. It can also see how full each block is, which it needs in order to tune block limits.
 
 ```cpp
 h.for_each([](particle& p) { p.advance(dt); });         // the whole hive, serially
@@ -34,48 +36,53 @@ for (auto b : h.blocks())                               // block by block
 
 # Motivation
 
-## Dividing a hive between threads
-
-A hive's iterators are bidirectional, so splitting it into equal parts means stepping through it, and
-the resulting parts can start or end in the middle of a block. Blocks are a better unit of work:
-
-- **No sharing.** Tasks that hold different blocks share no block and none of its bookkeeping.
-- **Known sizes.** Each block reports its number of elements in constant time, so work can be
-  balanced in one pass over the blocks, without visiting an element.
-
-Balancing matters because erasure leaves blocks unevenly filled. In our example with 52.5 million
-elements in 25,008 blocks and 10 threads, giving each thread the same number of blocks left the
-busiest with 1.78 times the average number of elements. Balancing by block size reduced that to
-within 0.1% of the average.
-
 ## Faster serial traversal
 
-A hive's iterators stay valid when other elements are inserted or erased, so a loop body may do
-either. Each `++` must therefore read the block's current state, and the compiler can remove that
-work only if it can prove that the body leaves the hive alone. It often cannot, for example when
-the body calls a function it cannot see.
+A hive's iterators stay valid when other elements are inserted or erased, so in general a loop body is
+permitted to do either. Each iterator increment must therefore read the block's current state. The compiler
+can remove that work only if it can prove that the body leaves the hive alone. Often it cannot, for example
+when the body calls a function that it cannot see.
 
-If `f` promises not to insert or erase, the implementation can run a simple loop over each block. A
-full block can be visited as a plain array, and a partly filled one by scanning a bitmap or
-skipfield many slots at a time.
+With `for_each(f)`, however, `f` promises not to insert or erase. The implementation can then run a simpler
+loop over each block, and cache state that is known not to change. It can visit a full block as a plain
+array, and a partly filled one by scanning a bitmap or skipfield many slots at a time.
 
-## Measuring fragmentation and tuning block limits
+In our benchmarks, `for_each` was typically about twice as fast as a loop over iterators in hives that were at
+least 40% full.
 
-Users can already set block limits, with the constructors and `reshape()`, but they cannot see the
-effect. `size()` and `capacity()` describe the whole hive: they give one average, which also counts
-empty reserved blocks. They cannot tell a hive whose blocks are all half full from one in which half
-the blocks are full and the rest nearly empty.
+## Efficient parallel traversal
 
-`b.size()` and `b.capacity()` give the load factor of each block, and `blocks().size()` the number
-of blocks, without visiting an element:
+A hive's iterators do not expose its blocks, so a program cannot divide the work along block boundaries.
+With `blocks()` it can, which makes parallel traversal efficient even over a large hive:
+
+- tasks that work on different blocks share no block and none of its bookkeeping; and
+- each block reports its size in constant time in the worst case, so a program can balance the work, and
+  prepare auxiliary or output buffers, before it visits any element.
+
+Balancing matters because erasure leaves blocks unevenly filled. We divided 52.5 million elements in
+25,008 blocks between 10 threads. With the same number of blocks for each thread, the busiest thread had
+1.78 times the average number of elements. Balancing by block size brought that to within 0.1% of the
+average.
+
+## Fragmentation and tuning
+
+Users can already set block limits, with the constructors and `reshape()`, but they cannot directly measure
+the effect. `size()` and `capacity()` give only an average for the whole hive, which also counts empty
+reserved blocks. The average is the same whether every block is half full, or half the blocks are full and the
+rest nearly empty. A program could estimate density from the addresses of the elements, but it would have to
+visit every element, and the result would not relate to blocks.
+
+With the proposed block interface, a program can read `b.size()` and `b.capacity()` directly. From these it can
+calculate the load factor of each block, and fragmentation statistics for the hive, without visiting any
+element. For example, this counts the blocks that are less than a quarter full:
 
 ```cpp
 auto sparse = std::ranges::count_if(h.blocks(),
     [](auto b) { return b.size() < b.capacity() / 4; });
 ```
 
-A program can use this to choose limits from the block sizes and occupancy it sees in practice, and
-to decide when compacting with `shrink_to_fit()` or `reshape()` is worthwhile.
+A program can use this to refine block limits, and to decide when compacting with `shrink_to_fit()` or
+`reshape()` is worthwhile.
 
 # Proposal
 
@@ -89,38 +96,48 @@ for (auto b : h.blocks()) {
 }
 ```
 
-`blocks()` returns the active blocks in iteration order. The range knows its size, and visiting
-every block's elements in turn gives the same sequence as iterating over the hive.
+`blocks()` returns the active blocks in iteration order, as a range that knows its size. Visiting every
+block's elements in turn gives the same sequence as iterating over the hive.
 
-- **Active blocks only.** The standard already divides a hive's blocks into active blocks, which
-  contain elements, and reserved blocks, which do not. Reserved blocks have nothing to traverse, so
-  `blocks()` leaves them out and no block view is ever empty. Their total capacity is still
-  available, as `h.capacity()` less the sum of `b.capacity()`.
-- **It fits the existing model.** The standard already states complexity in terms of active blocks
-  and lets users limit their capacity. The unordered containers offer a similar view
-  of their buckets.
-- **Every step takes constant time.** Moving to the next block takes constant time, however many
-  elements or erased slots the current block has. The iterators within a block are the hive's own
-  iterators, so incrementing them takes amortized constant time, as the standard requires of every
-  iterator. In our three implementations, both steps take constant time in the worst case.
-- **The members are fixed, but the type has no public name.** The wording defines the block view as an
-  exposition-only class, as the standard does for the iterators of many views. Programs can rely on
-  its members and use `auto` for its type. Implementations choose what it stores, so slots, bitmaps
-  and skipfields stay hidden.
-- **Why not a callback?** A range also works with standard algorithms and parallel libraries.
-- **It costs little.** The implementation must keep a count of active blocks.
+The design has three main properties:
+
+- the range contains active blocks only;
+- moving to the next block takes constant time in the worst case; and
+- the members of a block view are specified, but its type has no public name.
+
+The standard already distinguishes *active* blocks, which contain elements, from *reserved* blocks, which
+do not. Reserved blocks have nothing to traverse, so `blocks()` leaves them out and no block view is ever
+empty. Their total capacity is `h.capacity()` less the sum of `b.capacity()`. The implementation must keep
+a count of active blocks.
+
+Moving to the next block takes constant time on every call, not just amortised constant time. The iterators
+within a block are the hive's own, so incrementing them takes *amortised* constant time, as the standard
+requires of every iterator. In our three implementations, both steps take constant time in the worst case.
+
+The wording defines the block view as an exposition-only class. Programs can rely on its members and use
+`auto` for its type. Implementations choose what it stores, so slots, bitmaps and skipfields stay hidden.
+
+This fits the existing model of `std::hive`, which already states complexity in terms of active blocks and
+lets users limit their capacity. The unordered containers offer a similar view of their buckets. We chose
+a range instead of a callback because a range also works with standard algorithms and parallel libraries.
 
 ## Part 2: `for_each(f)`
 
-`h.for_each(f)` calls `f` on every element in iteration order and returns `f`, like
-`std::for_each`. The difference is the precondition that `f` does not insert into or erase from
-the hive. `f` may still modify the elements.
+`h.for_each(f)` calls `f` on every element in iteration order and returns `f`, like `std::for_each`.
+The difference is a precondition: `f` must not insert into or erase from the hive. It may still modify
+the elements.
 
-- **Why a member?** The hive's structure is needed to make it fast, as with `list::sort`. A free
-  function would not be found by a call to `std::ranges::for_each`.
-- **Why not improve `std::for_each`?** A library could special-case its own hive, as libc++ does for
-  `deque`, which it visits one segment at a time. However, nothing states that `f` leaves the hive
-  alone, and a third-party hive has no portable way to take part.
+We considered two alternatives to a member function:
+
+- a free function; and
+- a faster `std::for_each` for hives.
+
+The hive's structure is needed to make the traversal fast, so a member is appropriate, as with
+`list::sort`. A free function would not be found by a call to `std::ranges::for_each`.
+
+A library could special-case its own hive in `std::for_each`, as libc++ does for `deque`, which it visits
+one segment at a time. However, nothing states that `f` leaves the hive alone, and a third-party hive has
+no portable way to take part.
 
 If both parts are adopted, each block view also has `b.for_each(f)`, with the same precondition.
 That gives parallel code the fast loop within each task.
@@ -132,8 +149,10 @@ Both parts are implemented and tested in the Scalable Containers library
 in a simple reference hive and in two optimised layouts, one based on bitmaps and the other on a
 skipfield.
 
-**Serial traversal.** The benchmark sums the elements of a hive with room for 10 million `double`
-values. The table compares these two loops:
+## Serial traversal
+
+The benchmark sums the elements of a hive with room for 10 million `double`
+values. Occupancy is the proportion of slots that hold an element. The table compares these two loops:
 
 ```cpp
 // Loop over iterators
@@ -145,16 +164,23 @@ h.for_each([&](double x) { sum += x; });
 
 Times are in nanoseconds per element:
 
-| Hive                 | Loop over iterators | `h.for_each` | Speed-up |
-|----------------------|--------------------:|-------------:|---------:|
-| Bitmap, full         | 3.10                | 0.57         | 5.5×     |
-| Bitmap, half full    | 2.23                | 0.88         | 2.5×     |
-| Bitmap, 10% full     | 5.24                | 2.29         | 2.3×     |
-| Skipfield, full      | 1.22                | 0.57         | 2.2×     |
-| Skipfield, half full | 3.40                | 1.44         | 2.4×     |
-| Skipfield, 10% full  | 4.13                | 3.40         | 1.2×     |
+| Hive      | Occupancy | Loop over iterators | `h.for_each` | Speed-up |
+|-----------|----------:|--------------------:|-------------:|---------:|
+| Bitmap    |      100% |                1.07 |         0.51 |     2.1× |
+| Bitmap    |       80% |                1.28 |         0.66 |     1.9× |
+| Bitmap    |       60% |                1.36 |         0.71 |     1.9× |
+| Bitmap    |       40% |                1.62 |         1.03 |     1.6× |
+| Bitmap    |       20% |                2.74 |         2.18 |     1.3× |
+| Bitmap    |       10% |                6.17 |         4.12 |     1.5× |
+| Skipfield |      100% |                0.67 |         0.55 |     1.2× |
+| Skipfield |       80% |                1.80 |         0.82 |     2.2× |
+| Skipfield |       60% |                1.85 |         0.91 |     2.0× |
+| Skipfield |       40% |                2.01 |         1.30 |     1.5× |
+| Skipfield |       20% |                2.48 |         2.41 |     1.0× |
+| Skipfield |       10% |                4.55 |         4.15 |     1.1× |
 
-On a second architecture the speed-ups were 1.1 to 2.6 times. We also timed two loops over
+Most of the gain is in hives that are at least 40% full. On a second architecture the speed-ups were 1.1 to
+2.7 times. We also timed two loops over
 `blocks()`:
 
 ```cpp
@@ -169,15 +195,18 @@ for (auto b : h.blocks())
 
 The gain therefore comes from `for_each`, not from `blocks()` alone.
 
-**What `for_each` makes possible.** Because `for_each` controls the whole loop over a block, an
-implementation can choose a loop suited to dense or sparse blocks, use heuristics to improve branch
-prediction and cache prefetching, and process the bitmap or skipfield with vector instructions to
-reduce branch mispredictions. A public loop over a block's iterators advances one element at a time,
-so it leaves little room for these. Our library uses all of them. How much each one helps depends on
-the processor, but together they give the speed-ups above. Our proposal permits these
-optimisations but does not require them.
+`for_each` controls the whole loop over a block. An implementation can therefore choose a loop at run
+time to suit dense or sparse blocks, use heuristics to improve branch prediction and cache prefetching,
+and process the bitmap or skipfield many slots at a time, for example with vector instructions, to reduce
+branch mispredictions. By contrast, a standard iterator loop in the client advances one element at a time,
+which makes these optimisations difficult. Our two optimised layouts apply all of these techniques between
+them. In combination, they give the speed-ups above on this benchmark.
 
-**Parallel traversal.** `blocks()` is convenient to use with common parallel libraries, because each
+Our proposal permits these optimisations but does not require them.
+
+## Parallel traversal
+
+`blocks()` is convenient to use with common parallel libraries, because each
 block is an independent work item. Our library includes an example that uses Intel oneTBB. We
 compared these two loops, where `work` is a heavier function that updates one element:
 
@@ -197,11 +226,15 @@ Each time is the best of 5 repetitions. For details, see the
 [library's benchmarks](https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md), which cover x86-64 and ARM.
 :::
 
-**Diagnostic checks.** Both parts are compatible with diagnostic layers. Our library includes a
+## Diagnostic checks
+
+Both parts are compatible with diagnostic layers. Our library includes a
 checked hive that detects an insertion or erasure made inside `for_each`, which would otherwise be
 undefined behaviour.
 
-**Related work.** The library also implements the sister proposal, "Logarithmic `get_iterator` for
+## Related work
+
+The library also implements the sister proposal, "Logarithmic `get_iterator` for
 `std::hive`". The two form a collection of hive improvements, and each can be adopted without the other.
 
 # Wording
@@ -278,8 +311,8 @@ size_type capacity() const noexcept;
 iteration order. Its reference type is _`block-view`_`<false>` for the first overload and
 _`block-view`_`<true>` for the second. Its type, in namespace `ranges`, models `view`, `borrowed_range`, `forward_range`,
 `common_range` and `sized_range`. Concatenating the elements
-of these objects in order yields \[`begin()`, `end()`). [*Note*: Reserved blocks are not included, so no _`block-view`_ in the
-range is empty. --- *end note*]
+of these objects in order yields \[`begin()`, `end()`). For each _`block-view`_ object `b` in the range,
+`b.size() > 0` is `true`. [*Note*: Reserved blocks are not included. --- *end note*]
 
 [#]{.pnum} _Complexity_: Constant. For the returned range, obtaining its size, calling `begin()` or
 `end()`, and incrementing or dereferencing its iterators each have constant complexity.

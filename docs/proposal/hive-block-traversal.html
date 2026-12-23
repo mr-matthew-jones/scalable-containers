@@ -1574,79 +1574,87 @@ background-color: #4b6345;
 stores its elements in blocks, but a program cannot see where one block
 ends and the next begins. This paper proposes two additions:</p>
 <ol type="1">
-<li><strong><code class="sourceCode cpp">blocks<span class="op">()</span></code></strong>:
+<li><code class="sourceCode cpp">blocks<span class="op">()</span></code>:
 the active blocks, as a range of small views.</li>
-<li><strong><code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code></strong>:
+<li><code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>:
 a member that visits every element, where
 <code class="sourceCode cpp">f</code> may not insert or erase.</li>
 </ol>
 <p>The two parts are independent and can be voted on separately. Neither
 changes the existing interface of
-<code class="sourceCode cpp">std<span class="op">::</span>hive</code>.
-With
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>.</p>
+<p>With <code class="sourceCode cpp">for_each</code>, a program can
+visit elements faster than with a loop over iterators. In hives that
+were at least 40% full, it was typically about twice as fast in our
+benchmarks: 1.5 to 2.2 times in seven of the eight cases. The gains were
+smaller in sparser hives. With
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>, a
-program can divide a hive between threads without sharing blocks. With
-<code class="sourceCode cpp">for_each</code>, it can visit elements
-faster than with a loop over iterators. The gain was 1.5 times or more
-in five of the six cases we measured.
-<code class="sourceCode cpp">blocks<span class="op">()</span></code>
-also shows how full each block is, which programs need in order to tune
-block limits and cannot find out today.</p>
+program can divide a hive between threads without sharing blocks. It can
+also see how full each block is, which it needs in order to tune block
+limits.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>h<span class="op">.</span>for_each<span class="op">([](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>advance<span class="op">(</span>dt<span class="op">);</span> <span class="op">});</span>         <span class="co">// the whole hive, serially</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span>                               <span class="co">// block by block</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>for_each<span class="op">([](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>advance<span class="op">(</span>dt<span class="op">);</span> <span class="op">});</span></span></code></pre></div>
 <h1 data-number="2" id="motivation"><span class="header-section-number">2</span> Motivation<a href="#motivation" class="self-link"></a></h1>
-<h2 data-number="2.1" id="dividing-a-hive-between-threads"><span class="header-section-number">2.1</span> Dividing a hive between
-threads<a href="#dividing-a-hive-between-threads" class="self-link"></a></h2>
-<p>A hive’s iterators are bidirectional, so splitting it into equal
-parts means stepping through it, and the resulting parts can start or
-end in the middle of a block. Blocks are a better unit of work:</p>
-<ul>
-<li><strong>No sharing.</strong> Tasks that hold different blocks share
-no block and none of its bookkeeping.</li>
-<li><strong>Known sizes.</strong> Each block reports its number of
-elements in constant time, so work can be balanced in one pass over the
-blocks, without visiting an element.</li>
-</ul>
-<p>Balancing matters because erasure leaves blocks unevenly filled. In
-our example with 52.5 million elements in 25,008 blocks and 10 threads,
-giving each thread the same number of blocks left the busiest with 1.78
-times the average number of elements. Balancing by block size reduced
-that to within 0.1% of the average.</p>
-<h2 data-number="2.2" id="faster-serial-traversal"><span class="header-section-number">2.2</span> Faster serial traversal<a href="#faster-serial-traversal" class="self-link"></a></h2>
+<h2 data-number="2.1" id="faster-serial-traversal"><span class="header-section-number">2.1</span> Faster serial traversal<a href="#faster-serial-traversal" class="self-link"></a></h2>
 <p>A hive’s iterators stay valid when other elements are inserted or
-erased, so a loop body may do either. Each
-<code class="sourceCode cpp"><span class="op">++</span></code> must
-therefore read the block’s current state, and the compiler can remove
-that work only if it can prove that the body leaves the hive alone. It
-often cannot, for example when the body calls a function it cannot
-see.</p>
-<p>If <code class="sourceCode cpp">f</code> promises not to insert or
-erase, the implementation can run a simple loop over each block. A full
-block can be visited as a plain array, and a partly filled one by
-scanning a bitmap or skipfield many slots at a time.</p>
-<h2 data-number="2.3" id="measuring-fragmentation-and-tuning-block-limits"><span class="header-section-number">2.3</span> Measuring fragmentation and
-tuning block limits<a href="#measuring-fragmentation-and-tuning-block-limits" class="self-link"></a></h2>
+erased, so in general a loop body is permitted to do either. Each
+iterator increment must therefore read the block’s current state. The
+compiler can remove that work only if it can prove that the body leaves
+the hive alone. Often it cannot, for example when the body calls a
+function that it cannot see.</p>
+<p>With
+<code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>,
+however, <code class="sourceCode cpp">f</code> promises not to insert or
+erase. The implementation can then run a simpler loop over each block,
+and cache state that is known not to change. It can visit a full block
+as a plain array, and a partly filled one by scanning a bitmap or
+skipfield many slots at a time.</p>
+<p>In our benchmarks, <code class="sourceCode cpp">for_each</code> was
+typically about twice as fast as a loop over iterators in hives that
+were at least 40% full.</p>
+<h2 data-number="2.2" id="efficient-parallel-traversal"><span class="header-section-number">2.2</span> Efficient parallel traversal<a href="#efficient-parallel-traversal" class="self-link"></a></h2>
+<p>A hive’s iterators do not expose its blocks, so a program cannot
+divide the work along block boundaries. With
+<code class="sourceCode cpp">blocks<span class="op">()</span></code> it
+can, which makes parallel traversal efficient even over a large
+hive:</p>
+<ul>
+<li>tasks that work on different blocks share no block and none of its
+bookkeeping; and</li>
+<li>each block reports its size in constant time in the worst case, so a
+program can balance the work, and prepare auxiliary or output buffers,
+before it visits any element.</li>
+</ul>
+<p>Balancing matters because erasure leaves blocks unevenly filled. We
+divided 52.5 million elements in 25,008 blocks between 10 threads. With
+the same number of blocks for each thread, the busiest thread had 1.78
+times the average number of elements. Balancing by block size brought
+that to within 0.1% of the average.</p>
+<h2 data-number="2.3" id="fragmentation-and-tuning"><span class="header-section-number">2.3</span> Fragmentation and tuning<a href="#fragmentation-and-tuning" class="self-link"></a></h2>
 <p>Users can already set block limits, with the constructors and
 <code class="sourceCode cpp">reshape<span class="op">()</span></code>,
-but they cannot see the effect.
+but they cannot directly measure the effect.
 <code class="sourceCode cpp">size<span class="op">()</span></code> and
 <code class="sourceCode cpp">capacity<span class="op">()</span></code>
-describe the whole hive: they give one average, which also counts empty
-reserved blocks. They cannot tell a hive whose blocks are all half full
-from one in which half the blocks are full and the rest nearly
-empty.</p>
-<p><code class="sourceCode cpp">b<span class="op">.</span>size<span class="op">()</span></code>
+give only an average for the whole hive, which also counts empty
+reserved blocks. The average is the same whether every block is half
+full, or half the blocks are full and the rest nearly empty. A program
+could estimate density from the addresses of the elements, but it would
+have to visit every element, and the result would not relate to
+blocks.</p>
+<p>With the proposed block interface, a program can read
+<code class="sourceCode cpp">b<span class="op">.</span>size<span class="op">()</span></code>
 and
 <code class="sourceCode cpp">b<span class="op">.</span>capacity<span class="op">()</span></code>
-give the load factor of each block, and
-<code class="sourceCode cpp">blocks<span class="op">().</span>size<span class="op">()</span></code>
-the number of blocks, without visiting an element:</p>
+directly. From these it can calculate the load factor of each block, and
+fragmentation statistics for the hive, without visiting any element. For
+example, this counts the blocks that are less than a quarter full:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> sparse <span class="op">=</span> std<span class="op">::</span>ranges<span class="op">::</span>count_if<span class="op">(</span>h<span class="op">.</span>blocks<span class="op">(),</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">[](</span><span class="kw">auto</span> b<span class="op">)</span> <span class="op">{</span> <span class="cf">return</span> b<span class="op">.</span>size<span class="op">()</span> <span class="op">&lt;</span> b<span class="op">.</span>capacity<span class="op">()</span> <span class="op">/</span> <span class="dv">4</span><span class="op">;</span> <span class="op">});</span></span></code></pre></div>
-<p>A program can use this to choose limits from the block sizes and
-occupancy it sees in practice, and to decide when compacting with
+<p>A program can use this to refine block limits, and to decide when
+compacting with
 <code class="sourceCode cpp">shrink_to_fit<span class="op">()</span></code>
 or <code class="sourceCode cpp">reshape<span class="op">()</span></code>
 is worthwhile.</p>
@@ -1659,65 +1667,69 @@ is worthwhile.</p>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>capacity<span class="op">();</span>         <span class="co">// elements the block can hold</span></span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p><code class="sourceCode cpp">blocks<span class="op">()</span></code>
-returns the active blocks in iteration order. The range knows its size,
-and visiting every block’s elements in turn gives the same sequence as
+returns the active blocks in iteration order, as a range that knows its
+size. Visiting every block’s elements in turn gives the same sequence as
 iterating over the hive.</p>
+<p>The design has three main properties:</p>
 <ul>
-<li><strong>Active blocks only.</strong> The standard already divides a
-hive’s blocks into active blocks, which contain elements, and reserved
-blocks, which do not. Reserved blocks have nothing to traverse, so
+<li>the range contains active blocks only;</li>
+<li>moving to the next block takes constant time in the worst case;
+and</li>
+<li>the members of a block view are specified, but its type has no
+public name.</li>
+</ul>
+<p>The standard already distinguishes <em>active</em> blocks, which
+contain elements, from <em>reserved</em> blocks, which do not. Reserved
+blocks have nothing to traverse, so
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
 leaves them out and no block view is ever empty. Their total capacity is
-still available, as
 <code class="sourceCode cpp">h<span class="op">.</span>capacity<span class="op">()</span></code>
 less the sum of
-<code class="sourceCode cpp">b<span class="op">.</span>capacity<span class="op">()</span></code>.</li>
-<li><strong>It fits the existing model.</strong> The standard already
-states complexity in terms of active blocks and lets users limit their
-capacity. The unordered containers offer a similar view of their
-buckets.</li>
-<li><strong>Every step takes constant time.</strong> Moving to the next
-block takes constant time, however many elements or erased slots the
-current block has. The iterators within a block are the hive’s own
-iterators, so incrementing them takes amortized constant time, as the
+<code class="sourceCode cpp">b<span class="op">.</span>capacity<span class="op">()</span></code>.
+The implementation must keep a count of active blocks.</p>
+<p>Moving to the next block takes constant time on every call, not just
+amortised constant time. The iterators within a block are the hive’s
+own, so incrementing them takes <em>amortised</em> constant time, as the
 standard requires of every iterator. In our three implementations, both
-steps take constant time in the worst case.</li>
-<li><strong>The members are fixed, but the type has no public
-name.</strong> The wording defines the block view as an exposition-only
-class, as the standard does for the iterators of many views. Programs
-can rely on its members and use
+steps take constant time in the worst case.</p>
+<p>The wording defines the block view as an exposition-only class.
+Programs can rely on its members and use
 <code class="sourceCode cpp"><span class="kw">auto</span></code> for its
 type. Implementations choose what it stores, so slots, bitmaps and
-skipfields stay hidden.</li>
-<li><strong>Why not a callback?</strong> A range also works with
-standard algorithms and parallel libraries.</li>
-<li><strong>It costs little.</strong> The implementation must keep a
-count of active blocks.</li>
-</ul>
+skipfields stay hidden.</p>
+<p>This fits the existing model of
+<code class="sourceCode cpp">std<span class="op">::</span>hive</code>,
+which already states complexity in terms of active blocks and lets users
+limit their capacity. The unordered containers offer a similar view of
+their buckets. We chose a range instead of a callback because a range
+also works with standard algorithms and parallel libraries.</p>
 <h2 data-number="3.2" id="part-2-for_eachf"><span class="header-section-number">3.2</span> Part 2:
 <code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code><a href="#part-2-for_eachf" class="self-link"></a></h2>
 <p><code class="sourceCode cpp">h<span class="op">.</span>for_each<span class="op">(</span>f<span class="op">)</span></code>
 calls <code class="sourceCode cpp">f</code> on every element in
 iteration order and returns <code class="sourceCode cpp">f</code>, like
 <code class="sourceCode cpp">std<span class="op">::</span>for_each</code>.
-The difference is the precondition that
-<code class="sourceCode cpp">f</code> does not insert into or erase from
-the hive. <code class="sourceCode cpp">f</code> may still modify the
+The difference is a precondition: <code class="sourceCode cpp">f</code>
+must not insert into or erase from the hive. It may still modify the
 elements.</p>
+<p>We considered two alternatives to a member function:</p>
 <ul>
-<li><strong>Why a member?</strong> The hive’s structure is needed to
-make it fast, as with
+<li>a free function; and</li>
+<li>a faster
+<code class="sourceCode cpp">std<span class="op">::</span>for_each</code>
+for hives.</li>
+</ul>
+<p>The hive’s structure is needed to make the traversal fast, so a
+member is appropriate, as with
 <code class="sourceCode cpp">list<span class="op">::</span>sort</code>.
 A free function would not be found by a call to
-<code class="sourceCode cpp">std<span class="op">::</span>ranges<span class="op">::</span>for_each</code>.</li>
-<li><strong>Why not improve
-<code class="sourceCode cpp">std<span class="op">::</span>for_each</code>?</strong>
-A library could special-case its own hive, as libc++ does for
-<code class="sourceCode cpp">deque</code>, which it visits one segment
-at a time. However, nothing states that
+<code class="sourceCode cpp">std<span class="op">::</span>ranges<span class="op">::</span>for_each</code>.</p>
+<p>A library could special-case its own hive in
+<code class="sourceCode cpp">std<span class="op">::</span>for_each</code>,
+as libc++ does for <code class="sourceCode cpp">deque</code>, which it
+visits one segment at a time. However, nothing states that
 <code class="sourceCode cpp">f</code> leaves the hive alone, and a
-third-party hive has no portable way to take part.</li>
-</ul>
+third-party hive has no portable way to take part.</p>
 <p>If both parts are adopted, each block view also has
 <code class="sourceCode cpp">b<span class="op">.</span>for_each<span class="op">(</span>f<span class="op">)</span></code>,
 with the same precondition. That gives parallel code the fast loop
@@ -1727,10 +1739,11 @@ within each task.</p>
 library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>),
 in a simple reference hive and in two optimised layouts, one based on
 bitmaps and the other on a skipfield.</p>
-<p><strong>Serial traversal.</strong> The benchmark sums the elements of
-a hive with room for 10 million
+<h2 data-number="4.1" id="serial-traversal"><span class="header-section-number">4.1</span> Serial traversal<a href="#serial-traversal" class="self-link"></a></h2>
+<p>The benchmark sums the elements of a hive with room for 10 million
 <code class="sourceCode cpp"><span class="dt">double</span></code>
-values. The table compares these two loops:</p>
+values. Occupancy is the proportion of slots that hold an element. The
+table compares these two loops:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Loop over iterators</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">double</span> x <span class="op">:</span> h<span class="op">)</span> sum <span class="op">+=</span> x<span class="op">;</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1739,10 +1752,20 @@ values. The table compares these two loops:</p>
 <p>Times are in nanoseconds per element:</p>
 <div class="table-wrapper">
 <table>
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 31%" />
+<col style="width: 20%" />
+<col style="width: 14%" />
+</colgroup>
 <thead>
 <tr>
 <th><div style="text-align:center">
 <strong>Hive</strong>
+</div></th>
+<th style="text-align: right;"><div style="text-align:center">
+<strong>Occupancy</strong>
 </div></th>
 <th style="text-align: right;"><div style="text-align:center">
 <strong>Loop over iterators</strong>
@@ -1757,46 +1780,95 @@ values. The table compares these two loops:</p>
 </thead>
 <tbody>
 <tr>
-<td>Bitmap, full</td>
-<td style="text-align: right;">3.10</td>
-<td style="text-align: right;">0.57</td>
-<td style="text-align: right;">5.5×</td>
+<td>Bitmap</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">1.07</td>
+<td style="text-align: right;">0.51</td>
+<td style="text-align: right;">2.1×</td>
 </tr>
 <tr>
-<td>Bitmap, half full</td>
-<td style="text-align: right;">2.23</td>
-<td style="text-align: right;">0.88</td>
-<td style="text-align: right;">2.5×</td>
+<td>Bitmap</td>
+<td style="text-align: right;">80%</td>
+<td style="text-align: right;">1.28</td>
+<td style="text-align: right;">0.66</td>
+<td style="text-align: right;">1.9×</td>
 </tr>
 <tr>
-<td>Bitmap, 10% full</td>
-<td style="text-align: right;">5.24</td>
-<td style="text-align: right;">2.29</td>
-<td style="text-align: right;">2.3×</td>
+<td>Bitmap</td>
+<td style="text-align: right;">60%</td>
+<td style="text-align: right;">1.36</td>
+<td style="text-align: right;">0.71</td>
+<td style="text-align: right;">1.9×</td>
 </tr>
 <tr>
-<td>Skipfield, full</td>
-<td style="text-align: right;">1.22</td>
-<td style="text-align: right;">0.57</td>
+<td>Bitmap</td>
+<td style="text-align: right;">40%</td>
+<td style="text-align: right;">1.62</td>
+<td style="text-align: right;">1.03</td>
+<td style="text-align: right;">1.6×</td>
+</tr>
+<tr>
+<td>Bitmap</td>
+<td style="text-align: right;">20%</td>
+<td style="text-align: right;">2.74</td>
+<td style="text-align: right;">2.18</td>
+<td style="text-align: right;">1.3×</td>
+</tr>
+<tr>
+<td>Bitmap</td>
+<td style="text-align: right;">10%</td>
+<td style="text-align: right;">6.17</td>
+<td style="text-align: right;">4.12</td>
+<td style="text-align: right;">1.5×</td>
+</tr>
+<tr>
+<td>Skipfield</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">0.67</td>
+<td style="text-align: right;">0.55</td>
+<td style="text-align: right;">1.2×</td>
+</tr>
+<tr>
+<td>Skipfield</td>
+<td style="text-align: right;">80%</td>
+<td style="text-align: right;">1.80</td>
+<td style="text-align: right;">0.82</td>
 <td style="text-align: right;">2.2×</td>
 </tr>
 <tr>
-<td>Skipfield, half full</td>
-<td style="text-align: right;">3.40</td>
-<td style="text-align: right;">1.44</td>
-<td style="text-align: right;">2.4×</td>
+<td>Skipfield</td>
+<td style="text-align: right;">60%</td>
+<td style="text-align: right;">1.85</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">2.0×</td>
 </tr>
 <tr>
-<td>Skipfield, 10% full</td>
-<td style="text-align: right;">4.13</td>
-<td style="text-align: right;">3.40</td>
-<td style="text-align: right;">1.2×</td>
+<td>Skipfield</td>
+<td style="text-align: right;">40%</td>
+<td style="text-align: right;">2.01</td>
+<td style="text-align: right;">1.30</td>
+<td style="text-align: right;">1.5×</td>
+</tr>
+<tr>
+<td>Skipfield</td>
+<td style="text-align: right;">20%</td>
+<td style="text-align: right;">2.48</td>
+<td style="text-align: right;">2.41</td>
+<td style="text-align: right;">1.0×</td>
+</tr>
+<tr>
+<td>Skipfield</td>
+<td style="text-align: right;">10%</td>
+<td style="text-align: right;">4.55</td>
+<td style="text-align: right;">4.15</td>
+<td style="text-align: right;">1.1×</td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>On a second architecture the speed-ups were 1.1 to 2.6 times. We also
-timed two loops over
+<p>Most of the gain is in hives that are at least 40% full. On a second
+architecture the speed-ups were 1.1 to 2.7 times. We also timed two
+loops over
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Nested loop: about as fast as the loop over iterators</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span></span>
@@ -1809,21 +1881,22 @@ timed two loops over
 <code class="sourceCode cpp">for_each</code>, not from
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
 alone.</p>
-<p><strong>What <code class="sourceCode cpp">for_each</code> makes
-possible.</strong> Because <code class="sourceCode cpp">for_each</code>
-controls the whole loop over a block, an implementation can choose a
-loop suited to dense or sparse blocks, use heuristics to improve branch
+<p><code class="sourceCode cpp">for_each</code> controls the whole loop
+over a block. An implementation can therefore choose a loop at run time
+to suit dense or sparse blocks, use heuristics to improve branch
 prediction and cache prefetching, and process the bitmap or skipfield
-with vector instructions to reduce branch mispredictions. A public loop
-over a block’s iterators advances one element at a time, so it leaves
-little room for these. Our library uses all of them. How much each one
-helps depends on the processor, but together they give the speed-ups
-above. Our proposal permits these optimisations but does not require
+many slots at a time, for example with vector instructions, to reduce
+branch mispredictions. By contrast, a standard iterator loop in the
+client advances one element at a time, which makes these optimisations
+difficult. Our two optimised layouts apply all of these techniques
+between them. In combination, they give the speed-ups above on this
+benchmark.</p>
+<p>Our proposal permits these optimisations but does not require
 them.</p>
-<p><strong>Parallel traversal.</strong>
-<code class="sourceCode cpp">blocks<span class="op">()</span></code> is
-convenient to use with common parallel libraries, because each block is
-an independent work item. Our library includes an example that uses
+<h2 data-number="4.2" id="parallel-traversal"><span class="header-section-number">4.2</span> Parallel traversal<a href="#parallel-traversal" class="self-link"></a></h2>
+<p><code class="sourceCode cpp">blocks<span class="op">()</span></code>
+is convenient to use with common parallel libraries, because each block
+is an independent work item. Our library includes an example that uses
 Intel oneTBB. We compared these two loops, where
 <code class="sourceCode cpp">work</code> is a heavier function that
 updates one element:</p>
@@ -1840,14 +1913,14 @@ For details, see the <a href="https://github.com/mr-matthew-jones/scalable-conta
 benchmarks</a>, which cover x86-64 and ARM.<span> — <em>end note</em>
 ]</span></p>
 </div>
-<p><strong>Diagnostic checks.</strong> Both parts are compatible with
-diagnostic layers. Our library includes a checked hive that detects an
-insertion or erasure made inside
+<h2 data-number="4.3" id="diagnostic-checks"><span class="header-section-number">4.3</span> Diagnostic checks<a href="#diagnostic-checks" class="self-link"></a></h2>
+<p>Both parts are compatible with diagnostic layers. Our library
+includes a checked hive that detects an insertion or erasure made inside
 <code class="sourceCode cpp">for_each</code>, which would otherwise be
 undefined behaviour.</p>
-<p><strong>Related work.</strong> The library also implements the sister
-proposal, “Logarithmic <code class="sourceCode cpp">get_iterator</code>
-for
+<h2 data-number="4.4" id="related-work"><span class="header-section-number">4.4</span> Related work<a href="#related-work" class="self-link"></a></h2>
+<p>The library also implements the sister proposal, “Logarithmic
+<code class="sourceCode cpp">get_iterator</code> for
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>”.
 The two form a collection of hive improvements, and each can be adopted
 without the other.</p>
@@ -1926,10 +1999,12 @@ for the second. Its type, in namespace
 <code class="sourceCode default cpp">sized_range</code>. Concatenating
 the elements of these objects in order yields
 [<code class="sourceCode default cpp">begin()</code>,
-<code class="sourceCode default cpp">end()</code>). [<em>Note</em>:
-Reserved blocks are not included, so no
-<em><code class="sourceCode default cpp">block-view</code></em> in the
-range is empty. — <em>end note</em>]</p>
+<code class="sourceCode default cpp">end()</code>). For each
+<em><code class="sourceCode default cpp">block-view</code></em> object
+<code class="sourceCode default cpp">b</code> in the range,
+<code class="sourceCode default cpp">b.size() &gt; 0</code> is
+<code class="sourceCode default cpp">true</code>. [<em>Note</em>:
+Reserved blocks are not included. — <em>end note</em>]</p>
 <p><span class="marginalizedparent"><a href="#pnum-7" id="pnum-7" class="marginalized">7</a></span> <em>Complexity</em>: Constant. For the
 returned range, obtaining its size, calling
 <code class="sourceCode default cpp">begin()</code> or

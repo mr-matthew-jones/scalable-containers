@@ -7,7 +7,7 @@ Each suite can land on a different processor, so compare columns only within one
 | Suite | x86-64 processor | ARM processor | Date |
 |---|--:|--:|--:|
 | erase | INTEL(R) XEON(R) PLATINUM 8573C | Neoverse-N2 | 2026-12-22 |
-| blocks | Intel(R) Xeon(R) 6975P-C | Neoverse-V3 | 2026-12-22 |
+| blocks | AMD EPYC 9V45 96-Core Processor | Neoverse-N2 | 2026-12-23 |
 | large | AMD EPYC 9V74 80-Core Processor | Neoverse-N2 | 2026-12-22 |
 
 ## Erasing through stored pointers
@@ -38,21 +38,33 @@ ns per element, summing a hive with room for 10M `double`s (`benchmarks/hive/ben
 
 | x86-64 | Loop | `for_each` | Speed-up | Heavy, serial | Heavy, parallel |
 |---|--:|--:|--:|--:|--:|
-| bitmap, 100% full | 3.10 | 0.57 | 5.5× | 9.03 | 4.03 |
-| bitmap, 50% full | 2.23 | 0.88 | 2.5× | 11.16 | 4.17 |
-| bitmap, 10% full | 5.24 | 2.29 | 2.3× | 14.87 | 4.97 |
-| skipfield, 100% full | 1.22 | 0.57 | 2.2× | 8.09 | 3.67 |
-| skipfield, 50% full | 3.40 | 1.44 | 2.4× | 10.66 | 4.12 |
-| skipfield, 10% full | 4.13 | 3.40 | 1.2× | 13.76 | 4.80 |
+| bitmap, 100% full | 1.07 | 0.51 | 2.1× | 7.66 | 3.36 |
+| bitmap, 80% full | 1.28 | 0.66 | 1.9× | 7.83 | 3.40 |
+| bitmap, 60% full | 1.36 | 0.71 | 1.9× | 7.64 | 3.41 |
+| bitmap, 40% full | 1.62 | 1.03 | 1.6× | 7.83 | 3.52 |
+| bitmap, 20% full | 2.74 | 2.18 | 1.3× | 7.99 | 3.80 |
+| bitmap, 10% full | 6.17 | 4.12 | 1.5× | 11.87 | 5.07 |
+| skipfield, 100% full | 0.67 | 0.55 | 1.2× | 7.57 | 3.32 |
+| skipfield, 80% full | 1.80 | 0.82 | 2.2× | 7.67 | 3.37 |
+| skipfield, 60% full | 1.85 | 0.91 | 2.0× | 7.62 | 3.40 |
+| skipfield, 40% full | 2.01 | 1.30 | 1.5× | 7.77 | 3.60 |
+| skipfield, 20% full | 2.48 | 2.41 | 1.0× | 7.99 | 3.59 |
+| skipfield, 10% full | 4.55 | 4.15 | 1.1× | 11.01 | 4.87 |
 
 | ARM | Loop | `for_each` | Speed-up | Heavy, serial | Heavy, parallel |
 |---|--:|--:|--:|--:|--:|
-| bitmap, 100% full | 1.75 | 0.67 | 2.6× | 7.61 | 1.94 |
-| bitmap, 50% full | 2.24 | 1.13 | 2.0× | 7.94 | 2.00 |
-| bitmap, 10% full | 4.02 | 1.93 | 2.1× | 10.28 | 2.46 |
-| skipfield, 100% full | 0.97 | 0.64 | 1.5× | 7.27 | 1.95 |
-| skipfield, 50% full | 2.52 | 1.61 | 1.6× | 8.98 | 2.05 |
-| skipfield, 10% full | 3.12 | 2.77 | 1.1× | 9.63 | 2.25 |
+| bitmap, 100% full | 1.74 | 0.65 | 2.7× | 11.25 | 2.69 |
+| bitmap, 80% full | 1.89 | 0.77 | 2.4× | 11.27 | 2.71 |
+| bitmap, 60% full | 1.94 | 0.82 | 2.4× | 11.32 | 2.73 |
+| bitmap, 40% full | 2.16 | 0.98 | 2.2× | 11.45 | 2.78 |
+| bitmap, 20% full | 2.80 | 1.47 | 1.9× | 11.91 | 2.97 |
+| bitmap, 10% full | 3.81 | 2.20 | 1.7× | 12.89 | 3.34 |
+| skipfield, 100% full | 0.76 | 0.63 | 1.2× | 10.31 | 2.63 |
+| skipfield, 80% full | 1.95 | 0.95 | 2.0× | 10.87 | 2.78 |
+| skipfield, 60% full | 1.99 | 1.06 | 1.9× | 10.89 | 2.82 |
+| skipfield, 40% full | 2.07 | 1.38 | 1.5× | 10.92 | 2.89 |
+| skipfield, 20% full | 2.46 | 2.22 | 1.1× | 11.12 | 2.88 |
+| skipfield, 10% full | 2.78 | 2.61 | 1.1× | 11.64 | 3.10 |
 
 ## 100M slots, with and without prefetching
 
