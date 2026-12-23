@@ -1613,7 +1613,8 @@ size of a pointer, and a separate table of iterators must be kept in
 step with the hive.</p>
 <p>No other operation on a single element is allowed to cost this much
 on every call. (<code class="sourceCode cpp">erase</code> may also take
-time linear in the blocks, but only when it empties one.)</p>
+time linear in the blocks, but only when it empties one, so that cost is
+normally amortised over the elements that the block held.)</p>
 <p><strong>A logarithmic bound removes the problem.</strong> Consider
 2<sup>32</sup> elements in blocks of 2<sup>16</sup>, which makes 65,536
 blocks. A search of the blocks may take up to 65,536 steps for each
@@ -1729,6 +1730,12 @@ moves between hives, not on each insertion or erasure. Container
 complexity is stated in operations on the contained objects
 ([container.requirements.pre]), and updating the index performs
 none.</p>
+<p><strong>Updating the index costs little.</strong> Adding or removing
+a block is an infrequent path, and its cost is normally amortised over
+all the elements that the block holds. For example, inserting
+2<sup>32</sup> elements in blocks of 2<sup>16</sup> adds 65,536 blocks
+at about 16 steps each. That is about one million steps for four billion
+insertions.</p>
 <p><strong>Why not require constant time?</strong> The constant-time
 technique we use relies on converting pointers to integers and back,
 which is not portable. A radix tree keyed by block address would also
@@ -1736,8 +1743,9 @@ give constant time, but it needs more memory and code. The logarithmic
 bound removes the quadratic behaviour on every platform and leaves
 implementations free to do better.</p>
 <p><strong>Why not leave it to implementations?</strong> Portable code
-can rely only on the specified bound, so it would still need to store
-iterators.</p>
+can rely only on the specified bound. It would have to store iterators,
+at the expense of memory, or accept slow erasure on some platforms, or
+use another container.</p>
 <p><strong>ABI.</strong> An implementation that searches its blocks
 today would need to add an index, changing the layout of the hive or its
 blocks. The change is cheapest before implementations commit to an

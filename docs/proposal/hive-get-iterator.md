@@ -53,7 +53,8 @@ iterator beside each pointer, or in place of it. An iterator is often two or thr
 pointer, and a separate table of iterators must be kept in step with the hive.
 
 No other operation on a single element is allowed to cost this much on every call. (`erase` may also
-take time linear in the blocks, but only when it empties one.)
+take time linear in the blocks, but only when it empties one, so that cost is normally amortised over
+the elements that the block held.)
 
 **A logarithmic bound removes the problem.** Consider 2^32^ elements in blocks of 2^16^, which makes
 65,536 blocks. A search of the blocks may take up to 65,536 steps for each lookup, but a balanced tree
@@ -99,13 +100,19 @@ active, stops being active or moves between hives, not on each insertion or eras
 complexity is stated in operations on the contained objects (\[container.requirements.pre\]), and
 updating the index performs none.
 
+**Updating the index costs little.** Adding or removing a block is an infrequent path, and its cost is
+normally amortised over all the elements that the block holds. For example, inserting 2^32^ elements in
+blocks of 2^16^ adds 65,536 blocks at about 16 steps each. That is about one million steps for four
+billion insertions.
+
 **Why not require constant time?** The constant-time technique we use relies on converting pointers
 to integers and back, which is not portable. A radix tree keyed by block address would also give
 constant time, but it needs more memory and code. The logarithmic bound removes the quadratic behaviour
 on every platform and leaves implementations free to do better.
 
-**Why not leave it to implementations?** Portable code can rely only on the specified bound, so it
-would still need to store iterators.
+**Why not leave it to implementations?** Portable code can rely only on the specified bound.
+It would have to store iterators, at the expense of memory, or accept slow erasure on some platforms,
+or use another container.
 
 **ABI.** An implementation that searches its blocks today would need to add an index, changing the
 layout of the hive or its blocks. The change is cheapest before implementations commit to an ABI.
