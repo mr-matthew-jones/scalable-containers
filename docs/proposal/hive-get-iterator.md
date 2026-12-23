@@ -105,9 +105,10 @@ the hive or its blocks. The change is cheapest before implementations commit to 
 ## Alternatives considered
 
 The bound could require constant time. However, our constant-time technique relies on pointer arithmetic
-that treats addresses as integers, so it requires a flat address space. It also restricts allocators with fancy pointers: these must convert to
-ordinary addresses, and if the memory is mapped at a different address, it may move only by a multiple of the
-marker spacing. A radix tree keyed by block address would also give constant time, but it needs more memory
+that treats addresses as integers, so it requires a flat address space. Our implementation already supports
+allocators with fancy pointers, such as offset pointers into shared memory that each process maps at a
+different address. The mappings must differ by a multiple of the marker spacing, and pointers that hold more
+than an address are not supported. A radix tree keyed by block address would also give constant time, but it needs more memory
 and code. The logarithmic bound removes the quadratic behaviour on every platform.
 
 The bound could also stay as it is, leaving a faster lookup to implementations. Portable code could not
