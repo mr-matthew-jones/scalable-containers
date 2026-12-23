@@ -14,8 +14,8 @@ toc: false
 # Abstract
 
 `std::hive::get_iterator(p)` turns a pointer to an element back into an iterator. C++26 allows it
-to take time linear in the number of active blocks. Programs choose a hive for constant-time insertion
-and erasure and compact memory, but this bound makes erasing by pointer too slow in a large hive. This
+to take time linear in the number of active blocks. This is a gap in the
+performance guarantees of hive, and it makes erasing by pointer too slow in a large hive. This
 paper proposes **logarithmic in the number
 of active blocks**, with constant time still permitted. The signature, preconditions and results do
 not change.
@@ -25,10 +25,15 @@ implemented a constant-time lookup for platforms with flat addressing.
 
 # Motivation
 
-Programs choose a hive when they need constant-time insertion and erasure, elements that never move,
-and compact memory. A common use case at scale is an application that inserts, iterates and erases
-frequently, in some balance, while other data structures hold pointers or handles to the elements. Stable addresses make
-this possible. Sooner or later, such a program erases an element that it knows only by its pointer:
+A hive balances fast insertion, erasure and iteration with compact memory and stable addresses. Many
+programs choose it for that balance and never need to turn a pointer back into an iterator. This paper
+does not claim otherwise. It addresses one gap in the performance guarantees of `std::hive`, and
+closing that gap makes hive competitive for more use cases.
+
+The gap affects programs that rely on stable addresses. A common use case at scale is an application
+that inserts, iterates and erases frequently, in some balance, while other data structures hold
+pointers or handles to the elements. Sooner or later, such a program erases an element that it knows
+only by its pointer:
 
 ```cpp
 for (T* p : dead) h.erase(h.get_iterator(p));
@@ -37,10 +42,10 @@ for (T* p : dead) h.erase(h.get_iterator(p));
 Examples are entities destroyed by handle, graph nodes
 unlinked by their neighbours, and mesh triangles removed during refinement.
 
-**The current bound takes away the reason for choosing a hive.** The erasure takes constant time, but
+**The current bound makes this quadratic.** The erasure takes constant time, but
 the lookup before it may search every block. A hive's blocks have a maximum capacity, so the number of
 blocks grows in proportion to the number of elements. Erasing a fixed fraction of the elements this
-way is therefore quadratic: ten times the data takes about a hundred times as long, before cache
+way therefore takes quadratic time: ten times the data takes about a hundred times as long, before cache
 effects make it worse. At scale, this rules out `std::hive` for programs that erase by pointer.
 
 **The workaround gives up compact memory.** Portable code can avoid the lookup only by storing an
