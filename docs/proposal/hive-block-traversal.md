@@ -23,8 +23,8 @@ The two parts are independent and can be voted on separately. Neither changes th
 `std::hive`.
 
 With `for_each`, a program can visit elements faster than with a loop over iterators. In hives that were at
-least 40% full, it was typically about twice as fast in our benchmarks: 1.5 to 2.2 times in seven of the eight
-cases. The gains were smaller in sparser hives. With `blocks()`, a program can divide a hive between threads
+least 40% full, it was 1.4 to 2.1 times as fast in our main benchmark. The gains were smaller in sparser hives.
+With `blocks()`, a program can divide a hive between threads
 without sharing blocks. It can also see how full each block is, which it needs in order to tune block limits.
 
 ```cpp
@@ -146,7 +146,7 @@ skipfield.
 ## Serial traversal
 
 Between them, our two optimised layouts apply all of the techniques listed in the motivation. In combination,
-these made `for_each` typically about twice as fast as a loop over iterators in hives that were at least 40% full.
+these made `for_each` 1.4 to 2.1 times as fast as a loop over iterators in hives that were at least 40% full.
 
 The benchmark sums the elements of a hive with room for 10 million `double`
 values. Occupancy is the proportion of slots that hold an element. The table compares these two
@@ -162,20 +162,25 @@ h.for_each([&](double x) { sum += x; });
 
 | Hive      | Occupancy | Loop over iterators | `h.for_each` | Speed-up |
 |-----------|----------:|--------------------:|-------------:|---------:|
-| Bitmap    |      100% |                1.07 |         0.51 |     2.1× |
-| Bitmap    |       80% |                1.28 |         0.66 |     1.9× |
-| Bitmap    |       60% |                1.36 |         0.71 |     1.9× |
-| Bitmap    |       40% |                1.62 |         1.03 |     1.6× |
-| Bitmap    |       20% |                2.74 |         2.18 |     1.3× |
-| Bitmap    |       10% |                6.17 |         4.12 |     1.5× |
-| Skipfield |      100% |                0.67 |         0.55 |     1.2× |
-| Skipfield |       80% |                1.80 |         0.82 |     2.2× |
-| Skipfield |       60% |                1.85 |         0.91 |     2.0× |
-| Skipfield |       40% |                2.01 |         1.30 |     1.5× |
-| Skipfield |       20% |                2.48 |         2.41 |     1.0× |
-| Skipfield |       10% |                4.55 |         4.15 |     1.1× |
+| Bitmap    |      100% |                1.52 |         0.88 |     1.7× |
+| Bitmap    |       80% |                1.62 |         0.91 |     1.8× |
+| Bitmap    |       60% |                1.76 |         0.94 |     1.9× |
+| Bitmap    |       40% |                1.97 |         1.20 |     1.6× |
+| Bitmap    |       20% |                2.87 |         1.93 |     1.5× |
+| Bitmap    |       10% |                6.12 |         4.73 |     1.3× |
+| Skipfield |      100% |                1.18 |         0.86 |     1.4× |
+| Skipfield |       80% |                2.19 |         1.05 |     2.1× |
+| Skipfield |       60% |                2.23 |         1.20 |     1.9× |
+| Skipfield |       40% |                2.33 |         1.51 |     1.5× |
+| Skipfield |       20% |                2.73 |         2.45 |     1.1× |
+| Skipfield |       10% |                4.77 |         4.60 |     1.0× |
 
-On a second architecture the speed-ups were 1.1 to 2.7 times. We also timed two loops over
+On a second architecture the speed-ups were 1.1 to 2.3 times. At 40% occupancy or more, we confirmed the
+speed-up for `int` and `double` elements with light visitors, both inlined and out of line, while larger elements
+and heavier visitors gained less and were sometimes slower (see the
+[benchmark details](https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md)).
+
+We also timed two loops over
 `blocks()`:
 
 ```cpp
@@ -208,7 +213,9 @@ auto blocks = h.blocks();
 tbb::parallel_for_each(blocks.begin(), blocks.end(), [](auto b) { b.for_each(work); });
 ```
 
-With 4 threads, the parallel loop ran 2 to 4 times faster.
+With 4 threads, the parallel loop ran 2 to 4 times faster. Passing `h.begin()` and `h.end()` to the same oneTBB
+algorithm instead was 7 to 17 times *slower* than the serial loop, because it then hands out only a few elements
+at a time.
 
 ::: note
 Each time is the best of 5 repetitions. For details, see the
