@@ -205,15 +205,11 @@ The gain therefore comes from `for_each`, not from `blocks()` alone.
 
 ## Parallel traversal
 
-`blocks()` allows more efficient load balancing and buffer management than the hive's iterators do.
-
-With iterators alone, a parallel library can divide the work only by stepping through the hive one element at a
-time. With `blocks()`, it hands out whole blocks, whose sizes are known in advance, and each task runs the fast
-loop of `b.for_each` over its block.
-
-Output buffers benefit in the same way. A running total of the block sizes gives each block its own range in one
-output array, allocated once at the right size. Tasks can then write their results in iteration order without
-locks, and without separate buffers to merge afterwards.
+`blocks()` allows more efficient load balancing and buffer management than the hive's iterators do. With
+iterators alone, a parallel library can divide the work only by stepping through the hive one element at a time.
+With `blocks()`, it hands out whole blocks, and each task runs the fast loop of `b.for_each`. The block sizes
+also give each block its own range in one output array, allocated once at the right size, so tasks can write
+results in order without locks or separate buffers to merge.
 
 This works with common parallel libraries. Our library includes an example that uses Intel oneTBB. We compared
 these two loops, where `work` is a heavier function that updates one element:
