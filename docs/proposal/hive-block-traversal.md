@@ -205,9 +205,13 @@ The gain therefore comes from `for_each`, not from `blocks()` alone.
 
 ## Parallel traversal
 
-`blocks()` is convenient to use with common parallel libraries, because each
-block is an independent work item. Our library includes an example that uses Intel oneTBB. We
-compared these two loops, where `work` is a heavier function that updates one element:
+`blocks()` allows more efficient load balancing than the hive's iterators do. With iterators alone, a parallel
+library can divide the work only by stepping through the hive one element at a time. With `blocks()`, it hands
+out whole blocks, whose sizes are known in advance, and each task runs the fast loop of `b.for_each` over its
+block.
+
+This works with common parallel libraries. Our library includes an example that uses Intel oneTBB. We compared
+these two loops, where `work` is a heavier function that updates one element:
 
 ```cpp
 // Serial loop over iterators
