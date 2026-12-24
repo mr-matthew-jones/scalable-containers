@@ -85,7 +85,8 @@
 // distance ahead while it visits a block that is more than half full. Hardware prefetchers
 // generally stop at 4 KiB page boundaries; running ahead across them keeps memory busy on
 // large, dense hives (measured about 1.5 times faster for a trivial visitor at 100M elements).
-// Sparse blocks are not prefetched, since most of the lines would hold no live elements.
+// Sparse blocks are not prefetched, since most of the lines would hold no live elements. On
+// 64-bit ARM, neither are elements larger than 16 bytes (see detail::prefetch_max_run).
 // Define it as 0 to turn prefetching off; results are the same.
 #ifndef MMJ_HIVE_CACHE_PREFETCH
 /// @brief 1 (the default) lets for_each() prefetch ahead in blocks more than half full; 0 turns software prefetching off. Results are the same.
@@ -121,6 +122,18 @@ namespace detail {
 // the platform has no prefetch instruction or MMJ_HIVE_CACHE_PREFETCH is 0.
 inline constexpr std::size_t prefetch_distance = 2048;  // bytes ahead of the element visited
 inline constexpr std::size_t prefetch_line = 64;
+
+// for_each() prefetches one run of 64 slots at a time, and only where a run is at most this many
+// bytes. With larger elements a run is a long burst of prefetches. x86-64 processors gain from
+// those as well, but on 64-bit ARM (Neoverse N2) they made for_each() up to 1.9 times slower than
+// without prefetching, and slower than a plain loop: see "hive_bench_visit" in benchmarks/README.md.
+#if defined(__aarch64__) || defined(_M_ARM64)
+inline constexpr std::size_t prefetch_max_run = 1024;
+#else
+inline constexpr std::size_t prefetch_max_run = std::size_t(-1);
+#endif
+template <class Slot>
+inline constexpr bool prefetch_slots = MMJ_HIVE_CACHE_PREFETCH && 64 * sizeof(Slot) <= prefetch_max_run;
 
 inline void prefetch(const void* p) noexcept {
 #if MMJ_HIVE_CACHE_PREFETCH

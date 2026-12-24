@@ -121,11 +121,14 @@ def tables(data):
     out.append('## `for_each` for other element types and visitors\n')
     out.append('How many times faster `for_each` is than a loop over iterators, by occupancy, in a hive '
                'with room for 10M elements (`benchmarks/hive/bench_visit.cpp`). A string holds up to '
-               '8 characters, and the visitors use one member of the 64-byte struct. Three visitors '
+               '8 characters, and the visitors use one member of the 64-byte struct. A handle owns a '
+               '`double` elsewhere on the heap, allocated in iteration order or in random order, and '
+               'the visitors use the `double`. Three visitors '
                'are inlined: *read* adds the element to a sum, *write* updates it, and *heavy* does '
                'about 10 ns of arithmetic. *Call* is a function that the compiler cannot inline.\n')
     types = [('int', '`int`'), ('double', '`double`'), ('string', '`std::string`'),
-             ('record64', '64-byte struct')]
+             ('record64', '64-byte struct'), ('handle', 'handle, in order'),
+             ('handle_random', 'handle, random order')]
     occupancies = (100, 80, 60, 40, 20)
     for a, label in zip(ARCHS, ('x86-64', 'ARM')):
         rows = []

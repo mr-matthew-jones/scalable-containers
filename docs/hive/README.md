@@ -52,7 +52,8 @@ inside `for_each` on hives with holes.
 
 `for_each` on either layout also prefetches about 2 KiB ahead while it visits a block that is more
 than half full, which makes a light visitor about 1.5 times faster on large, dense hives that do not
-fit in cache. Define `MMJ_HIVE_CACHE_PREFETCH=0` (CMake: `-DMMJ_HIVE_CACHE_PREFETCH=OFF`) to turn
+fit in cache. On 64-bit ARM it does so only for elements of up to 16 bytes, because prefetching larger
+ones made `for_each` slower there. Define `MMJ_HIVE_CACHE_PREFETCH=0` (CMake: `-DMMJ_HIVE_CACHE_PREFETCH=OFF`) to turn
 it off; results are the same.
 
 Both scalable hives turn an element pointer back into an iterator in constant time
