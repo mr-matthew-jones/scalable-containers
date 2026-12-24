@@ -95,7 +95,8 @@ class hive_iterator : private block<T, Storage> {
     hive_iterator(std::uintptr_t p, skip_t* q) noexcept : slot_(p), skip_(q) {}  // keeps a hint bit
     hive_iterator(group* g, std::size_t i) noexcept { set(g, i); }
 
-    slot* ptr() const noexcept { return reinterpret_cast<slot*>(slot_ & ~std::uintptr_t(1)); }
+    std::uintptr_t address() const noexcept { return slot_ & ~std::uintptr_t(1); }  // hint dropped
+    slot* ptr() const noexcept { return reinterpret_cast<slot*>(address()); }
     bool sparse_hint() const noexcept { return slot_ & 1; }
 
     // ------------------------------------------------- finding BASE again
@@ -179,7 +180,15 @@ class hive_iterator : private block<T, Storage> {
         return static_cast<std::ptrdiff_t>(static_cast<std::uint64_t>(shifted) * DINV);
     }
 
-    // BASE: e slots back from the element.
+    // The address of BASE: e slots back from the element.
+    // Worked out in integers, because an empty hive's iterators hold null
+    // pointers: any offset from null is undefined on pointers, but plain
+    // wrap-around arithmetic here. The result is then not a real address,
+    // only equal for two such iterators.
+    std::uintptr_t base_address() const noexcept {
+        return address() - static_cast<std::uintptr_t>(pos()) * S;
+    }
+    // BASE itself. The iterator must have a block.
     slot* base() const noexcept { return ptr() - pos(); }
 
     // True if this iterator's block uses layout U.
@@ -660,7 +669,8 @@ public:
         return a.skip_ == b.skip_;  // the hint bit lives in p, so compare q
     }
     // Ordering follows iteration order.
-    // Two iterators in the same block share a BASE.
+    // Two iterators in the same block share a BASE, and so do the null
+    // iterators of an empty hive, which are equal.
     // There, the one further along has the lower counter address, because
     // counters run downward in memory in both layouts.
     // Iterators in different blocks compare by block number, which increases
@@ -669,13 +679,15 @@ public:
     // touched.
     friend std::strong_ordering operator<=>(const hive_iterator& a,
                                             const hive_iterator& b) noexcept {
-        const slot* a_base = a.base();
-        const slot* b_base = b.base();
+        const std::uintptr_t a_base = a.base_address();
+        const std::uintptr_t b_base = b.base_address();
 
         if (a_base == b_base) {
             return std::compare_three_way{}(b.skip_, a.skip_);
         }
-        return number_of(a_base, a.upper_layout()) <=> number_of(b_base, b.upper_layout());
+        // An element above BASE means layout U, as in upper_layout().
+        return number_of(reinterpret_cast<const slot*>(a_base), a.address() > a_base) <=>
+               number_of(reinterpret_cast<const slot*>(b_base), b.address() > b_base);
     }
 
 #if MMJ_HIVE_EXTENSIONS  // ADL advance/next/prev/distance are extensions

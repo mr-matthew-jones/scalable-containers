@@ -157,6 +157,26 @@ TEST_F(HiveIteratorOrder, BeginIsLeastAndEndIsGreatest) {
     EXPECT_TRUE(e.begin() == e.end() && !(e.begin() < e.end()) && (e.begin() <=> e.end()) == 0);
 }
 
+// An empty hive's begin() and end(), and value-initialized iterators, compare equal with every
+// operator. They may hold null pointers, so under UBSan this also checks that comparing them does
+// no arithmetic on null.
+TEST_F(HiveIteratorOrder, EmptyHiveIteratorsCompareEqual) {
+    const auto expect_equal = [](auto a, auto b) {
+        EXPECT_TRUE(a == b && !(a != b));
+        EXPECT_TRUE(!(a < b) && !(a > b) && a <= b && a >= b);
+        EXPECT_TRUE((a <=> b) == 0);
+    };
+    hive<int> h;
+    expect_equal(h.begin(), h.end());
+    expect_equal(h.cbegin(), h.cend());
+    expect_equal(h.begin(), h.cend());
+    expect_equal(hive<int>::iterator(), hive<int>::iterator());
+    expect_equal(hive<int>::const_iterator(), hive<int>::const_iterator());
+    h.insert(1);
+    h.erase(h.begin());  // empty again, now with a reserved block
+    expect_equal(h.begin(), h.end());
+}
+
 // Comparison is unaffected by inserting and erasing elsewhere: iterators held across changes
 // keep their relative order, and order correctly against new elements.
 TEST_F(HiveIteratorOrder, HeldIteratorsKeepTheirOrderAcrossChanges) {
