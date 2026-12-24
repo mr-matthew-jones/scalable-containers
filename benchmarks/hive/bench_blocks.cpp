@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // Plain iteration against h.blocks() (as a nested loop, through std::views::join, and with each
-// block's own for_each), h.for_each(f), erase_if(h, pred) and parallel_for_each(h, f), for each
-// hive layout, at 10M elements with 100%, 80%, 60%, 50%, 40%, 20% or 10% occupancy (the rest
-// erased at random).
+// block's own for_each), h.for_each(f), erase_if(h, pred), parallel_for_each(h, f) and oneTBB's
+// parallel_for_each over the hive's own iterators, for each hive layout, at 10M elements with
+// 100%, 80%, 60%, 50%, 40%, 20% or 10% occupancy (the rest erased at random).
 // Times are ns per live element.
 //
 // Google Benchmark, needs oneTBB; build the CMake target hive_bench_blocks (configure with
@@ -15,6 +15,8 @@
 #include "hive/hive_parallel.hpp"
 #include "../gbench.hpp"
 #include "../shared_fixture.hpp"
+
+#include <tbb/parallel_for_each.h>
 
 #include <random>
 #include <ranges>
@@ -47,7 +49,7 @@ H& population(int erase_pct) {
         }));
 }
 
-// Heavier work (about 50 ns serial): shows the parallel speedup.
+// Heavier work (about 10 ns serial): shows the parallel speedup.
 void heavy(double& x) {
     double y = x;
     for (int k = 0; k < 20; ++k) y = y * 1.0000001 + 0.5;
@@ -102,6 +104,10 @@ void register_layout(const char* key, int pct) {
         for (double& x : h) heavy(x);
     });
     add("parallel_heavy", [](state&, H& h) { parallel_for_each(h, heavy); });
+    // The same work without blocks: oneTBB can only step through the hive's iterators, handing
+    // out a few elements at a time.
+    add("parallel_iterators_heavy",
+        [](state&, H& h) { tbb::parallel_for_each(h.begin(), h.end(), heavy); });
 }
 
 const bool registered = [] {

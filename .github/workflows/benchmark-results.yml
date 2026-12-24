@@ -43,7 +43,7 @@ jobs:
           case ${{ matrix.suite }} in
             erase)  run hive_bench_erase erase ;;
             blocks) run hive_bench_blocks blocks \
-                      --benchmark_filter='\.(bitmap|skipfield)\..*\.(plain|for_each|serial_heavy|parallel_heavy)/' ;;
+                      --benchmark_filter='\.(bitmap|skipfield)\..*\.(plain|for_each|serial_heavy|parallel_heavy|parallel_iterators_heavy)/' ;;
             large)  run hive_bench_large large --benchmark_filter='\.(100|75|50)pct\..*\.(bitmap|skipfield)\.'
                     run hive_bench_large_noprefetch large_noprefetch --benchmark_filter='\.(100|75|50)pct\..*\.(bitmap|skipfield)\.' ;;
           esac

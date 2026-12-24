@@ -102,8 +102,9 @@ def tables(data):
 
     out.append('## Loop against `for_each`\n')
     out.append('ns per element, summing a hive with room for 10M `double`s '
-               '(`benchmarks/hive/bench_blocks.cpp`). The last two columns run a heavier body as a '
-               'serial loop over iterators and with `parallel_for_each` on 4 threads.\n')
+               '(`benchmarks/hive/bench_blocks.cpp`). The last three columns run a heavier body as '
+               'a serial loop over iterators, and on 4 threads with oneTBB: one task for each block, '
+               'and `tbb::parallel_for_each` over the hive\'s iterators.\n')
     for a, label in zip(ARCHS, ('x86-64', 'ARM')):
         rows = []
         for layout in ('bitmap', 'skipfield'):
@@ -111,8 +112,10 @@ def tables(data):
                 p = f'hive.blocks.{layout}.{pct}pct_occupancy.'
                 loop, each = best(a, p + 'plain'), best(a, p + 'for_each')
                 rows.append([f'{layout}, {pct}% full', f'{loop:.2f}', f'{each:.2f}', f'{loop / each:.1f}×',
-                             f"{best(a, p + 'serial_heavy'):.2f}", f"{best(a, p + 'parallel_heavy'):.2f}"])
-        out.append(table([label, 'Loop', '`for_each`', 'Speed-up', 'Heavy, serial', 'Heavy, parallel'], rows))
+                             *(f'{best(a, p + k):.2f}' for k in
+                               ('serial_heavy', 'parallel_heavy', 'parallel_iterators_heavy'))])
+        out.append(table([label, 'Loop', '`for_each`', 'Speed-up', 'Heavy, serial', 'Heavy, parallel blocks',
+                          'Heavy, parallel iterators'], rows))
 
     out.append('## 100M slots, with and without prefetching\n')
     out.append('ns per element, clearing one member of a 16-byte element '
