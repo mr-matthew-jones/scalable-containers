@@ -43,26 +43,30 @@ permitted to do either. Each iterator increment must therefore read the block's 
 can remove that work only if it can prove that the body leaves the hive alone. Often it cannot, for example
 when the body calls a function that it cannot see.
 
-With `for_each(f)`, however, `f` promises not to insert or erase. The implementation can then run a simpler
-loop over each block, and cache state that is known not to change. It can visit a full block as a plain
-array, and a partly filled one by scanning a bitmap or skipfield many slots at a time.
+With `for_each(f)`, however, `f` promises not to insert or erase, and the implementation controls the whole loop
+over a block. It can therefore cache state that is known not to change, and use techniques that are difficult
+when the client advances an iterator one element at a time:
 
-In our benchmarks, `for_each` was typically about twice as fast as a loop over iterators in hives that were at
-least 40% full.
+- choosing a loop at run time to suit dense or sparse blocks, such as visiting a full block as a plain array;
+- using heuristics to improve branch prediction and cache prefetching; and
+- processing a bitmap or skipfield many slots at a time, for example with vector instructions, to reduce branch
+  mispredictions.
+
+Our proposal permits these optimisations but does not require them.
 
 ## Efficient parallel traversal
 
-A hive's iterators do not expose its blocks, so a program cannot divide the work along block boundaries.
-With `blocks()` it can, which makes parallel traversal efficient even over a large hive:
+A hive's iterators do not expose its blocks, so a parallel library can divide the work only by stepping through
+the hive one element at a time. With `blocks()`, it can hand out whole blocks, which allows more efficient load
+balancing and buffer management:
 
-- tasks that work on different blocks share no block and none of its bookkeeping; and
-- each block reports its size in constant time in the worst case, so a program can balance the work, and
-  prepare auxiliary or output buffers, before it visits any element.
+- tasks that work on different blocks share no block and none of its bookkeeping;
+- each block reports its size in constant time in the worst case, so a program can balance the work before it
+  visits any element; and
+- the sizes also give each block its own range in one output array, allocated once at the right size, so tasks
+  can write results in order without locks or separate buffers to merge.
 
-Balancing matters because erasure leaves blocks unevenly filled. We divided 52.5 million elements in
-25,008 blocks between 10 threads. With the same number of blocks for each thread, the busiest thread had
-1.78 times the average number of elements. Balancing by block size brought that to within 0.1% of the
-average.
+Balancing matters because erasure leaves blocks unevenly filled.
 
 ## Fragmentation and tuning
 
@@ -99,12 +103,6 @@ for (auto b : h.blocks()) {
 `blocks()` returns the active blocks in iteration order, as a range that knows its size. Visiting every
 block's elements in turn gives the same sequence as iterating over the hive.
 
-The design has three main properties:
-
-- the range contains active blocks only;
-- moving to the next block takes constant time in the worst case; and
-- the members of a block view are specified, but its type has no public name.
-
 The standard already distinguishes *active* blocks, which contain elements, from *reserved* blocks, which
 do not. Reserved blocks have nothing to traverse, so `blocks()` leaves them out and no block view is ever
 empty. Their total capacity is `h.capacity()` less the sum of `b.capacity()`. The implementation must keep
@@ -140,7 +138,6 @@ one segment at a time. However, nothing states that `f` leaves the hive alone, a
 no portable way to take part.
 
 If both parts are adopted, each block view also has `b.for_each(f)`, with the same precondition.
-That gives parallel code the fast loop within each task.
 
 # Implementation experience
 
@@ -151,14 +148,8 @@ skipfield.
 
 ## Serial traversal
 
-`for_each` allows more efficient traversal in common cases, because it controls the whole loop over a block. An implementation can therefore choose a loop at run
-time to suit dense or sparse blocks, use heuristics to improve branch prediction and cache prefetching,
-and process the bitmap or skipfield many slots at a time, for example with vector instructions, to reduce
-branch mispredictions. By contrast, a standard iterator loop in the client advances one element at a time,
-which makes these optimisations difficult. Our two optimised layouts apply all of these techniques between
-them. In combination, they give the speed-ups below.
-
-Our proposal permits these optimisations but does not require them.
+Between them, our two optimised layouts apply all of the techniques listed in the motivation. In combination,
+these made `for_each` typically about twice as fast as a loop over iterators in hives that were at least 40% full.
 
 The benchmark sums the elements of a hive with room for 10 million `double`
 values. Occupancy is the proportion of slots that hold an element. The table compares these two
@@ -187,8 +178,7 @@ h.for_each([&](double x) { sum += x; });
 | Skipfield |       20% |                2.48 |         2.41 |     1.0× |
 | Skipfield |       10% |                4.55 |         4.15 |     1.1× |
 
-Most of the gain is in hives that are at least 40% full. On a second architecture the speed-ups were 1.1 to
-2.7 times. We also timed two loops over
+On a second architecture the speed-ups were 1.1 to 2.7 times. We also timed two loops over
 `blocks()`:
 
 ```cpp
@@ -205,14 +195,12 @@ The gain therefore comes from `for_each`, not from `blocks()` alone.
 
 ## Parallel traversal
 
-`blocks()` allows more efficient load balancing and buffer management than the hive's iterators do. With
-iterators alone, a parallel library can divide the work only by stepping through the hive one element at a time.
-With `blocks()`, it hands out whole blocks, and each task runs the fast loop of `b.for_each`. The block sizes
-also give each block its own range in one output array, allocated once at the right size, so tasks can write
-results in order without locks or separate buffers to merge.
+To measure load balancing, we divided 52.5 million elements in 25,008 blocks between 10 threads. With the same
+number of blocks for each thread, the busiest thread had 1.78 times the average number of elements. Balancing
+by block size brought that to within 0.1% of the average.
 
-This works with common parallel libraries. Our library includes an example that uses Intel oneTBB. We compared
-these two loops, where `work` is a heavier function that updates one element:
+`blocks()` works with common parallel libraries. Our library includes an example that uses Intel oneTBB. We
+compared these two loops, where `work` is a heavier function that updates one element:
 
 ```cpp
 // Serial loop over iterators

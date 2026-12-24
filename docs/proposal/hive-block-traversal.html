@@ -1607,31 +1607,37 @@ function that it cannot see.</p>
 <p>With
 <code class="sourceCode cpp">for_each<span class="op">(</span>f<span class="op">)</span></code>,
 however, <code class="sourceCode cpp">f</code> promises not to insert or
-erase. The implementation can then run a simpler loop over each block,
-and cache state that is known not to change. It can visit a full block
-as a plain array, and a partly filled one by scanning a bitmap or
-skipfield many slots at a time.</p>
-<p>In our benchmarks, <code class="sourceCode cpp">for_each</code> was
-typically about twice as fast as a loop over iterators in hives that
-were at least 40% full.</p>
+erase, and the implementation controls the whole loop over a block. It
+can therefore cache state that is known not to change, and use
+techniques that are difficult when the client advances an iterator one
+element at a time:</p>
+<ul>
+<li>choosing a loop at run time to suit dense or sparse blocks, such as
+visiting a full block as a plain array;</li>
+<li>using heuristics to improve branch prediction and cache prefetching;
+and</li>
+<li>processing a bitmap or skipfield many slots at a time, for example
+with vector instructions, to reduce branch mispredictions.</li>
+</ul>
+<p>Our proposal permits these optimisations but does not require
+them.</p>
 <h2 data-number="2.2" id="efficient-parallel-traversal"><span class="header-section-number">2.2</span> Efficient parallel traversal<a href="#efficient-parallel-traversal" class="self-link"></a></h2>
-<p>A hive’s iterators do not expose its blocks, so a program cannot
-divide the work along block boundaries. With
-<code class="sourceCode cpp">blocks<span class="op">()</span></code> it
-can, which makes parallel traversal efficient even over a large
-hive:</p>
+<p>A hive’s iterators do not expose its blocks, so a parallel library
+can divide the work only by stepping through the hive one element at a
+time. With
+<code class="sourceCode cpp">blocks<span class="op">()</span></code>, it
+can hand out whole blocks, which allows more efficient load balancing
+and buffer management:</p>
 <ul>
 <li>tasks that work on different blocks share no block and none of its
-bookkeeping; and</li>
+bookkeeping;</li>
 <li>each block reports its size in constant time in the worst case, so a
-program can balance the work, and prepare auxiliary or output buffers,
-before it visits any element.</li>
+program can balance the work before it visits any element; and</li>
+<li>the sizes also give each block its own range in one output array,
+allocated once at the right size, so tasks can write results in order
+without locks or separate buffers to merge.</li>
 </ul>
-<p>Balancing matters because erasure leaves blocks unevenly filled. We
-divided 52.5 million elements in 25,008 blocks between 10 threads. With
-the same number of blocks for each thread, the busiest thread had 1.78
-times the average number of elements. Balancing by block size brought
-that to within 0.1% of the average.</p>
+<p>Balancing matters because erasure leaves blocks unevenly filled.</p>
 <h2 data-number="2.3" id="fragmentation-and-tuning"><span class="header-section-number">2.3</span> Fragmentation and tuning<a href="#fragmentation-and-tuning" class="self-link"></a></h2>
 <p>Users can already set block limits, with the constructors and
 <code class="sourceCode cpp">reshape<span class="op">()</span></code>,
@@ -1670,14 +1676,6 @@ is worthwhile.</p>
 returns the active blocks in iteration order, as a range that knows its
 size. Visiting every block’s elements in turn gives the same sequence as
 iterating over the hive.</p>
-<p>The design has three main properties:</p>
-<ul>
-<li>the range contains active blocks only;</li>
-<li>moving to the next block takes constant time in the worst case;
-and</li>
-<li>the members of a block view are specified, but its type has no
-public name.</li>
-</ul>
 <p>The standard already distinguishes <em>active</em> blocks, which
 contain elements, from <em>reserved</em> blocks, which do not. Reserved
 blocks have nothing to traverse, so
@@ -1732,26 +1730,17 @@ visits one segment at a time. However, nothing states that
 third-party hive has no portable way to take part.</p>
 <p>If both parts are adopted, each block view also has
 <code class="sourceCode cpp">b<span class="op">.</span>for_each<span class="op">(</span>f<span class="op">)</span></code>,
-with the same precondition. That gives parallel code the fast loop
-within each task.</p>
+with the same precondition.</p>
 <h1 data-number="4" id="implementation-experience"><span class="header-section-number">4</span> Implementation experience<a href="#implementation-experience" class="self-link"></a></h1>
 <p>Both parts are implemented and tested in the Scalable Containers
 library (<a href="https://github.com/mr-matthew-jones/scalable-containers">github.com/mr-matthew-jones/scalable-containers</a>),
 in a simple reference hive and in two optimised layouts, one based on
 bitmaps and the other on a skipfield.</p>
 <h2 data-number="4.1" id="serial-traversal"><span class="header-section-number">4.1</span> Serial traversal<a href="#serial-traversal" class="self-link"></a></h2>
-<p><code class="sourceCode cpp">for_each</code> allows more efficient
-traversal in common cases, because it controls the whole loop over a
-block. An implementation can therefore choose a loop at run time to suit
-dense or sparse blocks, use heuristics to improve branch prediction and
-cache prefetching, and process the bitmap or skipfield many slots at a
-time, for example with vector instructions, to reduce branch
-mispredictions. By contrast, a standard iterator loop in the client
-advances one element at a time, which makes these optimisations
-difficult. Our two optimised layouts apply all of these techniques
-between them. In combination, they give the speed-ups below.</p>
-<p>Our proposal permits these optimisations but does not require
-them.</p>
+<p>Between them, our two optimised layouts apply all of the techniques
+listed in the motivation. In combination, these made
+<code class="sourceCode cpp">for_each</code> typically about twice as
+fast as a loop over iterators in hives that were at least 40% full.</p>
 <p>The benchmark sums the elements of a hive with room for 10 million
 <code class="sourceCode cpp"><span class="dt">double</span></code>
 values. Occupancy is the proportion of slots that hold an element. The
@@ -1877,9 +1866,8 @@ table compares these two loops, in nanoseconds per element:</p>
 </tbody>
 </table>
 </div>
-<p>Most of the gain is in hives that are at least 40% full. On a second
-architecture the speed-ups were 1.1 to 2.7 times. We also timed two
-loops over
+<p>On a second architecture the speed-ups were 1.1 to 2.7 times. We also
+timed two loops over
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Nested loop: about as fast as the loop over iterators</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span></span>
@@ -1893,18 +1881,14 @@ loops over
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
 alone.</p>
 <h2 data-number="4.2" id="parallel-traversal"><span class="header-section-number">4.2</span> Parallel traversal<a href="#parallel-traversal" class="self-link"></a></h2>
+<p>To measure load balancing, we divided 52.5 million elements in 25,008
+blocks between 10 threads. With the same number of blocks for each
+thread, the busiest thread had 1.78 times the average number of
+elements. Balancing by block size brought that to within 0.1% of the
+average.</p>
 <p><code class="sourceCode cpp">blocks<span class="op">()</span></code>
-allows more efficient load balancing and buffer management than the
-hive’s iterators do. With iterators alone, a parallel library can divide
-the work only by stepping through the hive one element at a time. With
-<code class="sourceCode cpp">blocks<span class="op">()</span></code>, it
-hands out whole blocks, and each task runs the fast loop of
-<code class="sourceCode cpp">b<span class="op">.</span>for_each</code>.
-The block sizes also give each block its own range in one output array,
-allocated once at the right size, so tasks can write results in order
-without locks or separate buffers to merge.</p>
-<p>This works with common parallel libraries. Our library includes an
-example that uses Intel oneTBB. We compared these two loops, where
+works with common parallel libraries. Our library includes an example
+that uses Intel oneTBB. We compared these two loops, where
 <code class="sourceCode cpp">work</code> is a heavier function that
 updates one element:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Serial loop over iterators</span></span>
