@@ -181,8 +181,8 @@ h.for_each([&](double x) { sum += x; });
 | Skipfield |       10% |                4.77 |         4.60 |     1.0× |
 
 On a second architecture the speed-ups were 1.1 to 2.3 times. At 40% occupancy or more, we confirmed the
-speed-up for `int` and `double` elements with light visitors, both inlined and out of line, while larger elements
-and heavier visitors gained less and were sometimes slower (see the
+speed-up for `int` and `double` elements with light visitors, both inlined and out of line, while larger elements,
+handles to heap data and heavier visitors usually gained less, and a few cases were slower (see the
 [benchmark details](https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md)).
 
 We also timed two loops over

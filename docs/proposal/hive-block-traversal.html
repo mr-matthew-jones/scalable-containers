@@ -1874,8 +1874,8 @@ occupancy or more, we confirmed the speed-up for
 <code class="sourceCode cpp"><span class="dt">int</span></code> and
 <code class="sourceCode cpp"><span class="dt">double</span></code>
 elements with light visitors, both inlined and out of line, while larger
-elements and heavier visitors gained less and were sometimes slower (see
-the <a href="https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md">benchmark
+elements, handles to heap data and heavier visitors usually gained less,
+and a few cases were slower (see the <a href="https://github.com/mr-matthew-jones/scalable-containers/blob/main/benchmarks/results/platforms.md">benchmark
 details</a>).</p>
 <p>We also timed two loops over
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>:</p>
