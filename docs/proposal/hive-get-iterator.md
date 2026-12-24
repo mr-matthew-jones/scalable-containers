@@ -28,27 +28,25 @@ addresses are stable, other data structures can hold plain pointers to the eleme
 through such a pointer, the hive must first turn the pointer back into an iterator:
 
 ```cpp
-std::hive<T> hive = /* ... */;
-std::vector<T*> finished = /* ... */;   // pointers to elements of hive
+std::hive<T> hive = /* ... */;          // n elements
+std::vector<T*> finished = /* ... */;   // k pointers to elements of hive
 
-for (T* p : finished) {
-    auto it = hive.get_iterator(p);
-    hive.erase(it);
+for (T* p : finished) {                 // O(k n) in total, in the worst case
+    auto it = hive.get_iterator(p);     // O(n): may search every block
+    hive.erase(it);                     // O(1), unless it empties a block
 }
 ```
 
 Not every use of a hive needs this lookup, but its cost is a gap in the performance guarantees of
 `std::hive`. The current bound has three consequences:
 
-- erasing through stored pointers takes quadratic time in the worst case;
+- erasing _k_ elements through stored pointers takes O(_k_ _n_) time in the worst case, which is quadratic
+  when _k_ is a fixed fraction of _n_;
 - avoiding that cost takes extra memory; and
 - one operation is much more expensive than all the others.
 
-Each erasure in the loop takes constant time unless it empties a block, but the pointer lookup may search
-every block. Blocks have a
-maximum capacity, so their number grows in proportion to the size of the hive. When a fixed fraction of the
-elements is erased, the worst-case time is therefore *quadratic* in the size of the hive, which makes erasing by
-pointer impractical at scale.
+The lookup is linear in _n_ because blocks have a maximum capacity, so their number grows in proportion to
+the size of the hive. *Quadratic* time makes erasing by pointer impractical at scale.
 
 Portable code can avoid the lookup only by storing iterators. However, these are typically two or three
 times the size of a pointer, and must be kept in sync with the hive.
@@ -57,7 +55,8 @@ No other operation on a single element may cost this much on *every* call. `eras
 linear in the blocks, but only when it empties one, and that cost is normally amortised over the elements
 that the block held.
 
-With a *logarithmic* bound, plain pointers can serve as handles in hives of any size. For example, a hive
+With a *logarithmic* bound, the _k_ lookups take O(_k_ log _n_) time in the worst case, and plain pointers can
+serve as handles in hives of any size. For example, a hive
 of 2^32^ elements in blocks of 2^16^ has 65,536 blocks. A block search may take up to 65,536 steps for
 each lookup, but a balanced tree takes about 16. Implementations may still do better than the bound
 requires. Our bitmap and skipfield hives look up any element in constant time, also in the worst case.
