@@ -590,7 +590,7 @@ public:
 
         // More than half full: prefetch ahead of each run of up to 64 slots visited
         // (MMJ_HIVE_CACHE_PREFETCH).
-        const bool ahead = MMJ_HIVE_CACHE_PREFETCH && 2 * std::size_t(g->size) > last;
+        const bool ahead = detail::prefetch_slots<slot> && 2 * std::size_t(g->size) > last;
 
         if (dense(g)) {
             for (std::size_t i = 0; i < last;) {

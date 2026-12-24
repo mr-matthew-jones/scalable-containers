@@ -266,7 +266,7 @@ public:
     friend void hive_visit_block(const hive_iterator& first, F& f) {
         const group* g = first.group_;
         // More than half full: prefetch ahead of each word's slots (MMJ_HIVE_CACHE_PREFETCH).
-        const bool ahead = MMJ_HIVE_CACHE_PREFETCH && 2 * std::size_t(g->size) > g->capacity;
+        const bool ahead = detail::prefetch_slots<slot> && 2 * std::size_t(g->size) > g->capacity;
         word_t sum = g->live_summary;
         while (sum != 0) {
             const std::size_t w = std::countr_zero(sum);

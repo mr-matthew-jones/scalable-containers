@@ -7,7 +7,8 @@ Each suite can land on a different processor, so compare columns only within one
 | Suite | x86-64 processor | ARM processor | Date |
 |---|--:|--:|--:|
 | erase | INTEL(R) XEON(R) PLATINUM 8573C | Neoverse-N2 | 2026-12-22 |
-| blocks | AMD EPYC 9V45 96-Core Processor | Neoverse-N2 | 2026-12-23 |
+| blocks | AMD EPYC 9V74 80-Core Processor | Neoverse-N2 | 2026-12-24 |
+| visit | Intel(R) Xeon(R) 6975P-C | Neoverse-N2 | 2026-12-24 |
 | large | AMD EPYC 9V74 80-Core Processor | Neoverse-N2 | 2026-12-22 |
 
 ## Erasing through stored pointers
@@ -34,37 +35,95 @@ Time per erasure for `h.erase(h.get_iterator(p))`, in random order (`benchmarks/
 
 ## Loop against `for_each`
 
-ns per element, summing a hive with room for 10M `double`s (`benchmarks/hive/bench_blocks.cpp`). The last two columns run a heavier body as a serial loop over iterators and with `parallel_for_each` on 4 threads.
+ns per element, summing a hive with room for 10M `double`s (`benchmarks/hive/bench_blocks.cpp`). The last three columns run a heavier body as a serial loop over iterators, and on 4 threads with oneTBB: one task for each block, and `tbb::parallel_for_each` over the hive's iterators.
 
-| x86-64 | Loop | `for_each` | Speed-up | Heavy, serial | Heavy, parallel |
-|---|--:|--:|--:|--:|--:|
-| bitmap, 100% full | 1.07 | 0.51 | 2.1× | 7.66 | 3.36 |
-| bitmap, 80% full | 1.28 | 0.66 | 1.9× | 7.83 | 3.40 |
-| bitmap, 60% full | 1.36 | 0.71 | 1.9× | 7.64 | 3.41 |
-| bitmap, 40% full | 1.62 | 1.03 | 1.6× | 7.83 | 3.52 |
-| bitmap, 20% full | 2.74 | 2.18 | 1.3× | 7.99 | 3.80 |
-| bitmap, 10% full | 6.17 | 4.12 | 1.5× | 11.87 | 5.07 |
-| skipfield, 100% full | 0.67 | 0.55 | 1.2× | 7.57 | 3.32 |
-| skipfield, 80% full | 1.80 | 0.82 | 2.2× | 7.67 | 3.37 |
-| skipfield, 60% full | 1.85 | 0.91 | 2.0× | 7.62 | 3.40 |
-| skipfield, 40% full | 2.01 | 1.30 | 1.5× | 7.77 | 3.60 |
-| skipfield, 20% full | 2.48 | 2.41 | 1.0× | 7.99 | 3.59 |
-| skipfield, 10% full | 4.55 | 4.15 | 1.1× | 11.01 | 4.87 |
+| x86-64 | Loop | `for_each` | Speed-up | Heavy, serial | Heavy, parallel blocks | Heavy, parallel iterators |
+|---|--:|--:|--:|--:|--:|--:|
+| bitmap, 100% full | 1.52 | 0.88 | 1.7× | 9.55 | 3.87 | 81.78 |
+| bitmap, 80% full | 1.62 | 0.91 | 1.8× | 9.55 | 3.90 | 82.29 |
+| bitmap, 60% full | 1.76 | 0.94 | 1.9× | 9.69 | 4.00 | 84.14 |
+| bitmap, 40% full | 1.97 | 1.20 | 1.6× | 9.68 | 3.98 | 84.42 |
+| bitmap, 20% full | 2.87 | 1.93 | 1.5× | 10.15 | 4.20 | 87.24 |
+| bitmap, 10% full | 6.12 | 4.73 | 1.3× | 13.67 | 5.18 | 102.40 |
+| skipfield, 100% full | 1.18 | 0.86 | 1.4× | 10.21 | 3.90 | 77.04 |
+| skipfield, 80% full | 2.19 | 1.05 | 2.1× | 11.16 | 4.09 | 78.82 |
+| skipfield, 60% full | 2.23 | 1.20 | 1.9× | 10.64 | 4.08 | 79.33 |
+| skipfield, 40% full | 2.33 | 1.51 | 1.5× | 10.66 | 4.15 | 80.37 |
+| skipfield, 20% full | 2.73 | 2.45 | 1.1× | 10.85 | 4.08 | 83.27 |
+| skipfield, 10% full | 4.77 | 4.60 | 1.0× | 12.86 | 4.93 | 98.94 |
 
-| ARM | Loop | `for_each` | Speed-up | Heavy, serial | Heavy, parallel |
-|---|--:|--:|--:|--:|--:|
-| bitmap, 100% full | 1.74 | 0.65 | 2.7× | 11.25 | 2.69 |
-| bitmap, 80% full | 1.89 | 0.77 | 2.4× | 11.27 | 2.71 |
-| bitmap, 60% full | 1.94 | 0.82 | 2.4× | 11.32 | 2.73 |
-| bitmap, 40% full | 2.16 | 0.98 | 2.2× | 11.45 | 2.78 |
-| bitmap, 20% full | 2.80 | 1.47 | 1.9× | 11.91 | 2.97 |
-| bitmap, 10% full | 3.81 | 2.20 | 1.7× | 12.89 | 3.34 |
-| skipfield, 100% full | 0.76 | 0.63 | 1.2× | 10.31 | 2.63 |
-| skipfield, 80% full | 1.95 | 0.95 | 2.0× | 10.87 | 2.78 |
-| skipfield, 60% full | 1.99 | 1.06 | 1.9× | 10.89 | 2.82 |
-| skipfield, 40% full | 2.07 | 1.38 | 1.5× | 10.92 | 2.89 |
-| skipfield, 20% full | 2.46 | 2.22 | 1.1× | 11.12 | 2.88 |
-| skipfield, 10% full | 2.78 | 2.61 | 1.1× | 11.64 | 3.10 |
+| ARM | Loop | `for_each` | Speed-up | Heavy, serial | Heavy, parallel blocks | Heavy, parallel iterators |
+|---|--:|--:|--:|--:|--:|--:|
+| bitmap, 100% full | 1.83 | 0.82 | 2.2× | 11.23 | 2.76 | 168.90 |
+| bitmap, 80% full | 2.08 | 0.96 | 2.2× | 11.27 | 2.77 | 170.60 |
+| bitmap, 60% full | 2.30 | 1.00 | 2.3× | 11.33 | 2.79 | 171.10 |
+| bitmap, 40% full | 2.62 | 1.33 | 2.0× | 11.48 | 2.86 | 171.20 |
+| bitmap, 20% full | 3.87 | 1.90 | 2.0× | 12.24 | 3.13 | 173.70 |
+| bitmap, 10% full | 8.68 | 4.34 | 2.0× | 15.34 | 3.74 | 176.70 |
+| skipfield, 100% full | 1.17 | 0.68 | 1.7× | 10.22 | 2.63 | 171.20 |
+| skipfield, 80% full | 2.09 | 1.06 | 2.0× | 10.92 | 2.76 | 172.10 |
+| skipfield, 60% full | 2.16 | 1.26 | 1.7× | 10.94 | 2.80 | 172.70 |
+| skipfield, 40% full | 2.31 | 1.65 | 1.4× | 11.01 | 2.89 | 170.40 |
+| skipfield, 20% full | 3.59 | 3.31 | 1.1× | 11.46 | 2.98 | 173.80 |
+| skipfield, 10% full | 6.70 | 5.15 | 1.3× | 15.02 | 3.49 | 179.80 |
+
+## `for_each` for other element types and visitors
+
+How many times faster `for_each` is than a loop over iterators, by occupancy, in a hive with room for 10M elements (`benchmarks/hive/bench_visit.cpp`). A string holds up to 8 characters, and the visitors use one member of the 64-byte struct. A handle owns a `double` elsewhere on the heap, allocated in iteration order or in random order, and the visitors use the `double`. Three visitors are inlined: *read* adds the element to a sum, *write* updates it, and *heavy* does about 10 ns of arithmetic. *Call* is a function that the compiler cannot inline.
+
+| x86-64 | bitmap 100% | bitmap 80% | bitmap 60% | bitmap 40% | bitmap 20% | skipfield 100% | skipfield 80% | skipfield 60% | skipfield 40% | skipfield 20% |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| `int`, read | 4.0× | 4.6× | 4.9× | 2.7× | 2.1× | 2.1× | 3.1× | 3.0× | 2.0× | 1.1× |
+| `int`, write | 4.0× | 4.1× | 4.2× | 3.1× | 1.9× | 2.9× | 3.1× | 3.3× | 2.3× | 1.2× |
+| `int`, heavy | 1.0× | 1.0× | 1.1× | 1.0× | 1.0× | 0.9× | 1.0× | 1.0× | 1.0× | 1.0× |
+| `int`, call | 1.9× | 2.0× | 2.3× | 2.0× | 1.6× | 1.6× | 2.0× | 2.0× | 2.0× | 1.0× |
+| `double`, read | 5.3× | 4.8× | 3.8× | 1.8× | 2.5× | 2.5× | 3.5× | 3.7× | 1.4× | 1.2× |
+| `double`, write | 5.3× | 4.5× | 3.1× | 1.3× | 2.1× | 2.7× | 3.2× | 2.6× | 1.3× | 1.2× |
+| `double`, heavy | 1.2× | 1.2× | 1.3× | 1.1× | 1.1× | 1.1× | 1.0× | 1.2× | 1.1× | 1.0× |
+| `double`, call | 2.8× | 2.7× | 2.6× | 1.1× | 1.5× | 2.1× | 2.4× | 2.2× | 1.2× | 1.0× |
+| `std::string`, read | 2.3× | 1.8× | 1.7× | 1.5× | 1.7× | 1.2× | 0.9× | 1.1× | 1.0× | 1.0× |
+| `std::string`, write | 1.6× | 1.6× | 1.8× | 1.5× | 1.7× | 1.3× | 1.0× | 1.2× | 0.9× | 1.1× |
+| `std::string`, heavy | 1.9× | 1.9× | 1.5× | 1.0× | 1.0× | 2.0× | 1.1× | 1.2× | 1.0× | 1.0× |
+| `std::string`, call | 1.6× | 1.5× | 1.7× | 1.2× | 1.5× | 1.2× | 1.0× | 1.2× | 0.9× | 1.0× |
+| 64-byte struct, read | 1.2× | 1.6× | 1.5× | 1.9× | 2.3× | 1.2× | 1.2× | 1.1× | 1.1× | 1.1× |
+| 64-byte struct, write | 1.1× | 1.5× | 1.4× | 1.8× | 1.9× | 1.2× | 1.1× | 1.0× | 1.0× | 1.0× |
+| 64-byte struct, heavy | 2.2× | 1.3× | 1.3× | 1.0× | 1.0× | 3.0× | 1.2× | 1.2× | 1.0× | 1.0× |
+| 64-byte struct, call | 1.0× | 1.3× | 1.4× | 1.3× | 1.6× | 0.9× | 1.1× | 1.0× | 1.0× | 1.0× |
+| handle, in order, read | 1.1× | 1.1× | 1.3× | 1.5× | 2.1× | 1.2× | 1.0× | 1.1× | 1.1× | 1.0× |
+| handle, in order, write | 1.1× | 1.1× | 1.1× | 1.1× | 1.8× | 1.1× | 0.9× | 0.7× | 1.0× | 1.1× |
+| handle, in order, heavy | 1.1× | 1.1× | 1.2× | 1.0× | 1.0× | 1.0× | 1.1× | 1.1× | 1.0× | 1.0× |
+| handle, in order, call | 1.1× | 1.0× | 1.1× | 1.2× | 1.5× | 1.1× | 0.9× | 0.9× | 1.0× | 1.0× |
+| handle, random order, read | 1.5× | 1.5× | 1.6× | 1.8× | 1.8× | 1.0× | 1.1× | 1.1× | 1.2× | 1.1× |
+| handle, random order, write | 1.5× | 1.5× | 1.6× | 1.8× | 1.9× | 1.0× | 1.0× | 1.1× | 1.1× | 1.0× |
+| handle, random order, heavy | 1.7× | 1.4× | 1.2× | 1.0× | 1.1× | 1.5× | 1.3× | 1.2× | 1.0× | 1.0× |
+| handle, random order, call | 1.5× | 1.6× | 1.6× | 1.7× | 1.7× | 1.1× | 1.0× | 1.0× | 1.0× | 1.1× |
+
+| ARM | bitmap 100% | bitmap 80% | bitmap 60% | bitmap 40% | bitmap 20% | skipfield 100% | skipfield 80% | skipfield 60% | skipfield 40% | skipfield 20% |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| `int`, read | 2.4× | 2.3× | 2.3× | 2.3× | 2.2× | 1.3× | 1.9× | 1.7× | 1.5× | 1.1× |
+| `int`, write | 2.3× | 2.2× | 2.2× | 2.1× | 2.1× | 2.3× | 1.7× | 1.6× | 1.4× | 1.0× |
+| `int`, heavy | 1.1× | 1.1× | 1.1× | 1.1× | 1.1× | 1.1× | 1.0× | 1.0× | 1.0× | 1.1× |
+| `int`, call | 2.0× | 2.0× | 2.0× | 1.9× | 1.8× | 1.4× | 1.6× | 1.5× | 1.3× | 1.0× |
+| `double`, read | 2.6× | 2.4× | 2.3× | 2.0× | 1.9× | 1.6× | 2.0× | 1.8× | 1.5× | 1.1× |
+| `double`, write | 2.6× | 2.4× | 2.4× | 2.0× | 1.9× | 2.1× | 1.9× | 1.7× | 1.4× | 1.0× |
+| `double`, heavy | 1.1× | 1.1× | 1.1× | 1.1× | 1.1× | 1.1× | 1.0× | 1.0× | 1.0× | 1.1× |
+| `double`, call | 2.0× | 1.9× | 1.9× | 1.7× | 1.5× | 1.6× | 1.7× | 1.6× | 1.2× | 1.0× |
+| `std::string`, read | 1.5× | 1.4× | 1.5× | 1.4× | 1.6× | 1.1× | 1.2× | 1.2× | 1.0× | 1.1× |
+| `std::string`, write | 1.5× | 1.4× | 1.6× | 1.4× | 1.6× | 1.2× | 1.4× | 1.3× | 1.0× | 1.1× |
+| `std::string`, heavy | 1.0× | 1.0× | 1.0× | 1.0× | 1.0× | 1.0× | 1.0× | 1.0× | 1.0× | 1.0× |
+| `std::string`, call | 1.5× | 1.4× | 1.5× | 1.3× | 1.5× | 1.2× | 1.3× | 1.2× | 1.0× | 1.0× |
+| 64-byte struct, read | 1.1× | 1.3× | 1.6× | 1.7× | 2.0× | 1.0× | 1.0× | 1.0× | 1.0× | 1.2× |
+| 64-byte struct, write | 1.1× | 1.3× | 1.6× | 1.7× | 2.0× | 1.0× | 1.1× | 1.1× | 1.0× | 1.2× |
+| 64-byte struct, heavy | 1.1× | 1.0× | 1.0× | 1.0× | 1.1× | 1.0× | 1.0× | 1.0× | 1.0× | 1.1× |
+| 64-byte struct, call | 1.1× | 1.3× | 1.4× | 1.5× | 1.6× | 1.1× | 1.1× | 1.1× | 1.0× | 1.1× |
+| handle, in order, read | 1.3× | 1.2× | 1.3× | 1.5× | 1.6× | 1.1× | 1.2× | 1.2× | 1.0× | 1.2× |
+| handle, in order, write | 1.4× | 1.3× | 1.3× | 1.5× | 1.6× | 1.1× | 1.2× | 1.2× | 1.0× | 1.2× |
+| handle, in order, heavy | 1.1× | 1.1× | 1.1× | 1.1× | 1.1× | 1.0× | 1.0× | 1.0× | 1.0× | 1.0× |
+| handle, in order, call | 1.4× | 1.3× | 1.3× | 1.3× | 1.4× | 1.2× | 1.3× | 1.2× | 1.0× | 1.1× |
+| handle, random order, read | 2.5× | 2.5× | 2.3× | 2.6× | 2.6× | 2.1× | 1.2× | 1.1× | 1.1× | 1.4× |
+| handle, random order, write | 2.5× | 2.5× | 2.1× | 2.5× | 2.5× | 1.5× | 1.2× | 1.1× | 1.1× | 1.6× |
+| handle, random order, heavy | 1.1× | 1.1× | 1.1× | 1.2× | 1.2× | 0.9× | 1.1× | 1.1× | 1.1× | 1.2× |
+| handle, random order, call | 1.7× | 1.7× | 1.7× | 1.9× | 1.9× | 1.5× | 1.1× | 1.1× | 1.1× | 1.2× |
 
 ## 100M slots, with and without prefetching
 
