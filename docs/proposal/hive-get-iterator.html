@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="mpark/wg21" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="dcterms.date" content="2026-12-23" />
+  <meta name="dcterms.date" content="2026-12-24" />
   <title>Logarithmic `get_iterator` for `std::hive`</title>
   <style>
 
@@ -1548,7 +1548,7 @@ background-color: #4b6345;
   </tr>
   <tr>
     <td>Date:</td>
-    <td>2026-12-23</td>
+    <td>2026-12-24</td>
   </tr>
   <tr>
     <td style="vertical-align:top">Project:</td>
@@ -1587,29 +1587,28 @@ memory and stable addresses. Because addresses are stable, other data
 structures can hold plain pointers to the elements. To erase an element
 through such a pointer, the hive must first turn the pointer back into
 an iterator:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span> hive <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>vector<span class="op">&lt;</span>T<span class="op">*&gt;</span> finished <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span>   <span class="co">// pointers to elements of hive</span></span>
+<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>hive<span class="op">&lt;</span>T<span class="op">&gt;</span> hive <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span>          <span class="co">// n elements</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>std<span class="op">::</span>vector<span class="op">&lt;</span>T<span class="op">*&gt;</span> finished <span class="op">=</span> <span class="co">/* ... */</span><span class="op">;</span>   <span class="co">// k pointers to elements of hive</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> finished<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> it <span class="op">=</span> hive<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">);</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    hive<span class="op">.</span>erase<span class="op">(</span>it<span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>T<span class="op">*</span> p <span class="op">:</span> finished<span class="op">)</span> <span class="op">{</span>                 <span class="co">// O(k n) in total, in the worst case</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> it <span class="op">=</span> hive<span class="op">.</span>get_iterator<span class="op">(</span>p<span class="op">);</span>     <span class="co">// O(n): may search every block</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    hive<span class="op">.</span>erase<span class="op">(</span>it<span class="op">);</span>                     <span class="co">// O(1), unless it empties a block</span></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Not every use of a hive needs this lookup, but its cost is a gap in
 the performance guarantees of
 <code class="sourceCode cpp">std<span class="op">::</span>hive</code>.
 The current bound has three consequences:</p>
 <ul>
-<li>erasing through stored pointers takes quadratic time in the worst
-case;</li>
+<li>erasing <em>k</em> elements through stored pointers takes
+O(<em>k</em> <em>n</em>) time in the worst case, which is quadratic when
+<em>k</em> is a fixed fraction of <em>n</em>;</li>
 <li>avoiding that cost takes extra memory; and</li>
 <li>one operation is much more expensive than all the others.</li>
 </ul>
-<p>Each erasure in the loop takes constant time unless it empties a
-block, but the pointer lookup may search every block. Blocks have a
-maximum capacity, so their number grows in proportion to the size of the
-hive. When a fixed fraction of the elements is erased, the worst-case
-time is therefore <em>quadratic</em> in the size of the hive, which
-makes erasing by pointer impractical at scale.</p>
+<p>The lookup is linear in <em>n</em> because blocks have a maximum
+capacity, so their number grows in proportion to the size of the hive.
+<em>Quadratic</em> time makes erasing by pointer impractical at
+scale.</p>
 <p>Portable code can avoid the lookup only by storing iterators.
 However, these are typically two or three times the size of a pointer,
 and must be kept in sync with the hive.</p>
@@ -1617,13 +1616,14 @@ and must be kept in sync with the hive.</p>
 <em>every</em> call. <code class="sourceCode cpp">erase</code> may also
 take time linear in the blocks, but only when it empties one, and that
 cost is normally amortised over the elements that the block held.</p>
-<p>With a <em>logarithmic</em> bound, plain pointers can serve as
-handles in hives of any size. For example, a hive of 2<sup>32</sup>
-elements in blocks of 2<sup>16</sup> has 65,536 blocks. A block search
-may take up to 65,536 steps for each lookup, but a balanced tree takes
-about 16. Implementations may still do better than the bound requires.
-Our bitmap and skipfield hives look up any element in constant time,
-also in the worst case.</p>
+<p>With a <em>logarithmic</em> bound, the <em>k</em> lookups take
+O(<em>k</em> log <em>n</em>) time in the worst case, and plain pointers
+can serve as handles in hives of any size. For example, a hive of
+2<sup>32</sup> elements in blocks of 2<sup>16</sup> has 65,536 blocks. A
+block search may take up to 65,536 steps for each lookup, but a balanced
+tree takes about 16. Implementations may still do better than the bound
+requires. Our bitmap and skipfield hives look up any element in constant
+time, also in the worst case.</p>
 <p>The following table gives the time per erasure in the loop above,
 when it erases a tenth of the elements in random order:</p>
 <div class="table-wrapper">
