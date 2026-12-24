@@ -151,8 +151,18 @@ skipfield.
 
 ## Serial traversal
 
+`for_each` allows more efficient traversal in common cases, because it controls the whole loop over a block. An implementation can therefore choose a loop at run
+time to suit dense or sparse blocks, use heuristics to improve branch prediction and cache prefetching,
+and process the bitmap or skipfield many slots at a time, for example with vector instructions, to reduce
+branch mispredictions. By contrast, a standard iterator loop in the client advances one element at a time,
+which makes these optimisations difficult. Our two optimised layouts apply all of these techniques between
+them. In combination, they give the speed-ups below.
+
+Our proposal permits these optimisations but does not require them.
+
 The benchmark sums the elements of a hive with room for 10 million `double`
-values. Occupancy is the proportion of slots that hold an element. The table compares these two loops:
+values. Occupancy is the proportion of slots that hold an element. The table compares these two
+loops, in nanoseconds per element:
 
 ```cpp
 // Loop over iterators
@@ -161,8 +171,6 @@ for (double x : h) sum += x;
 // h.for_each
 h.for_each([&](double x) { sum += x; });
 ```
-
-Times are in nanoseconds per element:
 
 | Hive      | Occupancy | Loop over iterators | `h.for_each` | Speed-up |
 |-----------|----------:|--------------------:|-------------:|---------:|
@@ -195,20 +203,16 @@ for (auto b : h.blocks())
 
 The gain therefore comes from `for_each`, not from `blocks()` alone.
 
-`for_each` controls the whole loop over a block. An implementation can therefore choose a loop at run
-time to suit dense or sparse blocks, use heuristics to improve branch prediction and cache prefetching,
-and process the bitmap or skipfield many slots at a time, for example with vector instructions, to reduce
-branch mispredictions. By contrast, a standard iterator loop in the client advances one element at a time,
-which makes these optimisations difficult. Our two optimised layouts apply all of these techniques between
-them. In combination, they give the speed-ups above on this benchmark.
-
-Our proposal permits these optimisations but does not require them.
-
 ## Parallel traversal
 
-`blocks()` is convenient to use with common parallel libraries, because each
-block is an independent work item. Our library includes an example that uses Intel oneTBB. We
-compared these two loops, where `work` is a heavier function that updates one element:
+`blocks()` allows more efficient load balancing and buffer management than the hive's iterators do. With
+iterators alone, a parallel library can divide the work only by stepping through the hive one element at a time.
+With `blocks()`, it hands out whole blocks, and each task runs the fast loop of `b.for_each`. The block sizes
+also give each block its own range in one output array, allocated once at the right size, so tasks can write
+results in order without locks or separate buffers to merge.
+
+This works with common parallel libraries. Our library includes an example that uses Intel oneTBB. We compared
+these two loops, where `work` is a heavier function that updates one element:
 
 ```cpp
 // Serial loop over iterators

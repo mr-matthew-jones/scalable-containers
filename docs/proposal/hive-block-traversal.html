@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="mpark/wg21" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="dcterms.date" content="2026-12-23" />
+  <meta name="dcterms.date" content="2026-12-24" />
   <title>Block traversal for `std::hive`</title>
   <style>
 
@@ -1547,7 +1547,7 @@ background-color: #4b6345;
   </tr>
   <tr>
     <td>Date:</td>
-    <td>2026-12-23</td>
+    <td>2026-12-24</td>
   </tr>
   <tr>
     <td style="vertical-align:top">Project:</td>
@@ -1740,16 +1740,27 @@ library (<a href="https://github.com/mr-matthew-jones/scalable-containers">githu
 in a simple reference hive and in two optimised layouts, one based on
 bitmaps and the other on a skipfield.</p>
 <h2 data-number="4.1" id="serial-traversal"><span class="header-section-number">4.1</span> Serial traversal<a href="#serial-traversal" class="self-link"></a></h2>
+<p><code class="sourceCode cpp">for_each</code> allows more efficient
+traversal in common cases, because it controls the whole loop over a
+block. An implementation can therefore choose a loop at run time to suit
+dense or sparse blocks, use heuristics to improve branch prediction and
+cache prefetching, and process the bitmap or skipfield many slots at a
+time, for example with vector instructions, to reduce branch
+mispredictions. By contrast, a standard iterator loop in the client
+advances one element at a time, which makes these optimisations
+difficult. Our two optimised layouts apply all of these techniques
+between them. In combination, they give the speed-ups below.</p>
+<p>Our proposal permits these optimisations but does not require
+them.</p>
 <p>The benchmark sums the elements of a hive with room for 10 million
 <code class="sourceCode cpp"><span class="dt">double</span></code>
 values. Occupancy is the proportion of slots that hold an element. The
-table compares these two loops:</p>
+table compares these two loops, in nanoseconds per element:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Loop over iterators</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">double</span> x <span class="op">:</span> h<span class="op">)</span> sum <span class="op">+=</span> x<span class="op">;</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">// h.for_each</span></span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>h<span class="op">.</span>for_each<span class="op">([&amp;](</span><span class="dt">double</span> x<span class="op">)</span> <span class="op">{</span> sum <span class="op">+=</span> x<span class="op">;</span> <span class="op">});</span></span></code></pre></div>
-<p>Times are in nanoseconds per element:</p>
 <div class="table-wrapper">
 <table>
 <colgroup>
@@ -1881,23 +1892,19 @@ loops over
 <code class="sourceCode cpp">for_each</code>, not from
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>
 alone.</p>
-<p><code class="sourceCode cpp">for_each</code> controls the whole loop
-over a block. An implementation can therefore choose a loop at run time
-to suit dense or sparse blocks, use heuristics to improve branch
-prediction and cache prefetching, and process the bitmap or skipfield
-many slots at a time, for example with vector instructions, to reduce
-branch mispredictions. By contrast, a standard iterator loop in the
-client advances one element at a time, which makes these optimisations
-difficult. Our two optimised layouts apply all of these techniques
-between them. In combination, they give the speed-ups above on this
-benchmark.</p>
-<p>Our proposal permits these optimisations but does not require
-them.</p>
 <h2 data-number="4.2" id="parallel-traversal"><span class="header-section-number">4.2</span> Parallel traversal<a href="#parallel-traversal" class="self-link"></a></h2>
 <p><code class="sourceCode cpp">blocks<span class="op">()</span></code>
-is convenient to use with common parallel libraries, because each block
-is an independent work item. Our library includes an example that uses
-Intel oneTBB. We compared these two loops, where
+allows more efficient load balancing and buffer management than the
+hive’s iterators do. With iterators alone, a parallel library can divide
+the work only by stepping through the hive one element at a time. With
+<code class="sourceCode cpp">blocks<span class="op">()</span></code>, it
+hands out whole blocks, and each task runs the fast loop of
+<code class="sourceCode cpp">b<span class="op">.</span>for_each</code>.
+The block sizes also give each block its own range in one output array,
+allocated once at the right size, so tasks can write results in order
+without locks or separate buffers to merge.</p>
+<p>This works with common parallel libraries. Our library includes an
+example that uses Intel oneTBB. We compared these two loops, where
 <code class="sourceCode cpp">work</code> is a heavier function that
 updates one element:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Serial loop over iterators</span></span>
