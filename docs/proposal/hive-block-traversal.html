@@ -1894,14 +1894,19 @@ loops over
 alone.</p>
 <h2 data-number="4.2" id="parallel-traversal"><span class="header-section-number">4.2</span> Parallel traversal<a href="#parallel-traversal" class="self-link"></a></h2>
 <p><code class="sourceCode cpp">blocks<span class="op">()</span></code>
-allows more efficient load balancing than the hive’s iterators do. With
-iterators alone, a parallel library can divide the work only by stepping
-through the hive one element at a time. With
+allows more efficient load balancing and buffer management than the
+hive’s iterators do.</p>
+<p>With iterators alone, a parallel library can divide the work only by
+stepping through the hive one element at a time. With
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>, it
 hands out whole blocks, whose sizes are known in advance, and each task
 runs the fast loop of
 <code class="sourceCode cpp">b<span class="op">.</span>for_each</code>
 over its block.</p>
+<p>Output buffers benefit in the same way. A running total of the block
+sizes gives each block its own range in one output array, allocated once
+at the right size. Tasks can then write their results in iteration order
+without locks, and without separate buffers to merge afterwards.</p>
 <p>This works with common parallel libraries. Our library includes an
 example that uses Intel oneTBB. We compared these two loops, where
 <code class="sourceCode cpp">work</code> is a heavier function that
