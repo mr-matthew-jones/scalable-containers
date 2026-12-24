@@ -7,7 +7,7 @@ name: Benchmark results
 on:
   push:
     paths: [".github/workflows/benchmark-results.yml", "benchmarks/hive/bench_erase.cpp",
-            "benchmarks/hive/bench_blocks.cpp"]
+            "benchmarks/hive/bench_blocks.cpp", "benchmarks/hive/bench_visit.cpp"]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [x86-64, arm64]
-        suite: [erase, blocks, large]
+        suite: [erase, blocks, visit, large]
     steps:
       - uses: actions/checkout@v4
       - name: Install oneTBB
@@ -34,7 +34,7 @@ jobs:
       - name: Build
         run: >
           cmake --build build --target
-          hive_bench_erase hive_bench_blocks hive_bench_large hive_bench_large_noprefetch
+          hive_bench_erase hive_bench_blocks hive_bench_visit hive_bench_large hive_bench_large_noprefetch
       - name: Machine
         run: lscpu
       - name: Measure
@@ -44,13 +44,14 @@ jobs:
             erase)  run hive_bench_erase erase ;;
             blocks) run hive_bench_blocks blocks \
                       --benchmark_filter='\.(bitmap|skipfield)\..*\.(plain|for_each|serial_heavy|parallel_heavy|parallel_iterators_heavy)/' ;;
+            visit)  run hive_bench_visit visit --benchmark_min_time=0.1s ;;
             large)  run hive_bench_large large --benchmark_filter='\.(100|75|50)pct\..*\.(bitmap|skipfield)\.'
                     run hive_bench_large_noprefetch large_noprefetch --benchmark_filter='\.(100|75|50)pct\..*\.(bitmap|skipfield)\.' ;;
           esac
       - name: Results
         run: |
           cpu=$(lscpu | sed -n 's/^Model name: *//p' | paste -sd' ')
-          for f in erase blocks large large_noprefetch; do
+          for f in erase blocks visit large large_noprefetch; do
             if [ -f $f.json ]; then
               echo "BEGIN ${{ matrix.arch }}"
               jq -c --arg cpu "$cpu" '{cpu: $cpu, cpus: .context.num_cpus, date: .context.date[0:10]}' $f.json
