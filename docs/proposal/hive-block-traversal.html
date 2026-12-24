@@ -1626,18 +1626,17 @@ them.</p>
 can divide the work only by stepping through the hive one element at a
 time. With
 <code class="sourceCode cpp">blocks<span class="op">()</span></code>, it
-can hand out whole blocks, which allows more efficient load balancing
-and buffer management:</p>
+can hand out whole blocks:</p>
 <ul>
 <li>tasks that work on different blocks share no block and none of its
 bookkeeping;</li>
-<li>each block reports its size in constant time in the worst case, so a
-program can balance the work before it visits any element; and</li>
-<li>the sizes also give each block its own range in one output array,
-allocated once at the right size, so tasks can write results in order
-without locks or separate buffers to merge.</li>
+<li>each block reports its size in constant time, so a program can
+balance the work before it visits any element, which matters because
+erasure leaves blocks unevenly filled; and</li>
+<li>a prefix sum over the block sizes gives each block its own range in
+a shared output array, so tasks can write results in parallel without
+locks or separate buffers to merge.</li>
 </ul>
-<p>Balancing matters because erasure leaves blocks unevenly filled.</p>
 <h2 data-number="2.3" id="fragmentation-and-tuning"><span class="header-section-number">2.3</span> Fragmentation and tuning<a href="#fragmentation-and-tuning" class="self-link"></a></h2>
 <p>Users can already set block limits, with the constructors and
 <code class="sourceCode cpp">reshape<span class="op">()</span></code>,

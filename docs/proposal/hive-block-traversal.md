@@ -57,16 +57,13 @@ Our proposal permits these optimisations but does not require them.
 ## Efficient parallel traversal
 
 A hive's iterators do not expose its blocks, so a parallel library can divide the work only by stepping through
-the hive one element at a time. With `blocks()`, it can hand out whole blocks, which allows more efficient load
-balancing and buffer management:
+the hive one element at a time. With `blocks()`, it can hand out whole blocks:
 
 - tasks that work on different blocks share no block and none of its bookkeeping;
-- each block reports its size in constant time in the worst case, so a program can balance the work before it
-  visits any element; and
-- the sizes also give each block its own range in one output array, allocated once at the right size, so tasks
-  can write results in order without locks or separate buffers to merge.
-
-Balancing matters because erasure leaves blocks unevenly filled.
+- each block reports its size in constant time, so a program can balance the work before it visits any element,
+  which matters because erasure leaves blocks unevenly filled; and
+- a prefix sum over the block sizes gives each block its own range in a shared output array, so tasks can write
+  results in parallel without locks or separate buffers to merge.
 
 ## Fragmentation and tuning
 
