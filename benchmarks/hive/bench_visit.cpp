@@ -5,7 +5,9 @@
 // (the rest erased at random), for the bitmap and skipfield layouts.
 //
 //   element types   int (4 bytes), double (8), short std::string (32 on most platforms), and a
-//                   64-byte struct of which the visitors use one member
+//                   64-byte struct of which the visitors use one member; and std::unique_ptr
+//                   to a double elsewhere on the heap, allocated in iteration order (handle)
+//                   or in random order (handle_random), where the visitors use the double
 //   visitors        read    inlined, adds the element to a sum
 //                   write   inlined, updates the element
 //                   heavy   inlined, about 10 ns of arithmetic per element
@@ -16,16 +18,21 @@
 // Google Benchmark; build the CMake target hive_bench_visit (configure with
 // -DMMJ_BUILD_BENCHMARKS=ON) and run it. Each benchmark is named by its metric,
 //   hive.visit.<type>.<visitor>.<layout>.<occupancy>pct_occupancy.<loop>
-// where <loop> is plain or for_each (see ../gbench.hpp).
+// where <loop> is plain or for_each (see ../gbench.hpp). Built with MMJ_HIVE_CACHE_PREFETCH=0
+// (the target hive_bench_visit_noprefetch) it measures only for_each, as for_each_noprefetch.
 #include "hive/hive.hpp"
 #include "../gbench.hpp"
 #include "../shared_fixture.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <memory>
 #include <random>
 #include <string>
 #include <typeinfo>
+#include <utility>
+#include <vector>
 
 using namespace mmj::containers;
 using mmj_bench::keep;
@@ -42,27 +49,56 @@ struct record {
 };
 static_assert(sizeof(record) == 64);
 
-// What the visitors need from an element: make one, read it, and update it cheaply.
+// Owns a double elsewhere on the heap.
+template <bool Random>
+struct handle {
+    std::unique_ptr<double> data;
+};
+
+// What the visitors need from an element: make all of them, read one, and update one cheaply.
 template <class T>
 struct element {
-    static T make(std::size_t i) { return T(i); }
+    template <class H>
+    static void fill(H& h) {
+        for (std::size_t i = 0; i < N; ++i) h.insert(T(i));
+    }
     static double read(const T& x) { return double(x); }
     static void write(T& x) { x = T(x + 1); }
     static void set(T& x, double y) { x = T(y); }
 };
 template <>
 struct element<record> {
-    static record make(std::size_t i) { return {double(i), {}}; }
+    template <class H>
+    static void fill(H& h) {
+        for (std::size_t i = 0; i < N; ++i) h.insert(record{double(i), {}});
+    }
     static double read(const record& x) { return x.key; }
     static void write(record& x) { x.key += 1; }
     static void set(record& x, double y) { x.key = y; }
 };
 template <>
 struct element<std::string> {
-    static std::string make(std::size_t i) { return std::to_string(i); }
+    template <class H>
+    static void fill(H& h) {
+        for (std::size_t i = 0; i < N; ++i) h.insert(std::to_string(i));
+    }
     static double read(const std::string& x) { return double(x.size()); }
     static void write(std::string& x) { x[0] ^= 1; }
     static void set(std::string& x, double y) { x[0] = char('0' + (y > 0.5)); }
+};
+
+template <bool Random>
+struct element<handle<Random>> {
+    template <class H>
+    static void fill(H& h) {
+        std::vector<std::unique_ptr<double>> data(N);
+        for (std::size_t i = 0; i < N; ++i) data[i] = std::make_unique<double>(double(i));
+        if (Random) std::shuffle(data.begin(), data.end(), std::mt19937(2));
+        for (auto& d : data) h.insert(handle<Random>{std::move(d)});
+    }
+    static double read(const handle<Random>& x) { return *x.data; }
+    static void write(handle<Random>& x) { *x.data += 1; }
+    static void set(handle<Random>& x, double y) { *x.data = y; }
 };
 
 template <class T>
@@ -84,7 +120,7 @@ H& population(int erase_pct) {
     return const_cast<H&>(mmj_bench::shared<H>(
         std::string(typeid(H).name()) + std::to_string(erase_pct), [erase_pct] {
             H h;
-            for (std::size_t i = 0; i < N; ++i) h.insert(element<T>::make(i));
+            element<T>::fill(h);
             std::mt19937 r(1);
             for (auto it = h.begin(); it != h.end();) {
                 it = (int(r() % 100) < erase_pct) ? h.erase(it) : std::next(it);
@@ -96,7 +132,11 @@ H& population(int erase_pct) {
 template <class T, hive_layout Layout>
 void register_layout(const std::string& type, const std::string& layout, int pct) {
     using H = hive<T, std::allocator<T>, Layout>;
-    auto add = [&](const char* visitor, const char* loop, void (*f)(H&)) {
+    auto add = [&](const char* visitor, std::string loop, void (*f)(H&)) {
+#if !MMJ_HIVE_CACHE_PREFETCH
+        if (loop != "for_each") return;
+        loop = "for_each_noprefetch";
+#endif
         mmj_bench::reg("hive.visit." + type + "." + visitor + "." + layout + "." +
                            std::to_string(100 - pct) + "pct_occupancy." + loop,
                        [pct, f](state& s) {
@@ -154,6 +194,8 @@ const bool registered = [] {
     register_type<double>("double");
     register_type<std::string>("string");
     register_type<record>("record64");
+    register_type<handle<false>>("handle");
+    register_type<handle<true>>("handle_random");
     return true;
 }();
 

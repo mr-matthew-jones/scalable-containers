@@ -34,7 +34,8 @@ jobs:
       - name: Build
         run: >
           cmake --build build --target
-          hive_bench_erase hive_bench_blocks hive_bench_visit hive_bench_large hive_bench_large_noprefetch
+          hive_bench_erase hive_bench_blocks hive_bench_visit hive_bench_visit_noprefetch
+          hive_bench_large hive_bench_large_noprefetch
       - name: Machine
         run: lscpu
       - name: Measure
@@ -44,14 +45,15 @@ jobs:
             erase)  run hive_bench_erase erase ;;
             blocks) run hive_bench_blocks blocks \
                       --benchmark_filter='\.(bitmap|skipfield)\..*\.(plain|for_each|serial_heavy|parallel_heavy|parallel_iterators_heavy)/' ;;
-            visit)  run hive_bench_visit visit --benchmark_min_time=0.1s ;;
+            visit)  run hive_bench_visit visit --benchmark_min_time=0.1s
+                    run hive_bench_visit_noprefetch visit_noprefetch --benchmark_min_time=0.1s ;;
             large)  run hive_bench_large large --benchmark_filter='\.(100|75|50)pct\..*\.(bitmap|skipfield)\.'
                     run hive_bench_large_noprefetch large_noprefetch --benchmark_filter='\.(100|75|50)pct\..*\.(bitmap|skipfield)\.' ;;
           esac
       - name: Results
         run: |
           cpu=$(lscpu | sed -n 's/^Model name: *//p' | paste -sd' ')
-          for f in erase blocks visit large large_noprefetch; do
+          for f in erase blocks visit visit_noprefetch large large_noprefetch; do
             if [ -f $f.json ]; then
               echo "BEGIN ${{ matrix.arch }}"
               jq -c --arg cpu "$cpu" '{cpu: $cpu, cpus: .context.num_cpus, date: .context.date[0:10]}' $f.json

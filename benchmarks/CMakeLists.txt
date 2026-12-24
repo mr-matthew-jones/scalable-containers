@@ -18,6 +18,7 @@
 #   hive_bench_large_noprefetch  the same, built with MMJ_HIVE_CACHE_PREFETCH=0
 #   hive_bench_erase    benchmarks/hive/bench_erase.cpp     (with plf::hive if MMJ_PLF_COMPARISON)
 #   hive_bench_visit    benchmarks/hive/bench_visit.cpp
+#   hive_bench_visit_noprefetch  the same, built with MMJ_HIVE_CACHE_PREFETCH=0
 #   hive_bench_bulk     benchmarks/hive/bench_bulk.cpp      (with plf::hive if MMJ_PLF_COMPARISON)
 #   index_set_bench     benchmarks/index_set/bench_index_set.cpp
 #   index_map_bench     benchmarks/index_map/bench_index_map.cpp
@@ -93,6 +94,8 @@ if(MMJ_PLF_COMPARISON)
 endif()
 # A loop against for_each, for several element types and visitors (for the proposals: see README.md).
 mmj_bench(hive_bench_visit ${BM}/hive/bench_visit.cpp LIBS mmj::hive)
+mmj_bench(hive_bench_visit_noprefetch ${BM}/hive/bench_visit.cpp LIBS mmj::hive)
+target_compile_definitions(hive_bench_visit_noprefetch PRIVATE MMJ_HIVE_CACHE_PREFETCH=0)
 # Bulk construction and insertion, 1M to 100M elements (run on its own: see README.md).
 mmj_bench(hive_bench_bulk ${BM}/hive/bench_bulk.cpp LIBS mmj::hive)
 if(MMJ_PLF_COMPARISON)
