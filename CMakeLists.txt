@@ -192,7 +192,9 @@ if(MSVC)
 else()
     set(MMJ_WARNINGS -Wall -Wextra)
     if(MMJ_SANITIZE)
-        set(MMJ_SAN_FLAGS -fsanitize=${MMJ_SANITIZE} -fno-omit-frame-pointer)
+        # By default UBSan only prints what it finds and the test still passes; make it fail.
+        set(MMJ_SAN_FLAGS -fsanitize=${MMJ_SANITIZE} -fno-sanitize-recover=undefined
+            -fno-omit-frame-pointer)
     endif()
 endif()
 
