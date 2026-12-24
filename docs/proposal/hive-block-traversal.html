@@ -1591,10 +1591,15 @@ benchmark. The gains were smaller in sparser hives. With
 program can divide a hive between threads without sharing blocks. It can
 also see how full each block is, which it needs in order to tune block
 limits.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>h<span class="op">.</span>for_each<span class="op">([](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>advance<span class="op">(</span>dt<span class="op">);</span> <span class="op">});</span>         <span class="co">// the whole hive, serially</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span>                               <span class="co">// block by block</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>for_each<span class="op">([](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>advance<span class="op">(</span>dt<span class="op">);</span> <span class="op">});</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Standard iterators</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>particle<span class="op">&amp;</span> p <span class="op">:</span> h<span class="op">)</span> p<span class="op">.</span>update<span class="op">(</span>params<span class="op">);</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">// Blocks, then for_each within each block</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> b <span class="op">:</span> h<span class="op">.</span>blocks<span class="op">())</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    b<span class="op">.</span>for_each<span class="op">([&amp;](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>update<span class="op">(</span>params<span class="op">);</span> <span class="op">});</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">// for_each on the whole hive</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>h<span class="op">.</span>for_each<span class="op">([&amp;](</span>particle<span class="op">&amp;</span> p<span class="op">)</span> <span class="op">{</span> p<span class="op">.</span>update<span class="op">(</span>params<span class="op">);</span> <span class="op">});</span></span></code></pre></div>
 <h1 data-number="2" id="motivation"><span class="header-section-number">2</span> Motivation<a href="#motivation" class="self-link"></a></h1>
 <h2 data-number="2.1" id="faster-serial-traversal"><span class="header-section-number">2.1</span> Faster serial traversal<a href="#faster-serial-traversal" class="self-link"></a></h2>
 <p>A hive’s iterators stay valid when other elements are inserted or

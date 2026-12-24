@@ -28,10 +28,15 @@ With `blocks()`, a program can divide a hive between threads
 without sharing blocks. It can also see how full each block is, which it needs in order to tune block limits.
 
 ```cpp
-h.for_each([](particle& p) { p.advance(dt); });         // the whole hive, serially
+// Standard iterators
+for (particle& p : h) p.update(params);
 
-for (auto b : h.blocks())                               // block by block
-    b.for_each([](particle& p) { p.advance(dt); });
+// Blocks, then for_each within each block
+for (auto b : h.blocks())
+    b.for_each([&](particle& p) { p.update(params); });
+
+// for_each on the whole hive
+h.for_each([&](particle& p) { p.update(params); });
 ```
 
 # Motivation
