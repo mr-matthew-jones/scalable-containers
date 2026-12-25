@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// index_set_parallel.hpp
+// index_set/parallel.hpp
 //
 // parallel_for_each(set, f[, grainWords]): calls f(member) for every member of an index_set, or of a
 // set expression such as a & b, on many threads, through tbb::parallel_for. Kept apart so that
-// index_set.hpp does not depend on TBB. The index_map version is in index_map/index_map_parallel.hpp.
+// index_set.hpp does not depend on TBB. The index_map version is in index_map/parallel.hpp.
 //
 //   parallel_for_each(pending, [&](VertexIndex v) { process(v); });
 //   parallel_for_each(pending - done, [&](VertexIndex v) { process(v); });
@@ -21,7 +21,7 @@
 /// @file
 /// @brief parallel_for_each() for index_set and set expressions, on oneTBB. Link mmj::index_set_tbb.
 #pragma once
-#include "index_set.hpp"
+#include "../index_set.hpp"
 #include <oneapi/tbb/parallel_for.h>
 
 namespace mmj::containers {

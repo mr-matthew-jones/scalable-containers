@@ -21,8 +21,8 @@
 // (MMJ_TIMING_RATIO defaults to 4): generous, because a sparse step still touches a new cache
 // line, and because the bitmap layout scans up to 64 words of a 4096-slot block, a bounded cost
 // that is not 1.
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
 
 #include <gtest/gtest.h>
 

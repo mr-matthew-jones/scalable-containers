@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// detail::address_index (hive_address_index.hpp), the block index behind hive_simple's
+// detail::address_index (hive/detail/address_index.hpp), the block index behind hive_simple's
 // O(log B) get_iterator(): random insertions, erasures and merges checked against std::set,
 // with the scapegoat height bound checked after every step.
-#include "hive/hive_address_index.hpp"
+#include <mmj/containers/hive/detail/address_index.hpp>
 
 #include <gtest/gtest.h>
 

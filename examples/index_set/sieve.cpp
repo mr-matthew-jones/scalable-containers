@@ -11,7 +11,7 @@
 // skips the crossed-out numbers 64 at a time. Best of all, an index_set iterator stays valid
 // while the set changes, so we can walk the list and cross numbers out ahead of us in the same
 // loop, exactly as you would on paper.
-#include "index_set/index_set.hpp"
+#include <mmj/containers/index_set.hpp>
 #include <cstdint>
 #include <cstdio>
 

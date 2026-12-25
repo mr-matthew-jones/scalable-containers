@@ -17,8 +17,8 @@
 // benchmark is named by its metric,
 //   hive.erase_pointers.<size>_elements.<element size>.<layout>
 // (see ../gbench.hpp). 100M elements need about 2.5 GB.
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
 #ifdef WITH_PLF
 #include "plf_hive.h"
 #endif

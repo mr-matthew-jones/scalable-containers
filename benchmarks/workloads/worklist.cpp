@@ -36,7 +36,7 @@
 #include <vector>
 
 #include "graph_gen.hpp"
-#include "index_set/index_set.hpp"
+#include <mmj/containers/index_set.hpp>
 #include "workload_common.hpp"
 
 #ifdef WL_HAVE_TBB
@@ -44,7 +44,7 @@
 #include <oneapi/tbb/combinable.h>
 #include <oneapi/tbb/enumerable_thread_specific.h>
 #include <oneapi/tbb/parallel_for.h>
-#include "index_set/index_set_parallel.hpp"
+#include <mmj/containers/index_set/parallel.hpp>
 #endif
 
 namespace {

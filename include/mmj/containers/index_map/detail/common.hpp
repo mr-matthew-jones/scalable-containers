@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// index_map_common.hpp — what index_map_dense and index_map_packed share: the key concept and the
-// capacity check (namespace mmj::containers). Include index_map.hpp, not this file.
+// index_map/detail/common.hpp — what index_map_dense and index_map_packed share: the key
+// concept and the capacity check (namespace mmj::containers). Include index_map.hpp, not this file.
 /// @file
-/// @brief What both index_map layouts share: the key concept and the capacity check. Include index_map/index_map.hpp.
+/// @brief What both index_map layouts share: the key concept and the capacity check. Include mmj/containers/index_map.hpp.
 #pragma once
-#include "../index_set/index_set.hpp"
+#include "../../index_set.hpp"
 
 #include <concepts>
 #include <cstddef>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 //
-// hive_link.hpp — how the hives store their internal links, so that they work
+// hive/detail/link.hpp — how the hives store their internal links, so that they work
 // with fancy-pointer allocators (namespace mmj::containers::detail).
 //
 // Include one of the hive headers rather than this file.
@@ -33,7 +33,7 @@
 //     Everything the block layout needs to know about the allocator: whether
 //     links are fancy (relocatable), and the relocation granularity, which
 //     caps the marker spacing (see hive_relocation_granularity in
-//     hive_common.hpp).
+//     hive/detail/common.hpp).
 //
 //   header_word
 //     How a header pointer is written into block memory: an ordinary pointer
@@ -48,8 +48,7 @@
 //   Another process maps the memory 1,000,000 bytes higher: the field is at
 //   1005032, and 1005032 + 3968 = 1009000, the next header there.
 //
-#ifndef MMJ_CONTAINERS_HIVE_LINK_HPP
-#define MMJ_CONTAINERS_HIVE_LINK_HPP
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -216,5 +215,3 @@ struct hive_storage {
 using raw_storage = hive_storage<void*, 0>;
 
 }  // namespace mmj::containers::detail
-
-#endif  // MMJ_CONTAINERS_HIVE_LINK_HPP

@@ -38,7 +38,7 @@ struct hive_limits : plf::hive_limits {
 }  // namespace plf_impl
 namespace impl = plf_impl;
 #elif defined(HIVE_BITMAP)
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 namespace bitmap_impl {
 template <class T, class A = std::allocator<T>>
 using hive = mmj::containers::detail::hive_bitmap<T, A>;
@@ -52,7 +52,7 @@ namespace impl = bitmap_impl;
 #endif
 #define HIVE_CAPPED  // blocks hold at most 4096 slots
 #elif defined(HIVE_SKIPFIELD)
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 namespace skipfield_impl {
 template <class T, class A = std::allocator<T>>
 using hive = mmj::containers::detail::hive_skipfield<T, A>;
@@ -65,7 +65,7 @@ namespace impl = skipfield_impl;
 #define HIVE_MARKERS mmj::containers
 #endif
 #else
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive/simple.hpp>
 namespace reference_impl {
 template <class T, class A = std::allocator<T>>
 using hive = mmj::containers::hive_simple<T, A>;

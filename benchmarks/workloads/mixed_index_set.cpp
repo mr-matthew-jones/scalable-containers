@@ -36,7 +36,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "index_set/index_set.hpp"
+#include <mmj/containers/index_set.hpp>
 #include "workload_common.hpp"
 
 namespace {

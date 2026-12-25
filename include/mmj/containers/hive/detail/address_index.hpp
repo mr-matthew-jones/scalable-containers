@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_address_index.hpp — an index of blocks ordered by address, for a portable
+// hive/detail/address_index.hpp — an index of blocks ordered by address, for a portable
 // get_iterator() in O(log B) (namespace mmj::containers::detail).
 //
 // Used by hive_simple. Turning an element pointer into an iterator means finding the block
@@ -27,8 +27,7 @@
 // pointer, or the allocator's pointer type for fancy-pointer allocators). Key(node) returns the
 // address the node is ordered by, as a const std::byte*. Nothing here allocates, and every
 // operation is noexcept.
-#ifndef MMJ_HIVE_ADDRESS_INDEX_HPP
-#define MMJ_HIVE_ADDRESS_INDEX_HPP
+#pragma once
 
 #include <array>
 #include <cstddef>
@@ -284,5 +283,3 @@ private:
 };
 
 }  // namespace mmj::containers::detail
-
-#endif  // MMJ_HIVE_ADDRESS_INDEX_HPP

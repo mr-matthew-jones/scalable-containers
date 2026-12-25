@@ -9,7 +9,7 @@
 // -DMMJ_BUILD_BENCHMARKS=ON) and run it. Each benchmark is named by its metric,
 //   index_map.<operation>.4M_keys_50pct.<container>
 // (see ../gbench.hpp).
-#include "index_map/index_map.hpp"
+#include <mmj/containers/index_map.hpp>
 #include "../gbench.hpp"
 #include "../shared_fixture.hpp"
 

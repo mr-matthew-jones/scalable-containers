@@ -10,11 +10,12 @@
 #   cmake --preset bench    && cmake --build --preset bench      (the benchmarks; see benchmarks/README.md)
 #
 # Header-only libraries:
-#   mmj::index_set        index_set (include/index_set/; #include "index_set/index_set.hpp")
+#   mmj::index_set        index_set (#include <mmj/containers/index_set.hpp>)
 #   mmj::index_set_tbb    adds parallel_for_each for sets (needs oneTBB)
-#   mmj::index_map        index_map, both layouts (include/index_map/; #include "index_map/index_map.hpp")
+#   mmj::index_map        index_map, both layouts (#include <mmj/containers/index_map.hpp>)
 #   mmj::index_map_tbb    adds parallel_for_each for maps (needs oneTBB)
-#   mmj::hive             hive_simple, hive_bitmap, hive_skipfield (include/hive/; #include "hive/hive.hpp")
+#   mmj::hive             hive, both layouts, hive_simple and hive_checked
+#                         (#include <mmj/containers/hive.hpp>, <mmj/containers/hive/simple.hpp>, ...)
 #   mmj::hive_tbb         adds parallel_for_each for hives (needs oneTBB)
 #   mmj::containers       all of the above that are available
 #
@@ -25,7 +26,7 @@
 #   MMJ_BUILD_DOCS          add the `docs` target: the Doxygen API reference with the
 #                           doxygen-awesome-css theme, which it downloads, and the results page
 #   MMJ_HIVE_EXTENSIONS     ON (default): the hives' additions to std::hive, such as blocks() and
-#                           for_each; OFF: the standard interface alone (hive_common.hpp)
+#                           for_each; OFF: the standard interface alone (hive/detail/common.hpp)
 #   MMJ_HIVE_NATIVE_VECTORISED  ON (default): for_each on a skipfield hive may use SSE2 or NEON
 #                           where the target has them; OFF: portable code only
 #   MMJ_HIVE_CACHE_PREFETCH ON (default): for_each prefetches ahead in blocks over half full;
@@ -366,7 +367,7 @@ mmj_gtest(hive.allocator_check ${TS}/hive/allocator_check.cpp LIBS mmj::hive LAB
 mmj_gtest(hive.address_index_test ${TS}/hive/address_index_test.cpp LIBS mmj::hive LABELS hive)
 mmj_gtest(hive.cached_iterator_check ${TS}/hive/cached_iterator_check.cpp LIBS mmj::hive LABELS hive)
 
-# hive_checked<H> (hive_checked.hpp), the opt-in checked wrapper: correct use raises no alarms, and
+# hive_checked<H> (hive/checked.hpp), the opt-in checked wrapper: correct use raises no alarms, and
 # each misuse aborts with its message (death tests). Also with the standard interface alone.
 mmj_gtest(hive_checked.test ${TS}/hive_checked/hive_checked_test.cpp LIBS mmj::hive LABELS "hive;hive_checked")
 mmj_gtest(hive_checked.death_test ${TS}/hive_checked/hive_checked_death_test.cpp LIBS mmj::hive
@@ -407,20 +408,20 @@ mmj_gtest(hive.contract_check ${TS}/hive/contract_check.cpp LIBS mmj::hive LABEL
 # time, in which private members are public:
 #   cmake --build <dir> --target hive.stress_bitmap, then run it.
 set(open_headers ${CMAKE_CURRENT_BINARY_DIR}/hive_open_headers)
-set(bitmap_headers hive_common.hpp hive_link.hpp hive_bitmap.hpp
-    hive_bitmap/block.hpp hive_bitmap/container.hpp hive_bitmap/iterator.hpp)
-file(MAKE_DIRECTORY ${open_headers}/hive/hive_bitmap)
+set(detail_dir mmj/containers/hive/detail)
+set(bitmap_headers common.hpp link.hpp bitmap/block.hpp bitmap/container.hpp bitmap/iterator.hpp)
+file(MAKE_DIRECTORY ${open_headers}/${detail_dir}/bitmap)
 foreach(h ${bitmap_headers})
-    set(src ${CMAKE_CURRENT_SOURCE_DIR}/include/hive/${h})
+    set(src ${CMAKE_CURRENT_SOURCE_DIR}/include/${detail_dir}/${h})
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${src})
     file(READ ${src} text)
-    if(h MATCHES "^hive_bitmap/")
+    if(h MATCHES "^bitmap/")
         string(REGEX REPLACE "\n([ \t]*)private:" "\n\\1public:" text "${text}")
         string(REPLACE "\nclass hive_bitmap : private" "\nstruct hive_bitmap : public" text "${text}")
         string(REPLACE "\nclass hive_iterator : private" "\nclass hive_iterator : public" text "${text}")
     endif()
     file(WRITE ${open_headers}/tmp "${text}")
-    file(COPY_FILE ${open_headers}/tmp ${open_headers}/hive/${h} ONLY_IF_DIFFERENT)
+    file(COPY_FILE ${open_headers}/tmp ${open_headers}/${detail_dir}/${h} ONLY_IF_DIFFERENT)
 endforeach()
 mmj_target(hive.stress_bitmap ${TS}/hive/stress_bitmap.cpp LIBS GTest::gtest_main)
 set_target_properties(hive.stress_bitmap PROPERTIES EXCLUDE_FROM_ALL TRUE)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// Parallel traversal: parallel_for_each (index_set_parallel.hpp, index_map_parallel.hpp) on sets,
+// Parallel traversal: parallel_for_each (index_set/parallel.hpp, index_map/parallel.hpp) on sets,
 // expressions and both map layouts. Built twice: against the sequential TBB stand-in in
 // support/stub (index_set.parallel_stub_test.stub, always), and against real oneTBB on many
 // threads when it is installed (index_set.parallel_stub_test.tbb). The heavier oneTBB-only checks
@@ -12,7 +12,7 @@
 // Sections
 //   1. Sets and expressions
 //   2. Maps (both layouts): writes through the values, then a const pass that sums them
-#include "index_map/index_map_parallel.hpp"  // also the index_set version
+#include <mmj/containers/index_map/parallel.hpp>  // also the index_set version
 
 #include <gtest/gtest.h>
 

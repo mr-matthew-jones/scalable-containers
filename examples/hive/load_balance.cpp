@@ -20,7 +20,7 @@
 // about 5% to 100% across the hive, then runs the same work twice on 10 threads (or argv[2]):
 // split by equal block counts, then balanced by elements. It prints each split and how long
 // each took.
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 #include <algorithm>
 #include <chrono>
 #include <cmath>

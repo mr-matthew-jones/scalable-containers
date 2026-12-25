@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-#include "index_set/index_set.hpp"
+#include <mmj/containers/index_set.hpp>
 #include <cstdio>
 using mmj::containers::index_set;
 

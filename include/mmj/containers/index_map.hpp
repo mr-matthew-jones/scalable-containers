@@ -19,13 +19,13 @@
 //
 //   index_map<K, V, index_map_layout::dense>    one value slot per possible key, in key order.
 //       Memory C * sizeof(V). References to values never move on insert or erase.
-//       Implemented by detail::index_map_dense (index_map_dense.hpp).
+//       Implemented by detail::index_map_dense (index_map/detail/dense.hpp).
 //
 //   index_map<K, V, index_map_layout::packed>   the values packed into a vector of exactly size()
 //       entries, plus a 4-byte slot per possible key. Memory C * 4 + E * (sizeof(V) + 4). size() is
 //       O(1), and for_each_unordered() is one contiguous pass. Erase moves the last value into the
 //       hole, so references to values can move. Implemented by detail::index_map_packed
-//       (index_map_packed.hpp).
+//       (index_map/detail/packed.hpp).
 //
 //   packed is smaller when E / C < (s - 4) / (s + 4), with s = sizeof(V), C = capacity and
 //   E = entries: never for s <= 4, below about 1/3 of the keys for a double, and almost always for
@@ -46,9 +46,9 @@
 /// @file
 /// @brief index_map: a map from 32-bit indices to values, in a dense or a packed layout. The header to include for maps.
 #pragma once
-#include "index_map_common.hpp"
-#include "index_map_dense.hpp"
-#include "index_map_packed.hpp"
+#include "index_map/detail/common.hpp"
+#include "index_map/detail/dense.hpp"
+#include "index_map/detail/packed.hpp"
 
 #include <concepts>
 #include <cstdint>
@@ -76,7 +76,7 @@ enum class index_map_layout {
 /// `(m.keys() - done).for_each(f)`. Use it to attach data to indices when a good share of the
 /// range has entries.
 /// @code
-/// #include "index_map/index_map.hpp"
+/// #include <mmj/containers/index_map.hpp>
 /// using mmj::containers::index_map, mmj::containers::index_map_layout;
 ///
 /// index_map<std::uint32_t, double, index_map_layout::dense> weight(vertexCount);

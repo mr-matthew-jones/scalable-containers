@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_skipfield/iterator.hpp — the iterator of hive_skipfield (namespace
-// mmj::containers::detail).
+// hive/detail/skipfield/iterator.hpp — the iterator of hive_skipfield
+// (namespace mmj::containers::detail::skipfield).
 //
-// Part of hive_skipfield.hpp; include that rather than this file. It relies on
-// hive_skipfield/block.hpp for the block layout, and is used by hive_skipfield/container.hpp.
+// Part of hive.hpp; include that rather than this file. It relies on block.hpp
+// for the block layout, and is used by container.hpp.
 //
 // The iterator depends only on the element type, not on the allocator, so
 // hives of the same T share one iterator type (difference_type aside).
@@ -24,8 +24,7 @@
 // step there. Slots are at least 4-byte aligned, so the bit is otherwise
 // zero. It affects speed only: a stale or missing hint is still correct.
 //
-#ifndef MMJ_HIVE_SKIPFIELD_ITERATOR_HPP
-#define MMJ_HIVE_SKIPFIELD_ITERATOR_HPP
+#pragma once
 
 #include <bit>
 #include <compare>
@@ -59,14 +58,12 @@
 #define MMJ_HIVE_DETAIL_VEC 0
 #endif
 
-namespace mmj::containers {
-
-namespace detail {
+namespace mmj::containers::detail {
 template <class T, class Allocator>
 class hive_skipfield;
-}  // namespace detail
+}  // namespace mmj::containers::detail
 
-namespace skipfield_detail {
+namespace mmj::containers::detail::skipfield {
 
 template <class T, class Difference, bool Const, class Storage = detail::raw_storage>
 class hive_iterator : private block<T, Storage> {
@@ -733,7 +730,4 @@ public:
 #endif
 };
 
-}  // namespace skipfield_detail
-}  // namespace mmj::containers
-
-#endif  // MMJ_HIVE_SKIPFIELD_ITERATOR_HPP
+}  // namespace mmj::containers::detail::skipfield

@@ -3,9 +3,9 @@
 // hive_checked<H> used correctly: it behaves exactly as H, for both layouts and hive_simple, and
 // raises no false alarms on what the standard allows (iterators kept across inserts, erases of
 // other elements, moves, swaps and splices). Misuse is in hive_checked_death_test.cpp.
-#include "hive/hive.hpp"
-#include "hive/hive_checked.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/checked.hpp>
+#include <mmj/containers/hive/simple.hpp>
 
 #include <gtest/gtest.h>
 

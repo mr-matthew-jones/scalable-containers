@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Matthew Jones
 //
 // Complexity tests for index_set and index_map against the COMPLEXITY tables in their headers
-// (index_set.hpp, index_map_dense.hpp, index_map_packed.hpp) and the reference
+// (index_set.hpp, index_map/detail/dense.hpp, index_map/detail/packed.hpp) and the reference
 // (docs/index_set/index_containers_reference.html).
 //
 // The tables count time in 64-bit word reads and writes. This program defines the test hook
@@ -61,8 +61,8 @@ long long distinct_words(F&& f) {
 }  // namespace mmj_complexity
 #define MMJ_INDEX_SET_WORD_STORAGE ::mmj_complexity::counting_words
 
-#include "index_map/index_map.hpp"
-#include "index_set/index_set.hpp"
+#include <mmj/containers/index_map.hpp>
+#include <mmj/containers/index_set.hpp>
 
 #include <gtest/gtest.h>
 

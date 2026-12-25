@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_bitmap/iterator.hpp — the iterator of hive_bitmap
-// (namespace mmj::containers::bitmap_detail).
+// hive/detail/bitmap/iterator.hpp — the iterator of hive_bitmap
+// (namespace mmj::containers::detail::bitmap).
 //
-// Part of hive_bitmap.hpp; include that rather than this file. It
-// relies on hive_bitmap/block.hpp for the block layout, and is used
-// by hive_bitmap/container.hpp. It depends only on the element type,
-// not on the allocator, so hives of the same T share one iterator type
+// Part of hive.hpp; include that rather than this file. It relies on block.hpp
+// for the block layout, and is used by container.hpp. It depends only on the
+// element type, not on the allocator, so hives of the same T share one iterator type
 // (difference_type aside).
 //
 // Iterator
@@ -21,8 +20,7 @@
 //   the standard requires, and a stale copy costs one mispredicted branch.
 //   -- and the container's operations use the real bitmap directly.
 //
-#ifndef MMJ_HIVE_BITMAP_ITERATOR_HPP
-#define MMJ_HIVE_BITMAP_ITERATOR_HPP
+#pragma once
 
 #include <bit>
 #include <compare>
@@ -35,14 +33,12 @@
 
 #include "block.hpp"
 
-namespace mmj::containers {
-
-namespace detail {
+namespace mmj::containers::detail {
 template <class T, class Allocator>
 class hive_bitmap;
-}  // namespace detail
+}  // namespace mmj::containers::detail
 
-namespace bitmap_detail {
+namespace mmj::containers::detail::bitmap {
 
 template <class T, class Difference, bool Const, class Storage = detail::raw_storage>
 class hive_iterator : private block<T, Storage> {
@@ -340,7 +336,4 @@ public:
 #endif
 };
 
-}  // namespace bitmap_detail
-}  // namespace mmj::containers
-
-#endif  // MMJ_HIVE_BITMAP_ITERATOR_HPP
+}  // namespace mmj::containers::detail::bitmap

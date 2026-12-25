@@ -3,8 +3,8 @@
 // Contract checks: h.for_each(f) and erase_if(h, pred) must abort, in every build type, when f
 // or pred inserts into or erases from h. Death tests, for each layout and both functions.
 #undef NDEBUG  // the checks are assertions: keep them on in every build type
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
 #include <gtest/gtest.h>
 #ifdef _WIN32
 #include <crtdbg.h>

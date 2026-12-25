@@ -6,8 +6,8 @@
 #
 #   tools/hive/codegen_diff.sh OLD_HEADER NEW_HEADER CLASS
 #   e.g. git worktree add /tmp/hive_old HEAD~1
-#        tools/hive/codegen_diff.sh /tmp/hive_old/include/hive/hive_bitmap.hpp \
-#              include/hive/hive_bitmap.hpp mmj::containers::detail::hive_bitmap
+#        tools/hive/codegen_diff.sh /tmp/hive_old/include/mmj/containers/hive/detail/bitmap/container.hpp \
+#              include/mmj/containers/hive/detail/bitmap/container.hpp mmj::containers::detail::hive_bitmap
 #
 # OLD_HEADER must still find its own includes (a git worktree keeps them beside it).
 # Prints one line per operation: identical, or how the instruction count moved.

@@ -17,7 +17,7 @@
 //   probe_allocator<T>
 //                 the same, but its pointer type is probe_ptr<T>, a fancy pointer that counts
 //                 each time it is followed (operator->, operator*). The hives store their links
-//                 between blocks with the allocator's pointer type (hive_link.hpp), so with this
+//                 between blocks with the allocator's pointer type (hive/detail/link.hpp), so with this
 //                 allocator the count of "hops" (dereferences of pointers to block headers) is
 //                 the number of block links followed: a measure
 //                 of how many blocks an operation touches, which the standard bounds in

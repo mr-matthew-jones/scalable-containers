@@ -83,13 +83,13 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 
 <h2>Headers</h2>
 <table class="stack"><thead><tr><th>Header</th><th>Provides</th></tr></thead><tbody>
-<tr><td><code>index_set/index_set.hpp</code></td><td><a href="#index-set"><code>index_set</code></a>, the insert modes <a href="#set-insert"><code>exclusive</code> and <code>concurrent</code></a>, and the <a href="#set-expressions">set expression</a> operators. No dependencies beyond the standard library (C++20).</td></tr>
-<tr><td><code>index_map/index_map.hpp</code></td><td><a href="#index-map"><code>index_map&lt;K, V, Layout&gt;</code></a>, <code>index_map_layout</code>, the <code>index_key</code> concept and the <code>index_map_interface</code> concept that both layouts are checked against</td></tr>
-<tr><td><code>index_map/index_map_dense.hpp</code><br><code>index_map/index_map_packed.hpp</code></td><td>The implementations behind <code>index_map</code>, <code>detail::index_map_dense</code> and <code>detail::index_map_packed</code>. Included by <code>index_map/index_map.hpp</code>; not meant to be named directly.</td></tr>
-<tr><td><code>index_set/index_set_parallel.hpp</code></td><td><a href="#parallel-for-each"><code>parallel_for_each()</code></a> for sets and set expressions. Requires oneTBB.</td></tr>
-<tr><td><code>index_map/index_map_parallel.hpp</code></td><td><a href="#parallel-for-each"><code>parallel_for_each()</code></a> for maps, and includes the set version. Requires oneTBB.</td></tr>
+<tr><td><code>mmj/containers/index_set.hpp</code></td><td><a href="#index-set"><code>index_set</code></a>, the insert modes <a href="#set-insert"><code>exclusive</code> and <code>concurrent</code></a>, and the <a href="#set-expressions">set expression</a> operators. No dependencies beyond the standard library (C++20).</td></tr>
+<tr><td><code>mmj/containers/index_map.hpp</code></td><td><a href="#index-map"><code>index_map&lt;K, V, Layout&gt;</code></a>, <code>index_map_layout</code>, the <code>index_key</code> concept and the <code>index_map_interface</code> concept that both layouts are checked against</td></tr>
+<tr><td><code>mmj/containers/index_map/detail/dense.hpp</code><br><code>mmj/containers/index_map/detail/packed.hpp</code></td><td>The implementations behind <code>index_map</code>, <code>detail::index_map_dense</code> and <code>detail::index_map_packed</code>. Included by <code>mmj/containers/index_map.hpp</code>; not meant to be named directly.</td></tr>
+<tr><td><code>mmj/containers/index_set/parallel.hpp</code></td><td><a href="#parallel-for-each"><code>parallel_for_each()</code></a> for sets and set expressions. Requires oneTBB.</td></tr>
+<tr><td><code>mmj/containers/index_map/parallel.hpp</code></td><td><a href="#parallel-for-each"><code>parallel_for_each()</code></a> for maps, and includes the set version. Requires oneTBB.</td></tr>
 </tbody></table>
-<p>All headers need C++20 and depend only on the standard library, plus oneTBB for the two <code>_parallel.hpp</code> headers. <code>index_map</code> lives in its own folder, <code>include/index_map/</code>, and builds on <code>index_set</code>. They are tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. With libc++, <code>index_set</code> needs version 19 or later (Xcode 16.3 or later on macOS), the first with <code>std::atomic_ref</code>.</p>
+<p>All headers need C++20 and depend only on the standard library, plus oneTBB for the two <code>parallel.hpp</code> headers. <code>index_map</code> builds on <code>index_set</code>. They are tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. With libc++, <code>index_set</code> needs version 19 or later (Xcode 16.3 or later on macOS), the first with <code>std::atomic_ref</code>.</p>
 
 <h2 id="map-comparison">Dense and packed layout side by side</h2>
 <style>
@@ -214,7 +214,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <div class="crumb"><a href="#overview">mmj::containers</a> &rsaquo; containers</div>
 <h1>mmj::containers::index_set</h1>
 <p class="lead"><code>index_set</code> is a container that holds a set of unsigned integer indices, such as vertex, tet or element numbers, drawn from a fixed range <code>[0, capacity)</code>. The range is bounded, not the full 64-bit range, but it reaches 2<sup>32</sup>, about 4.3 billion, and the containers are built to hold hundreds of millions of items. It stores one bit per possible index, so 100 million indices fit in 12.7 MB, and insert, erase, lookup and each iteration step take constant time, with members visited in ascending order. Use it in place of <code>std::set&lt;std::uint32_t&gt;</code> or <code>std::unordered_set</code> when the indices come from a known range and many of them are used: for marking work, removing duplicates, visiting in order, and combining sets with <code>&amp;</code>, <code>|</code>, <code>^</code> and <code>-</code>, on one thread or many.</p>
-<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_set.hpp&gt;</code></div>
 <div class="r"><pre>class index_set;</pre><span class="n"></span></div></div>
 
 <p><code>index_set</code> is an ordered set of 32-bit indices drawn from <code>[0, capacity())</code>, with an interface modelled on <code>std::set&lt;std::uint32_t&gt;</code>. It stores one bit per possible index, plus summary levels that record which 64-index words are non-empty. Insert, erase, membership and each iteration step take constant time with a hard bound that does not depend on the number of members, and inserting a member that is already present costs a single read.</p>
@@ -285,7 +285,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <h2 id="set-nonmembers">Non-member functions</h2>
 <table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
 <tr><td><a href="#set-expressions">operator&amp;<br>operator|<br>operator^<br>operator-</a></td><td>lazy intersection, union, symmetric difference and difference<small>(function)</small></td></tr>
-<tr><td><a href="#parallel-for-each">parallel_for_each</a></td><td>calls a function for each member on many threads (<code>index_set/index_set_parallel.hpp</code>, <code>index_map/index_map_parallel.hpp</code>)<small>(function template)</small></td></tr>
+<tr><td><a href="#parallel-for-each">parallel_for_each</a></td><td>calls a function for each member on many threads (<code>mmj/containers/index_set/parallel.hpp</code>, <code>mmj/containers/index_map/parallel.hpp</code>)<small>(function template)</small></td></tr>
 </tbody></table>
 
 <h2 id="set-thread">Thread safety</h2>
@@ -293,7 +293,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 <p>The one exception is <a href="#set-insert"><code>insert&lt;concurrent&gt;(i)</code></a>: any number of threads may call it at once, with each other. It must not overlap any other kind of call, including the default <code>insert()</code>. Doing so is a data race, which ThreadSanitizer reports. Separate the phases with a barrier, such as a thread join or the end of a parallel loop.</p>
 
 <h2 id="set-example">Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_set/index_set.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_set.hpp&gt;
 #include &lt;cstdio&gt;
 using mmj::containers::index_set;
 
@@ -398,7 +398,7 @@ auto b = index_set::from_span(ids, mesh.vertexCount());   // exact capacity</cod
 <dt>Exceptions</dt><dd>Strong guarantee.</dd></dl></div>
 
 <div class="mem" id="set-insert"><h3>index_set::insert</h3>
-<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_set.hpp&gt;</code></div>
 <div class="r"><pre>struct exclusive {};
 struct concurrent {};</pre><span class="n">(insert modes)</span></div>
 <div class="r"><pre>template &lt;insert_mode Mode = exclusive&gt;
@@ -406,7 +406,7 @@ void insert(std::size_t i);</pre><span class="n"></span></div></div>
 <p>Adds <var>i</var> to the set. Requires <code>i &lt; capacity()</code> (asserted). Inserting a member that is already present does nothing and costs one read. Unlike <code>std::set::insert()</code>, it returns nothing.</p>
 <p>With <code>Mode = concurrent</code>, any number of threads may call <code>insert&lt;concurrent&gt;</code> on the same set at once, including with the same index. It is lock-free. It must not overlap any other call, including the default <code>insert()</code>; see <a href="#set-thread">Thread safety</a>. The default is faster when one thread is inserting: measured up to 4.6&times; for sequential inserts and about 1.5&times; for random ones.</p>
 <dl><dt>Complexity</dt><dd>O(1): at most <var>L</var> words written.</dd></dl>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_set/index_set.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_set.hpp&gt;
 #include &lt;cstdio&gt;
 #include &lt;thread&gt;
 #include &lt;vector&gt;
@@ -555,7 +555,7 @@ for (index_set::block_t b : set.blocks())
 <section class="page" id="set-expressions">
 <div class="crumb"><a href="#overview">mmj::containers</a> &rsaquo; <a href="#index-set">index_set</a></div>
 <h1>Set expressions</h1>
-<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_set.hpp&gt;</code></div>
 <div class="r"><pre>/* expression */ operator&amp;(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(1)</span></div>
 <div class="r"><pre>/* expression */ operator|(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(2)</span></div>
 <div class="r"><pre>/* expression */ operator^(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(3)</span></div>
@@ -591,7 +591,7 @@ for (index_set::block_t b : set.blocks())
 <p>For in-place algebra on a set, <a href="#set-algebra"><code>|=</code>, <code>&amp;=</code> and <code>-=</code></a> remain.</p>
 
 <h2>Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_set/index_set.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_set.hpp&gt;
 #include &lt;cstdio&gt;
 using mmj::containers::index_set;
 
@@ -620,7 +620,7 @@ union has 667 members</pre></div>
 <div class="crumb"><a href="#overview">mmj::containers</a> &rsaquo; containers</div>
 <h1>mmj::containers::index_map</h1>
 <p class="lead"><code>index_map</code> is a container that maps unsigned integer keys, such as vertex or element numbers in <code>[0, capacity)</code>, to values: a <code>std::map&lt;K, V&gt;</code> with a bounded key range. The range is not the full 64-bit range, but it reaches 2<sup>32</sup>, about 4.3 billion keys, and the map is built to hold hundreds of millions of entries. Its keys are an <code>index_set</code>, so insert, erase, lookup and each iteration step take constant time, iteration is in ascending key order, and the keys support set algebra. Use it to attach data to indices when a good share of the range has entries. Pick the dense layout for small values or many entries: one value slot per possible key, and references to values never move. Pick the packed layout for large values or few entries: the values sit in one contiguous vector, and <code>size()</code> is O(1).</p>
-<div class="dcl"><div class="hd">Defined in header <code>"index_map/index_map.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_map.hpp&gt;</code></div>
 <div class="r"><pre>enum class index_map_layout { dense, packed };</pre><span class="n">(1)</span></div>
 <div class="r"><pre>template &lt;index_key K, class V, index_map_layout Layout&gt;
 using index_map = /* detail::index_map_dense&lt;K, V&gt; or
@@ -691,7 +691,7 @@ using index_map = /* detail::index_map_dense&lt;K, V&gt; or
 <p>As for the standard containers: const calls may overlap, a modifying call may not overlap any other. Different threads may modify the values of <em>different</em> keys through references at the same time, which is what <a href="#parallel-for-each"><code>parallel_for_each()</code></a> does.</p>
 
 <h2 id="map-example">Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_map/index_map.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_map.hpp&gt;
 #include &lt;cstdio&gt;
 using mmj::containers::index_map;
 using mmj::containers::index_map_layout;
@@ -862,7 +862,7 @@ template &lt;class F&gt; void for_each(const index_set::block_range_t&amp; r, F&
 <div class="crumb"><a href="#overview">mmj::containers</a> &rsaquo; containers</div>
 <h1>mmj::containers::index_map&lt;K, V, index_map_layout::packed&gt;</h1>
 <p class="lead">The packed layout of <code>index_map</code> keeps exactly one value per entry, in a contiguous vector, plus a 4-byte slot per possible key that records where each value is. Use it when values are large or only a small share of the keys is used, or when you want to process every value in one contiguous pass. The price is that values move when others are inserted or erased, so hold keys or iterators across changes, not references.</p>
-<div class="dcl"><div class="hd">Defined in header <code>"index_map/index_map.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_map.hpp&gt;</code></div>
 <div class="r"><pre>index_map&lt;K, V, index_map_layout::packed&gt;   // names detail::index_map_packed&lt;K, V&gt;</pre><span class="n"></span></div></div>
 
 <p>The packed layout has the same <a href="#index-map">interface</a> as the dense layout, with the values packed into a contiguous vector of exactly <code>size()</code> entries instead of one slot per possible key. The keys are an <code>index_set</code>, a slot table maps each key to the position of its value, and erasing moves the last value into the hole ("swap and pop").</p>
@@ -912,7 +912,7 @@ template &lt;class F&gt; void for_each(const index_set::block_range_t&amp; r, F&
 </tbody></table>
 
 <h2 id="packed-example">Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_map/index_map.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_map.hpp&gt;
 #include &lt;cstdio&gt;
 #include &lt;string&gt;
 using mmj::containers::index_map;
@@ -990,13 +990,13 @@ parallel_for(values.size(), [&amp;](std::size_t i) { values[i] = compute(keys[i]
 <section class="page" id="parallel-for-each">
 <div class="crumb"><a href="#overview">mmj::containers</a> &rsaquo; algorithms</div>
 <h1>mmj::containers::parallel_for_each</h1>
-<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set_parallel.hpp"</code> (1) and <code>"index_map/index_map_parallel.hpp"</code> (2), requires oneTBB</div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_set/parallel.hpp&gt;</code> (1) and <code>&lt;mmj/containers/index_map/parallel.hpp&gt;</code> (2), requires oneTBB</div>
 <div class="r"><pre>template &lt;class S, class F&gt;
 void parallel_for_each(const S&amp; set, F&amp;&amp; f, std::size_t grainWords = 16);</pre><span class="n">(1)</span></div>
 <div class="r"><pre>template &lt;class Map, class F&gt;
 void parallel_for_each(Map&amp; map, F&amp;&amp; f, std::size_t grainWords = 16);</pre><span class="n">(2)</span></div></div>
 <p>1) Calls <code>f(member)</code> for every member of an <a href="#index-set"><code>index_set</code></a> or of a <a href="#set-expressions">set expression</a>, on many threads, through <code>tbb::parallel_for</code>. 2) Calls <code>f(key, value)</code> for every entry of an <a href="#index-map"><code>index_map</code></a> with either layout, const or not. Tasks own disjoint keys, so <var>f</var> may modify the values it is given.</p>
-<p>These overloads take part in overload resolution only when <var>S</var> has <code>blocks()</code> (1), or when <code>map.keys()</code> is an <code>index_set</code> (2). <code>index_set/index_set.hpp</code> itself does not depend on TBB.</p>
+<p>These overloads take part in overload resolution only when <var>S</var> has <code>blocks()</code> (1), or when <code>map.keys()</code> is an <code>index_set</code> (2). <code>mmj/containers/index_set.hpp</code> itself does not depend on TBB.</p>
 
 <h2>Parameters</h2>
 <table class="stack"><thead><tr><th>Parameter</th><th>Meaning</th></tr></thead><tbody>
@@ -1012,7 +1012,7 @@ void parallel_for_each(Map&amp; map, F&amp;&amp; f, std::size_t grainWords = 16)
 <p>O(<var>E</var>) work in total, plus O(1) per split.</p>
 
 <h2>Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_map/index_map_parallel.hpp"   // both versions
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_map/parallel.hpp&gt;   // both versions
 #include &lt;atomic&gt;
 #include &lt;cstdio&gt;
 using namespace mmj::containers;

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Matthew Jones
 // Extensions beyond std::hive (marked EXTENSION in the headers, on when MMJ_HIVE_EXTENSIONS is
 // 1): blocks() and hive_block, block(pos), h.for_each(f), and marker spacing. None of this is in
-// the standard; the contracts are the ones documented in hive_common.hpp and hive.hpp.
+// the standard; the contracts are the ones documented in hive/detail/common.hpp and hive.hpp.
 //
 // Built only with HIVE_EXTENSIONS. The aborts when f or pred modify the hive are death tests in
 // contract_check.cpp.
@@ -305,7 +305,7 @@ TEST_F(HiveForEach, OnAnEmptyHiveCallsNothing) {
 // ================================================================================================
 
 #ifdef HIVE_MARKERS
-// marker_spacing() reports the spacing in effect, in bytes: a power of two (hive_common.hpp:
+// marker_spacing() reports the spacing in effect, in bytes: a power of two (hive/detail/common.hpp:
 // "rounded up to a valid power of two"). Printed so a run's log records the values.
 TEST_F(HiveMarkers, SpacingIsAPowerOfTwo) {
     const std::size_t s[] = {hive<int>::marker_spacing(), hive<Twelve>::marker_spacing(), hive<Obj>::marker_spacing(),

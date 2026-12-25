@@ -69,9 +69,15 @@ index_map_layout::dense>` maps vertex numbers to weights.
 ## Layout
 
 ```
-include/hive/          hive.hpp, hive_simple.hpp, hive_parallel.hpp, ...   #include "hive/hive.hpp"
-include/index_set/     index_set.hpp, index_set_parallel.hpp               #include "index_set/index_set.hpp"
-include/index_map/     index_map.hpp, index_map_parallel.hpp               #include "index_map/index_map.hpp"
+include/mmj/containers/  the headers: #include <mmj/containers/hive.hpp>
+  hive.hpp               hive and pmr::hive
+  hive/                  simple.hpp (hive_simple), checked.hpp (hive_checked),
+                         parallel.hpp (parallel_for_each, oneTBB)
+  index_set.hpp          index_set
+  index_set/             parallel.hpp (parallel_for_each, oneTBB)
+  index_map.hpp          index_map
+  index_map/             parallel.hpp (parallel_for_each, oneTBB)
+  */detail/              private implementation headers: do not include them directly
 tests/hive/            hive tests, and a Makefile for quick runs (make test, stress, bench)
 tests/index_set/       index_set tests, run_tests.sh (runs the index_map tests too), support/stub (a TBB stand-in)
 tests/index_map/       index_map tests
@@ -86,8 +92,11 @@ third_party/plf_hive/  README only: plf::hive is downloaded for the comparison b
 
 Add the include folder to your include path (CMake: link `mmj::containers`, or one of
 `mmj::index_set`, `mmj::index_set_tbb`, `mmj::hive`, `mmj::hive_tbb`) and include headers by their
-folder, as above. A new container goes in its own `include/<name>/` folder, with matching
-`tests/`, `examples/` and `benchmarks/` folders, in `mmj::containers`.
+full path, as above. A new container gets one main header, `include/mmj/containers/<name>.hpp`, with
+any optional public headers in `<name>/` and private ones in `<name>/detail/`, in namespaces
+`mmj::containers` and `mmj::containers::detail`. File names drop the container's name (the folder
+says it); class names keep it, as in `hive/simple.hpp` for `hive_simple`. Give it matching `tests/`,
+`examples/` and `benchmarks/` folders.
 
 ## Tutorials
 

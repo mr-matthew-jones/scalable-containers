@@ -15,7 +15,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # The repository root: two levels up in benchmarks/workloads, or a sibling checkout.
-if [ -d "$here/../../include/hive" ]; then root_default="$here/../.."; else root_default="$here/../mmj-containers"; fi
+if [ -d "$here/../../include/mmj" ]; then root_default="$here/../.."; else root_default="$here/../mmj-containers"; fi
 root="${MMJ_ROOT:-$root_default}"
 ops="${OPS:-4M}"   # operations per mix in the mixed sweeps
 scales="1M 10M 100M"; only="mesh_refine particles graph_bfs worklist selection mixed_hive mixed_index_set"

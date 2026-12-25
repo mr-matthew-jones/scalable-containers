@@ -15,7 +15,7 @@
 //   hive.occupancy.<pct>pct.8B.<layout>.<loop>      loop = plain or for_each
 //   hive.occupancy.<pct>pct.8B.<layout>.<op>        op = erase or insert
 // (see ../gbench.hpp).
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 #include "../gbench.hpp"
 #include "../shared_fixture.hpp"
 

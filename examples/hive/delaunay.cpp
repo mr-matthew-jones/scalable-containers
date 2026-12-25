@@ -21,7 +21,7 @@
 //
 // The geometry uses plain doubles, which is fine for random points; production code would use
 // robust predicates (exact orientation and in-circle tests).
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 #include <cmath>
 #include <cstdio>
 #include <random>

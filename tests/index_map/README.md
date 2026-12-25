@@ -3,7 +3,7 @@
 GoogleTest programs, one per category, for both layouts. A test written with `LAYOUT_TEST(Suite,
 Name)` runs twice, as `SuiteDense.Name` and `SuitePacked.Name`; tests of one layout's own
 promises use a plain `TEST(SuiteDense, ...)` or `TEST(SuitePacked, ...)`. Each test checks one
-promise (documented in `include/index_map/index_map_dense.hpp` and `index_map_packed.hpp`), and
+promise (documented in `include/mmj/containers/index_map/detail/dense.hpp` and `index_map/detail/packed.hpp`), and
 the file names the analogous `std::map` clause in `[brackets]` (C++23, N4950 stable names).
 `integration_test` holds the longer scenarios.
 

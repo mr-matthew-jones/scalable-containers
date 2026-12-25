@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_skipfield/block.hpp — one block of a hive_skipfield hive: its memory layout,
-// geometry and markers (namespace mmj::containers::detail).
+// hive/detail/skipfield/block.hpp — one block of a hive_skipfield hive: its memory layout,
+// geometry and markers (namespace mmj::containers::detail::skipfield).
 //
-// Part of hive_skipfield.hpp; include that rather than this file. The pieces are:
+// Part of hive.hpp; include that rather than this file. The pieces, in this folder:
 //
-//   hive_skipfield.hpp            the public header: overview, synopsis, includes
-//   hive_skipfield/block.hpp      this file: what one block looks like in memory
-//   hive_skipfield/iterator.hpp   the iterator: stepping through blocks
-//   hive_skipfield/container.hpp       the container: block lists, insert, erase, allocation
+//   container.hpp  overview; block lists, insert, erase, allocation
+//   block.hpp      this file: what one block looks like in memory
+//   iterator.hpp   the iterator: stepping through blocks
 //
 // Everything here is static: block<T> is a namespace-like class holding the
 // types and functions that describe a block of T, shared by the iterator and
@@ -67,8 +66,7 @@
 //   * a run's free-list node lives in its first erased slot: key(run)
 //   * a run of length 1 holding a dead slot is not on the free list
 //
-#ifndef MMJ_HIVE_SKIPFIELD_BLOCK_HPP
-#define MMJ_HIVE_SKIPFIELD_BLOCK_HPP
+#pragma once
 
 #include <algorithm>
 #include <bit>
@@ -81,12 +79,9 @@
 #include <type_traits>
 #include <version>
 
-#include "../hive_common.hpp"
+#include "../common.hpp"
 
-namespace mmj::containers {
-
-
-namespace skipfield_detail {
+namespace mmj::containers::detail::skipfield {
 
 // Balance dead-slot cost (S/M) against the per-block gap (M/B); then enforce
 // that slot 0 precedes the first boundary and dead slots are never adjacent.
@@ -102,7 +97,7 @@ constexpr std::size_t pick_spacing(std::size_t s, std::size_t h, std::size_t ali
     return std::bit_ceil(std::max({want, h + s, 2 * s, align}));
 }
 
-// Storage: what the allocator means for the layout (hive_link.hpp). With the
+// Storage: what the allocator means for the layout (hive/detail/link.hpp). With the
 // default, raw_storage, links are plain pointers and nothing below changes.
 template <class T, class Storage = detail::raw_storage>
 struct block {
@@ -191,7 +186,7 @@ struct block {
     static constexpr std::size_t PH = std::max<std::size_t>(2, (4 + sizeof(void*) + S - 1) / S);
 
     static constexpr std::size_t M = Storage::cap_spacing(
-        skipfield_detail::pick_spacing(S, OU, alignof(slot), detail::marker_spacing_v<T>));
+        skipfield::pick_spacing(S, OU, alignof(slot), detail::marker_spacing_v<T>));
     static_assert(M >= std::max({OU + S, 2 * S, alignof(slot)}),
                   "hive_skipfield: this element type is too large for the allocator's "
                   "relocation granularity (it needs about 2 * sizeof(T) <= granularity); "
@@ -575,7 +570,4 @@ auto block<T, Storage>::format(void* header, const layout& L, unit* raw,
     return g;
 }
 
-}  // namespace skipfield_detail
-}  // namespace mmj::containers
-
-#endif  // MMJ_HIVE_SKIPFIELD_BLOCK_HPP
+}  // namespace mmj::containers::detail::skipfield

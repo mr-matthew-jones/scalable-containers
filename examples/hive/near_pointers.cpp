@@ -54,7 +54,7 @@
 //
 //   It does all of this twice: with near_allocator (4-byte handles) and with an ordinary
 //   allocator (8-byte Vertex*), and prints the memory each uses and the time each pass takes.
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 
 #ifdef _WIN32
 #ifndef NOMINMAX

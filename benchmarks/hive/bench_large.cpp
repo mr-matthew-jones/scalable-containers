@@ -18,7 +18,7 @@
 // (configure with -DMMJ_BUILD_BENCHMARKS=ON) and run them. Each benchmark is named by its metric,
 //   hive.large.<pct>pct.16B.<container>.<loop>
 // (see ../gbench.hpp).
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 #ifdef WITH_PLF  // build with -DWITH_PLF and plf_hive.h on the include path
 #include "plf_hive.h"
 #endif

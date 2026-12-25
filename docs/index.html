@@ -151,12 +151,12 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 
 <h2>Headers</h2>
 <table class="stack"><thead><tr><th>Header</th><th>Provides</th></tr></thead><tbody>
-<tr><td><code>hive/hive.hpp</code></td><td><code>hive</code> with both layouts, <code>hive_layout</code> and <code>pmr::hive</code></td></tr>
-<tr><td><code>hive/hive_simple.hpp</code></td><td><code>hive_simple</code></td></tr>
-<tr><td><code>index_set/index_set.hpp</code></td><td><code>index_set</code>, insert modes and set expressions</td></tr>
-<tr><td><code>index_set/index_set_parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_set</code> and set expressions (needs oneTBB)</td></tr>
-<tr><td><code>index_map/index_map.hpp</code></td><td><code>index_map</code> with both layouts</td></tr>
-<tr><td><code>index_map/index_map_parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_map</code>, and for sets too (needs oneTBB)</td></tr>
+<tr><td><code>mmj/containers/hive.hpp</code></td><td><code>hive</code> with both layouts, <code>hive_layout</code> and <code>pmr::hive</code></td></tr>
+<tr><td><code>mmj/containers/hive/simple.hpp</code></td><td><code>hive_simple</code></td></tr>
+<tr><td><code>mmj/containers/index_set.hpp</code></td><td><code>index_set</code>, insert modes and set expressions</td></tr>
+<tr><td><code>mmj/containers/index_set/parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_set</code> and set expressions (needs oneTBB)</td></tr>
+<tr><td><code>mmj/containers/index_map.hpp</code></td><td><code>index_map</code> with both layouts</td></tr>
+<tr><td><code>mmj/containers/index_map/parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_map</code>, and for sets too (needs oneTBB)</td></tr>
 </tbody></table>
 <p>Build and test with CMake from the workspace root: <code>cmake --preset asan &amp;&amp; cmake --build --preset asan &amp;&amp; ctest --preset asan</code>. See <code>README.md</code> there.</p>
 </section>

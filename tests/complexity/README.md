@@ -23,7 +23,7 @@ Set `MMJ_COMPLEXITY_VERBOSE=1` to print every count, not only those of a failing
 * **Allocations**, through `counting_allocator` for the hives and a replaced global `operator new`
   for index_set and index_map.
 * **Blocks touched by a hive.** The hives store their links between blocks with the allocator's
-  pointer type (`include/hive/hive_link.hpp`). `probe_allocator`'s pointer counts each time a link
+  pointer type (`include/mmj/containers/hive/detail/link.hpp`). `probe_allocator`'s pointer counts each time a link
   to a block header is followed ("hops"), which shows whether an operation walks the blocks.
   hive_simple's own pointer to each block's slots counts separately, so it does not blur the
   block count. Tests named "...growing in capacity" keep the number of blocks fixed and grow each

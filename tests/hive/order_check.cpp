@@ -5,7 +5,7 @@
 #include <gtest/gtest.h>
 #include <random>
 #include <vector>
-#include "hive/hive_skipfield.hpp"
+#include <mmj/containers/hive/detail/skipfield/container.hpp>
 template <class T>
 void check(unsigned seed) {
     using H = mmj::containers::detail::hive_skipfield<T>;

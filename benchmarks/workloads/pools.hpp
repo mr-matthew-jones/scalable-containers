@@ -29,14 +29,14 @@
 #include <type_traits>
 #include <vector>
 
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
 #include "workload_common.hpp"
 
 #ifdef WL_HAVE_TBB
 #include <oneapi/tbb/blocked_range.h>
 #include <oneapi/tbb/parallel_for.h>
-#include "hive/hive_parallel.hpp"
+#include <mmj/containers/hive/parallel.hpp>
 #endif
 #ifdef WL_HAVE_PLF
 #include "plf_hive.h"

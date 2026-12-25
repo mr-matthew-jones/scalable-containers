@@ -7,8 +7,8 @@
 #ifndef MMJ_HIVE_EXTENSIONS
 #define MMJ_HIVE_EXTENSIONS 0
 #endif
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
 
 #include <gtest/gtest.h>
 
