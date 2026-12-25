@@ -21,7 +21,7 @@
 //
 // Each benchmark is named by its metric, hive.bulk.<operation>.<n>.8B.<container> (see
 // ../gbench.hpp).
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 #ifdef WITH_PLF  // build with -DWITH_PLF and plf_hive.h on the include path
 #include "plf_hive.h"
 #endif

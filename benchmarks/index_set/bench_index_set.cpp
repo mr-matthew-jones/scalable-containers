@@ -8,7 +8,7 @@
 //   build/benchmarks/index_set_bench --benchmark_filter='index_set\.insert'
 //
 // Needs about 1.5 GB of memory. Each benchmark is named by its metric (see ../gbench.hpp).
-#include "index_set/index_set.hpp"
+#include <mmj/containers/index_set.hpp>
 #include "../gbench.hpp"
 #include "../shared_fixture.hpp"
 

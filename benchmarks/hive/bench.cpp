@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// Benchmarks: hive_simple.hpp against the two scalable hives (and plf::hive): operations,
+// Benchmarks: hive/simple.hpp against the two scalable hives (and plf::hive): operations,
 // workloads, get_iterator(), iterator ordering, building small and large hives, memory and allocation.
 //
 // Google Benchmark; build the CMake target hive_bench (configure with -DMMJ_BUILD_BENCHMARKS=ON,
@@ -12,8 +12,8 @@
 // (see ../gbench.hpp), and labelled with the row it adds to results.csv
 // (group,metric,element,variant,value,unit), which tools/bench/run_benchmarks.py writes and
 // tools/bench/hive_csv.py names: the two names always agree.
-#include "hive/hive_simple.hpp"
-#include "hive/hive.hpp"
+#include <mmj/containers/hive/simple.hpp>
+#include <mmj/containers/hive.hpp>
 #ifdef WITH_PLF  // build with -DWITH_PLF and plf_hive.h on the include path
 #include "plf_hive.h"
 #endif

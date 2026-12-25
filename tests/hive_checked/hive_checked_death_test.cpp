@@ -4,9 +4,9 @@
 // hive_checked's message, for both layouts and hive_simple. The checks do not depend on NDEBUG.
 // Built with MMJ_HIVE_CHECKED=1, so maybe_hive_checked is hive_checked here.
 #define MMJ_HIVE_CHECKED 1
-#include "hive/hive.hpp"
-#include "hive/hive_checked.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/checked.hpp>
+#include <mmj/containers/hive/simple.hpp>
 
 #include <gtest/gtest.h>
 

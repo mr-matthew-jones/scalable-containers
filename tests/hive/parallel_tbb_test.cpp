@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
 // parallel_for_each(h, f) for every hive layout and hive_simple, with real oneTBB.
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
-#include "hive/hive_parallel.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
+#include <mmj/containers/hive/parallel.hpp>
 #include <gtest/gtest.h>
 #include <atomic>
 #include <random>

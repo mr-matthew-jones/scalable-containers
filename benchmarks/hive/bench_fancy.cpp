@@ -16,8 +16,8 @@
 #include <string>
 #include <vector>
 
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
 #include "../../tests/hive/support/offset_arena.hpp"
 #include "../gbench.hpp"
 

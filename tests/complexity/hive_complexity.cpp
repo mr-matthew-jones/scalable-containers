@@ -20,8 +20,8 @@
 // proportional to the number of elements and "linear in the number of blocks" has a definite
 // meaning. Tests of the form "...FlatInBlockSize" instead keep the number of blocks fixed and
 // grow each block, to show that a count depends on blocks and not on elements.
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
 
 #include "counting.hpp"
 
@@ -61,7 +61,7 @@ struct impl_names {
     }
 };
 
-// hive_simple keeps every block in an address index (hive_address_index.hpp), updated when a
+// hive_simple keeps every block in an address index (hive/detail/address_index.hpp), updated when a
 // block is allocated or freed. An update follows O(log B) links amortised, but one that
 // rebalances rebuilds a subtree, so a single measurement can include work linear in the
 // blocks. None of it touches an element, so the clauses, which count operations on elements

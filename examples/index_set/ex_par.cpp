@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-#include "index_map/index_map_parallel.hpp"  // also the index_set version
+#include <mmj/containers/index_map/parallel.hpp>  // also the index_set version
 #include <atomic>
 #include <cstdio>
 using namespace mmj::containers;

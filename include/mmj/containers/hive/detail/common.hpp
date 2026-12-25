@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_common.hpp — what all the hives share (namespace mmj::containers):
+// hive/detail/common.hpp — what all the hives share (namespace mmj::containers):
 // from_range, hive_limits, hive_layout, hive_marker_spacing and the
 // compatible_range concept.
 //
@@ -18,7 +18,7 @@
 //
 //     hive_block, is_hive_block_v, blocks()   block-by-block access
 //     h.for_each(f), parallel_for_each(h, f) whole-hive visits (the second
-//                                             in hive_parallel.hpp)
+//                                             in hive/parallel.hpp)
 //     advance, next, prev, distance           found by ADL on the iterators,
 //                                             skipping whole blocks at once;
 //                                             std::advance and the others
@@ -40,9 +40,8 @@
 //   links mmj::hive.
 //
 /// @file
-/// @brief What all the hives share: hive_limits, hive_layout, hive_block and the tuning traits. Include hive/hive.hpp.
-#ifndef MMJ_CONTAINERS_HIVE_COMMON_HPP
-#define MMJ_CONTAINERS_HIVE_COMMON_HPP
+/// @brief What all the hives share: hive_limits, hive_layout, hive_block and the tuning traits. Include mmj/containers/hive.hpp.
+#pragma once
 
 #include <cassert>
 #include <concepts>
@@ -55,7 +54,7 @@
 #include <type_traits>
 #include <version>
 
-#include "hive_link.hpp"
+#include "link.hpp"
 
 #ifndef MMJ_HIVE_EXTENSIONS
 /// @brief 1 (the default) compiles the hives' extensions beyond C++26 std::hive; 0 leaves the standard interface alone.
@@ -484,13 +483,10 @@ inline constexpr std::size_t relocation_granularity_v =
     default_relocation_granularity<Allocator>::value;
 #endif
 
-// The storage policy (hive_link.hpp) for an allocator.
+// The storage policy (hive/detail/link.hpp) for an allocator.
 template <class Allocator>
 using storage_for = hive_storage<typename std::allocator_traits<Allocator>::void_pointer,
                                  relocation_granularity_v<Allocator>>;
 }  // namespace detail
 
 }  // namespace mmj::containers
-
-
-#endif  // MMJ_CONTAINERS_HIVE_COMMON_HPP

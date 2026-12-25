@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_simple.hpp — hive_simple: C++26 std::hive, the simple reference
+// hive/simple.hpp — hive_simple: C++26 std::hive, the simple reference
 // implementation and the baseline for tests and benchmarks
 // (namespace mmj::containers). Companion to hive.hpp, which is tuned for speed.
 //
 // hive_simple is a short, readable implementation of C++26 std::hive: the same
 // stable addresses and constant-time insert, erase and iteration as hive, with
 // get_iterator() finding the block in an address-ordered index in O(log B) for B
-// blocks, portably (hive_address_index.hpp). Use it to learn
+// blocks, portably (hive/detail/address_index.hpp). Use it to learn
 // how a hive works, for many small hives, where it uses the least memory, or as
 // the baseline that hive is tested and measured against.
 //
@@ -24,7 +24,7 @@
 //
 // Which one to use
 //
-//   hive_simple.hpp   hive_simple<T>, the reference. Short and straightforward:
+//   hive/simple.hpp   hive_simple<T>, the reference. Short and straightforward:
 //                     each iterator is a block pointer and an index, block
 //                     headers sit in their own allocations, and
 //                     get_iterator(p) searches an index of the blocks ordered
@@ -107,7 +107,7 @@
 //   // free functions
 //   void swap(hive&, hive&);
 //   size_type erase(hive&, const U& value);  size_type erase_if(hive&, Pred);
-//   void parallel_for_each(hive&, F&& f);  // EXTENSION, in "hive_parallel.hpp" (oneTBB)
+//   void parallel_for_each(hive&, F&& f);  // EXTENSION, in hive/parallel.hpp (oneTBB)
 //
 //   // iterator functions, found by ADL when called unqualified;
 //   // they skip whole blocks at once
@@ -139,8 +139,7 @@
 //
 /// @file
 /// @brief hive_simple: C++26 std::hive, the simple reference implementation.
-#ifndef MMJ_HIVE_SIMPLE_HPP
-#define MMJ_HIVE_SIMPLE_HPP
+#pragma once
 
 #include <cassert>
 #include <algorithm>
@@ -162,8 +161,8 @@
 #include <vector>
 #include <version>
 
-#include "hive_address_index.hpp"
-#include "hive_common.hpp"
+#include "detail/address_index.hpp"
+#include "detail/common.hpp"
 
 namespace mmj::containers {
 
@@ -210,7 +209,7 @@ class hive_simple {
     };
 
     // Links stored in memory: raw pointers for ordinary allocators, the
-    // allocator's own pointer type for fancy ones (hive_link.hpp).
+    // allocator's own pointer type for fancy ones (hive/detail/link.hpp).
     using storage = detail::storage_for<Allocator>;
     struct group;
     template <class U>
@@ -226,7 +225,7 @@ class hive_simple {
         group_link next = nullptr;
         group_link prev_erased = nullptr;  // list of groups with reusable slots
         group_link next_erased = nullptr;
-        group_link index_left = nullptr;  // address index (hive_address_index.hpp)
+        group_link index_left = nullptr;  // address index (hive/detail/address_index.hpp)
         group_link index_right = nullptr;
         std::size_t number = 0;  // increasing along the active list
         skip_t capacity = 0;
@@ -796,7 +795,7 @@ public:
     ///
     /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: here simply a loop over each block.
     /// It is a member, as in index_set, because std::ranges::for_each never finds a free overload.
-    /// For several threads use parallel_for_each() in hive_parallel.hpp.
+    /// For several threads use parallel_for_each() in hive/parallel.hpp.
     /// @tparam F A callable taking `T&`.
     /// @param f The function to call.
     /// @pre `f` may modify the element it is given, but must not insert into or erase from the hive.
@@ -809,7 +808,7 @@ public:
     ///
     /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: here simply a loop over each block.
     /// It is a member, as in index_set, because std::ranges::for_each never finds a free overload.
-    /// For several threads use parallel_for_each() in hive_parallel.hpp.
+    /// For several threads use parallel_for_each() in hive/parallel.hpp.
     /// @tparam F A callable taking `const T&`.
     /// @param f The function to call.
     /// @pre `f` may modify the element it is given, but must not insert into or erase from the hive.
@@ -1660,5 +1659,3 @@ template <std::ranges::input_range R, class A = std::allocator<std::ranges::rang
 hive_simple(from_range_t, R&&, hive_limits, A = A()) -> hive_simple<std::ranges::range_value_t<R>, A>;
 
 }  // namespace mmj::containers
-
-#endif  // MMJ_HIVE_SIMPLE_HPP

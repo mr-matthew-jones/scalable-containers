@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Matthew Jones
 // Cached-word iterator check for hive_bitmap: iterators held while
 // nearby elements are inserted and erased must step exactly like fresh ones.
-#include "hive/hive_bitmap.hpp"
+#include <mmj/containers/hive/detail/bitmap/container.hpp>
 #include <gtest/gtest.h>
 #include <random>
 #include <vector>

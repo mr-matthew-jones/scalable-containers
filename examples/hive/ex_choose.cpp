@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-#include "hive/hive_simple.hpp"
-#include "hive/hive.hpp"
+#include <mmj/containers/hive/simple.hpp>
+#include <mmj/containers/hive.hpp>
 #include <cstdio>
 #include <memory_resource>
 using namespace mmj::containers;

@@ -19,15 +19,15 @@ FILTER_SOURCE_FILES    = NO
 FILE_PATTERNS          = *.hpp *.md
 # Implementation headers: block layouts, iterators, the pointer links and the block index.
 # Their types reach the reference only through the container typedefs (iterator, const_iterator).
-EXCLUDE_PATTERNS       = */hive_bitmap/block.hpp */hive_bitmap/iterator.hpp \
-                         */hive_skipfield/block.hpp */hive_skipfield/iterator.hpp \
-                         */hive_link.hpp */hive_address_index.hpp */index_storage.hpp
+EXCLUDE_PATTERNS       = */detail/bitmap/block.hpp */detail/bitmap/iterator.hpp \
+                         */detail/skipfield/block.hpp */detail/skipfield/iterator.hpp \
+                         */hive/detail/link.hpp */hive/detail/address_index.hpp
 STRIP_FROM_PATH        = "@PROJECT_SOURCE_DIR@/include" "@PROJECT_SOURCE_DIR@"
 STRIP_FROM_INC_PATH    = "@PROJECT_SOURCE_DIR@/include"
 USE_MDFILE_AS_MAINPAGE = "@PROJECT_SOURCE_DIR@/docs/api/mainpage.md"
 # The container classes live in namespace detail (hive is an alias that picks one), so detail
 # itself is documented; everything else in it is internal and left out here.
-EXCLUDE_SYMBOLS        = bitmap_detail skipfield_detail \
+EXCLUDE_SYMBOLS        = mmj::containers::detail::bitmap mmj::containers::detail::skipfield \
                          mmj::containers::detail::*_impl* \
                          mmj::containers::detail::hive_block_range \
                          mmj::containers::detail::hive_borrowed_view \

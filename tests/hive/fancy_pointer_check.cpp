@@ -32,8 +32,8 @@
 #include <string>
 #include <vector>
 
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
 #include "support/offset_arena.hpp"
 
 namespace mc = mmj::containers;

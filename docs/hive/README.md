@@ -4,21 +4,21 @@ Implementations of C++26 `std::hive` in namespace `mmj::containers`.
 
 **Requirements:** C++20 (GCC 11+, Clang 16+, Visual Studio 2022); works with any recent libc++.
 Under C++23 `from_range` is `std::from_range`, under C++20 an equivalent type of our own, so don't
-mix C++20 and C++23 translation units in one program. oneTBB only for `hive_parallel.hpp`.
+mix C++20 and C++23 translation units in one program. oneTBB only for `hive/parallel.hpp`.
 
 | Header | What it is |
 |---|---|
-| `include/hive/hive.hpp` | The main header: `hive<T, Allocator, Layout>` and `pmr::hive<T, Layout>`. The layout comes last and defaults to bitmap, so `hive<T>` and `hive<T, Allocator>` are drop-in replacements for `std::hive`. |
-| `hive_bitmap.hpp` and `hive_bitmap/` (same folder) | `hive<T>`: live and free bitmaps per block. Fastest refill, smallest memory. The default choice. |
-| `hive_skipfield.hpp` and `hive_skipfield/` | `hive<T, Allocator, hive_layout::skipfield>`: jump-counting skipfield. Fastest dense iteration. |
-| `hive_simple.hpp` | `hive_simple<T>`: a simple, readable reference, and the baseline for tests and benchmarks. |
-| `hive_checked.hpp` | `hive_checked<H>`: an opt-in checked wrapper around any of the hives, for debugging (see below). |
-| `hive_common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
-| `hive_link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |
+| `include/mmj/containers/hive.hpp` | The main header: `hive<T, Allocator, Layout>` and `pmr::hive<T, Layout>`. The layout comes last and defaults to bitmap, so `hive<T>` and `hive<T, Allocator>` are drop-in replacements for `std::hive`. |
+| `hive/detail/bitmap/` | `hive<T>`: live and free bitmaps per block. Fastest refill, smallest memory. The default choice. |
+| `hive/detail/skipfield/` | `hive<T, Allocator, hive_layout::skipfield>`: jump-counting skipfield. Fastest dense iteration. |
+| `hive/simple.hpp` | `hive_simple<T>`: a simple, readable reference, and the baseline for tests and benchmarks. |
+| `hive/checked.hpp` | `hive_checked<H>`: an opt-in checked wrapper around any of the hives, for debugging (see below). |
+| `hive/detail/common.hpp` | `hive_limits`, `from_range`, `hive_layout`, the marker spacing and the relocation granularity, shared by all three. |
+| `hive/detail/link.hpp` | How the hives store their internal links, so that fancy-pointer allocators work (see below). |
 
 Everything is C++26 `std::hive` except what the headers mark `// STRONGER` or `// EXTENSION`.
 Biggest first: O(1) `get_iterator()` (`// STRONGER`), `h.for_each(f)` and `parallel_for_each(h, f)`
-(in `hive_parallel.hpp`), `blocks()`, then the marker-spacing tuning, the `hive_layout` parameter,
+(in `hive/parallel.hpp`), `blocks()`, then the marker-spacing tuning, the `hive_layout` parameter,
 fancy-pointer support and `hive_relocation_granularity`. The reference page lists them in one table.
 
 The extensions compile only when `MMJ_HIVE_EXTENSIONS` is 1, the default. Define it as 0 (in
@@ -35,7 +35,7 @@ extension is gone, and the `hive.std.*` tests run the main suite that way.
 `for_each`, `parallel_for_each` and `erase_if` require that `f` or `pred` does not
 insert into or erase from the hive; debug builds check this (`tests/hive/contract_check.cpp`).
 
-For checked iterators, wrap a hive in `hive_checked<H>` from `hive_checked.hpp`, for example
+For checked iterators, wrap a hive in `hive_checked<H>` from `hive/checked.hpp`, for example
 `hive_checked<hive<particle>>`, or use `maybe_hive_checked<H>`, which is `H` unless
 `MMJ_HIVE_CHECKED` is 1. It forwards every call to the hive and aborts with a message when an iterator
 of another hive is passed to `erase` or `insert(hint, v)`, when `end()` is dereferenced or stepped
@@ -76,7 +76,8 @@ same. Measured on a shared cloud machine, so differences under about 10% are noi
 
 ![Iteration cost per live element against occupancy at 100M slots: both hive layouts through for_each with and without prefetching and a plain loop, plf::hive, and a vector of the live elements](hive_large.svg)
 
-Headers are in `include/hive/`; include them as `"hive/hive.hpp"`. Documentation, beside this README
+Headers are in `include/mmj/containers/`: `hive.hpp`, and the rest in `hive/`, with private ones in
+`hive/detail/`. Include them by full path, as `<mmj/containers/hive.hpp>`. Documentation, beside this README
 in `docs/hive/`: `hive_reference.html` (reference, choosing a hive, comparison), and the design
 notes `hive_variants_and_features.md` and `storage_layout_skipfield_hive.md`. Tests are in
 `tests/hive/`, examples in `examples/hive/`, benchmarks in `benchmarks/hive/`.
@@ -112,7 +113,7 @@ a file as one block of bytes and loaded somewhere else.
   allocator's pointer type; links inside a block (its slots, bitmaps, skipfield) are self-relative
   offsets with no null check; the header pointers written into block memory (bitmap markers, the
   skipfield's root and phantom slot) are self-relative too. The skipfield's markers already were.
-  `include/hive/hive_link.hpp` holds the types (`stored_ptr`, `self_relative`, `hive_storage`).
+  `include/mmj/containers/hive/detail/link.hpp` holds the types (`stored_ptr`, `self_relative`, `hive_storage`).
 - **Raw allocators are untouched.** With `std::allocator` or `std::pmr` every one of these types is
   the plain pointer it was, and the generated code is identical, function by function, for every
   test program and the benchmark (`tools/hive/codegen_tree_diff.sh`, or `make codegen OLD=...`).
@@ -171,7 +172,7 @@ integration tests; [`tests/hive/README.md`](../../tests/hive/README.md) lists th
 CMake copies the bitmap headers to `<build>/hive_open_headers` and turns `private:` into
 `public:`. If you rename classes or members, update those replacements in `CMakeLists.txt`.
 
-To check that a refactor leaves the generated code unchanged, use `tools/codegen_diff.sh` with the
+To check that a refactor leaves the generated code unchanged, use `tools/hive/codegen_diff.sh` with the
 old header taken from git.
 
 ## Ideas, not started

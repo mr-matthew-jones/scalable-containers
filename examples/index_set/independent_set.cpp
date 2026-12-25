@@ -20,7 +20,7 @@
 // parallel_for_each needs oneTBB. Two rules keep the threads apart: while threads call
 // insert<concurrent> on a set, nothing else may touch that set, and the sets the threads only
 // read are not changed until the loop ends.
-#include "index_set/index_set_parallel.hpp"
+#include <mmj/containers/index_set/parallel.hpp>
 #include <cstdint>
 #include <cstdio>
 #include <random>

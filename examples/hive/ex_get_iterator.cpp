@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 #include <cstdio>
 #include <vector>
 using namespace mmj::containers;

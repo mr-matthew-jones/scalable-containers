@@ -7,7 +7,7 @@
 //   1. Maps          parallel_for_each writes disjoint values, both layouts
 //   2. Expressions   every member of a - b and a & b visited exactly once, at several grains
 //   3. Concurrent insert   insert<concurrent> from tbb::parallel_for leaves a valid set
-#include "index_map/index_map_parallel.hpp"  // also the index_set version
+#include <mmj/containers/index_map/parallel.hpp>  // also the index_set version
 
 #include <gtest/gtest.h>
 #include <oneapi/tbb/blocked_range.h>

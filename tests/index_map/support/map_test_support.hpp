@@ -5,7 +5,7 @@
 // checker that compares a map with a std::map reference.
 #pragma once
 
-#include "index_map/index_map.hpp"
+#include <mmj/containers/index_map.hpp>
 
 #include <gtest/gtest.h>
 

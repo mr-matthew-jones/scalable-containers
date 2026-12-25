@@ -32,7 +32,7 @@
 //   if (pending.contains(v)) ...         // membership test (also: pending[v])
 //   for (VertexIndex v : pending) ...    // visits the members in ascending order
 //   pending.for_each(f);                 // the same, faster, if f does not modify the set
-//   parallel_for_each(pending, f);       // f on many threads (index_set_parallel.hpp)
+//   parallel_for_each(pending, f);       // f on many threads (index_set/parallel.hpp)
 //   (pending - done).for_each(f);        // lazy set algebra: & | ^ -, nothing is allocated
 //   auto work = pending.extract();       // removes every member, returned as a sorted vector
 //
@@ -178,7 +178,7 @@
 //   tasks. Each piece offers for_each, for_each_block and a loop over its blocks, limited to its
 //   own words.
 //     tbb::parallel_for(set.blocks(), [&](const index_set::block_range_t& r) { r.for_each(f); });
-//   index_set_parallel.hpp wraps exactly this as parallel_for_each(set, f, grain); this header
+//   index_set/parallel.hpp wraps exactly this as parallel_for_each(set, f, grain); this header
 //   does not depend on TBB. The grain is in words: ranges of that many words or fewer are not
 //   split. The smallest unit of work is one word (up to 64 members).
 //   The word layout itself is not part of the interface.
@@ -336,7 +336,7 @@ template <class M> concept insert_mode = std::same_as<M, exclusive> || std::same
 ///   (lock-free), with no other kind of call in the same phase.
 /// - **Fast and parallel traversal.** for_each(), for_each_block() and blocks() visit the members
 ///   faster than iterators, but the set must not change while they run. blocks() is a TBB Range;
-///   parallel_for_each() in index_set_parallel.hpp wraps it.
+///   parallel_for_each() in index_set/parallel.hpp wraps it.
 /// - **Set expressions.** `a & b`, `a | b`, `a ^ b` and `a - b` return lazy expressions that
 ///   refer to their operands, computed a word at a time during traversal, with `for_each()`,
 ///   `for_each_block()`, `blocks()`, `empty()`, `capacity()` and `to_set()`. Their operands must
@@ -1021,7 +1021,7 @@ public:
     /// });
     /// @endcode
     ///
-    /// or simply parallel_for_each(set, f) from index_set_parallel.hpp. The range of an expression,
+    /// or simply parallel_for_each(set, f) from index_set/parallel.hpp. The range of an expression,
     /// (a & b).blocks(), has another type: take it as `const auto&` in the body.
     ///
     /// Complexity: construction, empty(), is_divisible() and splitting: O(1) for a set, at most

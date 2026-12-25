@@ -5,7 +5,7 @@
 // changes, and two splitters that drive a TBB-style Range without TBB (serially, and on threads).
 #pragma once
 
-#include "index_set/index_set.hpp"
+#include <mmj/containers/index_set.hpp>
 
 #include <gtest/gtest.h>
 

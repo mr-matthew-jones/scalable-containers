@@ -3,12 +3,12 @@
 # Quick runs of the hive tests, stress test and benchmarks, from tests/hive/. The tests are
 # GoogleTest programs and the benchmarks Google Benchmark programs, so both build through the
 # top-level CMake (which fetches them); the tests with the asan preset (GCC or Clang, ASan +
-# UBSan) in build/asan. Headers are in ../../include/hive:
-#   hive_simple.hpp      hive_simple<T>, the reference: simple and easy to read
-#   hive.hpp             hive<T, hive_layout>, O(1) get_iterator(); includes:
-#     hive_bitmap.hpp      detail::hive_bitmap, live and free bitmaps per block
-#     hive_skipfield.hpp   detail::hive_skipfield, jump-counting skipfield,
-#                          fastest dense iteration
+# UBSan) in build/asan. Headers are in ../../include/mmj/containers:
+#   hive/simple.hpp          hive_simple<T>, the reference: simple and easy to read
+#   hive.hpp                 hive<T, hive_layout>, O(1) get_iterator(); includes:
+#     hive/detail/bitmap/      detail::hive_bitmap, live and free bitmaps per block
+#     hive/detail/skipfield/   detail::hive_skipfield, jump-counting skipfield,
+#                              fastest dense iteration
 CXX ?= g++
 STD = -std=c++20
 ROOT = ../..

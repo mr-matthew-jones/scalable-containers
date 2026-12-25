@@ -14,7 +14,7 @@
 //
 // A pointer is only valid while its element lives, so the one rule to follow is: before an
 // entity is erased, clear every pointer to it.
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 #include <cmath>
 #include <cstdio>
 #include <random>

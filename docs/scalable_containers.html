@@ -156,12 +156,12 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 
 <h2>Headers</h2>
 <table class="stack"><thead><tr><th>Header</th><th>Provides</th></tr></thead><tbody>
-<tr><td><code>hive/hive.hpp</code></td><td><code>hive</code> with both layouts, <code>hive_layout</code> and <code>pmr::hive</code></td></tr>
-<tr><td><code>hive/hive_simple.hpp</code></td><td><code>hive_simple</code></td></tr>
-<tr><td><code>index_set/index_set.hpp</code></td><td><code>index_set</code>, insert modes and set expressions</td></tr>
-<tr><td><code>index_set/index_set_parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_set</code> and set expressions (needs oneTBB)</td></tr>
-<tr><td><code>index_map/index_map.hpp</code></td><td><code>index_map</code> with both layouts</td></tr>
-<tr><td><code>index_map/index_map_parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_map</code>, and for sets too (needs oneTBB)</td></tr>
+<tr><td><code>mmj/containers/hive.hpp</code></td><td><code>hive</code> with both layouts, <code>hive_layout</code> and <code>pmr::hive</code></td></tr>
+<tr><td><code>mmj/containers/hive/simple.hpp</code></td><td><code>hive_simple</code></td></tr>
+<tr><td><code>mmj/containers/index_set.hpp</code></td><td><code>index_set</code>, insert modes and set expressions</td></tr>
+<tr><td><code>mmj/containers/index_set/parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_set</code> and set expressions (needs oneTBB)</td></tr>
+<tr><td><code>mmj/containers/index_map.hpp</code></td><td><code>index_map</code> with both layouts</td></tr>
+<tr><td><code>mmj/containers/index_map/parallel.hpp</code></td><td><code>parallel_for_each()</code> for <code>index_map</code>, and for sets too (needs oneTBB)</td></tr>
 </tbody></table>
 <p>Build and test with CMake from the workspace root: <code>cmake --preset asan &amp;&amp; cmake --build --preset asan &amp;&amp; ctest --preset asan</code>. See <code>README.md</code> there.</p>
 </section>
@@ -193,16 +193,16 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 80px}
 
 <h2>Headers</h2>
 <table class="stack"><thead><tr><th>Header</th><th>Provides</th></tr></thead><tbody>
-<tr><td><code>hive/hive.hpp</code></td><td>The <a href="#h-scalable-hive"><code>hive</code></a> alias and <a href="#h-scalable-hive-pmr"><code>pmr::hive</code></a>, with both implementations. The usual header to include.</td></tr>
-<tr><td><code>hive/hive_simple.hpp</code></td><td><a href="#h-reference-hive"><code>hive_simple</code></a></td></tr>
-<tr><td><code>hive/hive_bitmap.hpp</code><br><code>hive/hive_skipfield.hpp</code></td><td>The implementations behind <code>hive</code>, <code>detail::hive_bitmap</code> and <code>detail::hive_skipfield</code>. Included by <code>hive/hive.hpp</code>; not meant to be named directly.</td></tr>
-<tr><td><code>hive/hive_checked.hpp</code></td><td><a href="#h-hive-debug"><code>hive_checked</code></a>, an opt-in checked wrapper around any of the hives, for debugging.</td></tr>
-<tr><td><code>hive/hive_common.hpp</code></td><td><a href="#h-hive-limits"><code>hive_limits</code></a>, <code>from_range</code>, <a href="#h-scalable-hive-layout"><code>hive_layout</code></a> and <a href="#h-scalable-hive-spacing"><code>hive_marker_spacing</code></a>, shared by all three. Included by each of the headers above.</td></tr>
+<tr><td><code>mmj/containers/hive.hpp</code></td><td>The <a href="#h-scalable-hive"><code>hive</code></a> alias and <a href="#h-scalable-hive-pmr"><code>pmr::hive</code></a>, with both implementations. The usual header to include.</td></tr>
+<tr><td><code>mmj/containers/hive/simple.hpp</code></td><td><a href="#h-reference-hive"><code>hive_simple</code></a></td></tr>
+<tr><td><code>mmj/containers/hive/detail/bitmap/container.hpp</code><br><code>mmj/containers/hive/detail/skipfield/container.hpp</code></td><td>The implementations behind <code>hive</code>, <code>detail::hive_bitmap</code> and <code>detail::hive_skipfield</code>. Included by <code>mmj/containers/hive.hpp</code>; not meant to be named directly.</td></tr>
+<tr><td><code>mmj/containers/hive/checked.hpp</code></td><td><a href="#h-hive-debug"><code>hive_checked</code></a>, an opt-in checked wrapper around any of the hives, for debugging.</td></tr>
+<tr><td><code>mmj/containers/hive/detail/common.hpp</code></td><td><a href="#h-hive-limits"><code>hive_limits</code></a>, <code>from_range</code>, <a href="#h-scalable-hive-layout"><code>hive_layout</code></a> and <a href="#h-scalable-hive-spacing"><code>hive_marker_spacing</code></a>, shared by all three. Included by each of the headers above.</td></tr>
 </tbody></table>
 <p>All headers need C++20 and depend only on the standard library. Under C++23, <code>from_range</code> is <code>std::from_range</code>; under C++20 it is an equivalent type of our own, so do not mix translation units built as C++20 and C++23 in one program. Tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022.</p>
 
 <h2>Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/hive.hpp&gt;
 #include &lt;cstdio&gt;
 using mmj::containers::hive;
 using mmj::containers::hive_layout;
@@ -536,7 +536,7 @@ int main() {
 
 <h3 id="h-cmp-large">Iteration at scale: 100M slots</h3>
 <p>The charts above use 1M elements, which mostly fit in cache. At 100M slots of 16-byte elements (1.6 GB) every traversal waits on memory, and the way a container is walked decides the speed. With a trivial visitor that clears one member, <a href="#h-hive-for-each"><code>for_each()</code></a> on a full hive takes <!--m:hive.large.100pct.16B.skipfield.for_each-->1.6 ns<!--/m--> per element with the skipfield layout and <!--m:hive.large.100pct.16B.bitmap.for_each-->1.7 ns<!--/m--> with the bitmap layout, against <!--m:hive.large.100pct.16B.skipfield.plain-->2.3 ns<!--/m--> and <!--m:hive.large.100pct.16B.bitmap.plain-->2.5 ns<!--/m--> for a plain loop and <!--m:hive.large.100pct.16B.plf.plain-->2.7 ns<!--/m--> for <code>plf::hive</code>. Most of the gain comes from prefetching: built with <code>MMJ_HIVE_CACHE_PREFETCH=0</code>, the same <code>for_each()</code> takes <!--m:hive.large.100pct.16B.skipfield.for_each_noprefetch-->2.3 ns<!--/m--> and <!--m:hive.large.100pct.16B.bitmap.for_each_noprefetch-->2.4 ns<!--/m-->, no faster than the loop.</p>
-<p>Because <code>for_each()</code> owns the loop over each block, it can prefetch about 2 KiB ahead of the element it is visiting and carry on across 4 KiB page boundaries, where the hardware prefetcher stops. A plain loop over iterators cannot: the next element's address is known only one step at a time. The gain holds from about 75% occupancy up; there <code>for_each()</code> even runs ahead of a plain loop over a <code>std::vector</code> of only the live elements, which relies on the hardware prefetcher alone (<!--m:hive.large.100pct.16B.vector.plain-->2.2 ns<!--/m--> per element). Prefetching only runs in blocks more than half full, so below about half occupancy all the hives cost the same, and the cost per live element grows as the slots between live elements are skipped.</p>
+<p>Because <code>for_each()</code> owns the loop over each block, it can prefetch about 2 KiB ahead of the element it is visiting and carry on across 4 KiB page boundaries, where the hardware prefetcher stops. A plain loop over iterators cannot: the next element's address is known only one step at a time. The gain holds from about 75% occupancy up; there <code>for_each()</code> even runs ahead of a plain loop over a <code>std::vector</code> of only the live elements, which relies on the hardware prefetcher alone (<!--m:hive.large.100pct.16B.vector.plain-->2.2 ns<!--/m--> per element). Prefetching only runs in blocks more than half full, and on 64-bit ARM only for elements of up to 16 bytes, so below about half occupancy all the hives cost the same, and the cost per live element grows as the slots between live elements are skipped.</p>
 <figure class="chart" style="margin:1em 0"><!--gen:hive-large-->
 <svg class="lrg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560" style="max-width:100%;height:auto" role="img" aria-labelledby="lrg-title">
 <style>.lrg text{font:15px "Noto Sans",system-ui,sans-serif;fill:var(--mute,#62656b)}.lrg .ink{fill:var(--ink,#1b1b1b)}.lrg .bg{fill:var(--bg,#fff)}.lrg .grid{stroke:var(--line,#d7d9de);stroke-width:1}.lrg .l-skipfield{stroke:light-dark(#257de0,#338ced);fill:none}.lrg .d-skipfield{stroke:light-dark(#257de0,#338ced);fill:light-dark(#257de0,#338ced)}.lrg .l-bitmap{stroke:light-dark(#f47230,#e76624);fill:none}.lrg .d-bitmap{stroke:light-dark(#f47230,#e76624);fill:light-dark(#f47230,#e76624)}.lrg .l-plf{stroke:light-dark(#7a52c7,#9a76e0);fill:none}.lrg .d-plf{stroke:light-dark(#7a52c7,#9a76e0);fill:light-dark(#7a52c7,#9a76e0)}.lrg .l-vector{stroke:light-dark(#2e9e5b,#3fb56e);fill:none}.lrg .d-vector{stroke:light-dark(#2e9e5b,#3fb56e);fill:light-dark(#2e9e5b,#3fb56e)}.lrg polyline{stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}</style>
@@ -695,7 +695,7 @@ int main() {
 <div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
 <h1>Hive interface</h1>
 <p class="lead">The three hives have the same interface: the C++26 <code>std::hive</code> interface, plus these additions, biggest first: <a href="#h-hive-get-iterator"><code>get_iterator()</code></a> in constant time on both layouts of <code>hive</code>, a stronger guarantee than C++26, so plain pointers can serve as handles; the free functions <a href="#h-hive-for-each"><code>for_each()</code></a>, a fast loop over every element, and <a href="#h-hive-parallel"><code>parallel_for_each()</code></a>, which runs over the elements on many threads; <a href="#h-hive-blocks"><code>blocks()</code></a>, a loop over the hive one block at a time; a tuning value, <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>, on both layouts of <code>hive</code>; and support for <a href="#h-hive-extensions">fancy-pointer allocators</a> whose memory may move, as shared memory does. This page documents it once; <var>hive</var> stands for any of the three. Each class page lists only what is particular to it.</p>
-<div class="dcl"><div class="hd">Defined in headers <code>"hive/hive.hpp"</code> and <code>"hive/hive_simple.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in headers <code>&lt;mmj/containers/hive.hpp&gt;</code> and <code>&lt;mmj/containers/hive/simple.hpp&gt;</code></div>
 <div class="r"><pre>template &lt;class T, class Allocator = std::allocator&lt;T&gt;,
           hive_layout Layout = hive_layout::bitmap&gt;
 using hive = /* see below */;</pre><span class="n">(1)</span></div>
@@ -711,7 +711,7 @@ class hive_simple;</pre><span class="n">(2)</span></div></div>
 <table class="mt stack"><thead><tr><th>Name</th><th>What it adds</th></tr></thead><tbody>
 <tr><td><a href="#h-hive-get-iterator"><code>get_iterator()</code></a> <span class="ext str" title="A stronger guarantee than C++26 std::hive">Stronger</span></td><td>O(1) in <code>hive</code>, where C++26 allows time linear in the number of blocks. O(log <var>B</var>) in <code>hive_simple</code>, for <var>B</var> blocks.</td></tr>
 <tr><td><a href="#h-hive-for-each"><code>for_each(f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>Calls <var>f</var> on every element, a block at a time: the bitmap layout walks its bitmap words, about four times faster than a loop, and the skipfield layout visits a full block as plain runs of slots and other blocks by masks of their live slots. <strong>Precondition:</strong> <var>f</var> must not insert or erase.</td></tr>
-<tr><td><a href="#h-hive-parallel"><code>parallel_for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The same, on many threads through oneTBB, in <code>"hive/hive_parallel.hpp"</code>. Same precondition.</td></tr>
+<tr><td><a href="#h-hive-parallel"><code>parallel_for_each(h, f)</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The same, on many threads through oneTBB, in <code>&lt;mmj/containers/hive/parallel.hpp&gt;</code>. Same precondition.</td></tr>
 <tr><td><a href="#h-hive-blocks"><code>blocks()</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The active blocks as a sized range of <code>hive_block</code> views, with O(1) <code>size()</code>. Each view is a range of its live elements, with O(1) <code>size()</code> and <code>capacity()</code> and a fast <code>for_each()</code>. <code>block(pos)</code> gives the view of the block holding <code>*pos</code>, O(1).</td></tr>
 <tr><td><a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>, <a href="#h-scalable-hive-spacing"><code>hive_marker_spacing&lt;T&gt;</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The tuning value behind constant-time <code>get_iterator()</code>, and how to change it. <code>hive</code> only.</td></tr>
 <tr><td><a href="#h-scalable-hive-layout"><code>hive_layout</code></a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>The <code>Layout</code> template parameter of <code>hive</code>, which picks the bitmap or skipfield layout. Defaults to bitmap.</td></tr>
@@ -778,14 +778,14 @@ class hive_simple;</pre><span class="n">(2)</span></div></div>
 <tr><td>swap</td><td>exchanges two hives<small>(function template)</small></td></tr>
 <tr><td><a href="#h-hive-erase">erase<br>erase_if</a></td><td>erases the elements equal to a value, or satisfying a predicate; returns the number erased<small>(function template)</small></td></tr>
 <tr><td><a href="#h-hive-for-each">for_each</a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>calls a function for every element, in order; much faster than a loop for the bitmap layout<small>(function template)</small></td></tr>
-<tr><td><a href="#h-hive-parallel">parallel_for_each</a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>calls a function for every element, on many threads, through oneTBB; in <code>"hive/hive_parallel.hpp"</code><small>(function template)</small></td></tr>
+<tr><td><a href="#h-hive-parallel">parallel_for_each</a> <span class="ext" title="Not in C++26 std::hive">Extension</span></td><td>calls a function for every element, on many threads, through oneTBB; in <code>&lt;mmj/containers/hive/parallel.hpp&gt;</code><small>(function template)</small></td></tr>
 <tr><td><a href="#h-hive-advance">advance<br>next<br>prev<br>distance</a></td><td>iterator moves that skip whole blocks; found by ADL when called unqualified<small>(function)</small></td></tr>
 <tr><td>deduction guides</td><td>for iterator pairs and <code>from_range</code>, with or without <code>hive_limits</code><small>(not through the <code>hive</code> alias: write the element type, as in <code>hive&lt;int&gt; h{1, 2}</code>)</small></td></tr>
 </tbody></table>
 <p>All of these live beside their class, in <code>mmj::containers</code> or <code>mmj::containers::detail</code>, so call them unqualified (<code>erase_if(h, pred)</code>) and argument-dependent lookup finds them.</p>
 
 <h2 id="h-hive-limits">hive_limits and from_range</h2>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_common.hpp"</code>, included by every hive header</div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/hive.hpp&gt;</code>, and through every other hive header</div>
 <div class="r"><pre>struct hive_limits {
     std::size_t min;
     std::size_t max;
@@ -856,7 +856,7 @@ size_type max_size() const noexcept;</pre><span class="n"></span></div></div>
 void trim_capacity(size_type n) noexcept;</pre><span class="n">(4)</span></div></div>
 <p>1) Slots allocated, live or not, including empty blocks kept for reuse. 2) Allocates empty blocks until <code>capacity() &gt;= n</code>; elements do not move. 3) Frees the empty blocks, and repacks the elements into as few blocks as the limits allow when that saves memory: dense again after a scattered erase, at the cost of invalidating every iterator. 4) Frees empty blocks kept for reuse (all of them, or while capacity stays at least <var>n</var>); elements do not move.</p>
 <dl><dt>Complexity</dt><dd>1) O(1). 2) Linear in the blocks allocated. 3) O(<var>N</var>) when it repacks. 4) Linear in the blocks freed.</dd></dl>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/hive.hpp&gt;
 #include &lt;cstdio&gt;
 using namespace mmj::containers;
 
@@ -939,7 +939,7 @@ void splice(hive&amp;&amp; source);</pre><span class="n"></span></div></div>
 size_type unique(BinaryPredicate pred = BinaryPredicate());</pre><span class="n">(2)</span></div></div>
 <p>1) Reorders the elements so that iteration visits them in <var>comp</var> order. Elements move, so every iterator and pointer is invalidated. 2) Erases each element equal to the one before it in iteration order, and returns how many it erased.</p>
 <dl><dt>Complexity</dt><dd>1) O(<var>N</var> log <var>N</var>). 2) O(<var>N</var>).</dd></dl>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/hive.hpp&gt;
 #include &lt;cstdio&gt;
 using namespace mmj::containers;
 
@@ -966,7 +966,7 @@ const_iterator get_iterator(const_pointer p) const noexcept;</pre><span class="n
 <p>Returns the iterator to the element that <var>p</var> points to. <var>p</var> must point to a live element of this hive; anything else is undefined behaviour, as in the standard.</p>
 <p><code>hive</code> strengthens the C++26 requirement here. C++26 specifies this as linear in the number of active blocks, and implementations may search their blocks one by one. <code>hive_simple</code> keeps its blocks in a tree ordered by address, compared with <code>std::less</code>, and finds the block in O(log <var>B</var>), with no assumption about how pointers convert to integers. Both layouts of <code>hive</code> do it in constant time, one memory read however large the hive, assuming a flat address space. So a program can keep 8-byte element pointers as handles, instead of 16 or 24-byte iterators, and recover an iterator whenever it needs one, for example to erase. (How it works is on the <a href="#h-bitmap-hive">class pages</a>.)</p>
 <dl><dt>Complexity</dt><dd><code>hive</code>: O(1), about <!--m:hive.get_iterator.10M_elements.8B.skipfield,hive.get_iterator.10M_elements.8B.bitmap-->14&ndash;16 ns<!--/m--> at 10M elements. <code>hive_simple</code>: O(log <var>B</var>), about <!--m:hive.get_iterator.10M_elements.8B.simple-->81 ns<!--/m--> at 10M elements.</dd></dl>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/hive.hpp&gt;
 #include &lt;cstdio&gt;
 #include &lt;vector&gt;
 using namespace mmj::containers;
@@ -1003,7 +1003,7 @@ hive_block&lt;const_iterator&gt; block(const_iterator pos) const noexcept;</pre>
 <p><code>h.block(pos)</code> <span class="ext" title="Not in C++26 std::hive">Extension</span> returns the view of the block that holds <code>*pos</code>, the same view <code>blocks()</code> gives for that block, in O(1): the counterpart of <code>unordered_set::bucket()</code>. Together with <a href="#h-hive-get-iterator"><code>get_iterator()</code></a> it goes from an element's address to its block. <var>pos</var> must be dereferenceable, not <code>end()</code>.</p>
 <p>A block view is invalidated by anything that invalidates its iterators, and by inserting into or erasing from its block or the next one.</p>
 <dl><dt>Complexity</dt><dd>O(1) to get the range, its <code>size()</code>, each step to the next block, each block's <code>size()</code> and <code>capacity()</code>, and <code>block(pos)</code>. A full loop costs the same as plain iteration: <!--m:hive.blocks.bitmap.100pct_occupancy.blocks,hive.blocks.bitmap.50pct_occupancy.blocks,hive.blocks.bitmap.10pct_occupancy.blocks,hive.blocks.skipfield.100pct_occupancy.blocks,hive.blocks.skipfield.50pct_occupancy.blocks,hive.blocks.skipfield.10pct_occupancy.blocks,hive.blocks.simple.100pct_occupancy.blocks,hive.blocks.simple.50pct_occupancy.blocks,hive.blocks.simple.10pct_occupancy.blocks-->1.8&ndash;13.1 ns<!--/m--> per element at 10M elements, within about 10% of <code>for (auto&amp; x : h)</code> in every layout and fill.</dd></dl>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/hive.hpp&gt;
 #include &lt;cstdio&gt;
 
 using namespace mmj::containers;
@@ -1045,7 +1045,7 @@ F for_each(F f) const;</pre><span class="n"></span></div></div>
 <pre>h.for_each([&amp;](particle&amp; p) { p.advance(dt); });</pre></div>
 
 <div class="mem" id="h-hive-parallel"><h3>parallel_for_each <span class="ext" title="Not in C++26 std::hive">Extension</span></h3>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_parallel.hpp"</code> (needs oneTBB; CMake target <code>mmj::hive_tbb</code>); extension</div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/hive/parallel.hpp&gt;</code> (needs oneTBB; CMake target <code>mmj::hive_tbb</code>); extension</div>
 <div class="r"><pre>template &lt;class H, class F&gt;
 void parallel_for_each(H&amp; h, F&amp;&amp; f);</pre><span class="n"></span></div></div>
 <p>Calls <code>f(x)</code> for every element <var>x</var> of <var>h</var>, a <code>hive</code> of either layout or a <code>hive_simple</code>, const or not, on many threads. It runs <code>tbb::parallel_for_each</code> over <a href="#h-hive-blocks"><code>blocks()</code></a>: each task takes one whole block, walks it with the block's <code>for_each()</code>, and the work is never split inside a block. It is kept in its own header so that the hive headers do not depend on TBB. It sits beside the index containers' <code>parallel_for_each()</code>, and each is chosen for its own container.</p>
@@ -1063,7 +1063,7 @@ difference_type distance(iterator first, iterator last);</pre><span class="n"></
 <dl><dt>Complexity</dt><dd>O(blocks crossed), plus the steps within the first and last block.</dd></dl></div>
 
 <div class="mem" id="h-hive-debug"><h3>hive_checked, maybe_hive_checked <span class="ext" title="Not in C++26 std::hive">Extension</span></h3>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_checked.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/hive/checked.hpp&gt;</code></div>
 <div class="r"><pre>template &lt;class H&gt;
 class hive_checked;</pre><span class="n">(1)</span></div>
 <div class="r"><pre>template &lt;class H&gt;
@@ -1095,7 +1095,7 @@ it-&gt;advance(dt);   // aborts: "operator-&gt;: invalidated iterator: its eleme
 <div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
 <h1>mmj::containers::hive</h1>
 <p class="lead"><code>hive</code> is a container for objects that must stay where they are: inserting or erasing never moves other elements, so pointers, references and iterators to them stay valid, and erased slots are reused by later inserts. It implements C++26 <code>std::hive</code> and strengthens it: <code>get_iterator()</code> turns a pointer back into an iterator in constant time at any size, so plain pointers can serve as handles. Use it for large pools of objects that are created and destroyed often and referred to from elsewhere, such as particles, mesh elements or entities. <code>hive&lt;T&gt;</code> uses the bitmap layout, the best all-round choice; <code>hive&lt;T, Allocator&gt;</code> means what it does for <code>std::hive</code>, and the optional third template argument picks skipfield instead, the fastest to traverse with plain loops over full hives.</p>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/hive.hpp&gt;</code></div>
 <div class="r"><pre>template &lt;class T, class Allocator = std::allocator&lt;T&gt;,
           hive_layout Layout = hive_layout::bitmap&gt;
 using hive = /* detail::hive_bitmap&lt;T, Allocator&gt; or
@@ -1108,7 +1108,7 @@ using hive = mmj::containers::hive&lt;T, std::pmr::polymorphic_allocator&lt;T&gt
 <p>Class template argument deduction does not work through an alias template in every compiler, so write the element type: <code>hive&lt;int&gt; h{1, 2, 3}</code>.</p>
 
 <h2 id="h-scalable-hive-layout">hive_layout <span class="ext" title="Not in C++26 std::hive">Extension</span></h2>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_common.hpp"</code>, included by every hive header</div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/hive.hpp&gt;</code>, and through every other hive header</div>
 <div class="r"><pre>enum class hive_layout { bitmap, skipfield };</pre><span class="n"></span></div></div>
 <table class="stack"><thead><tr><th>Value</th><th>Selects</th><th>How each block indexes its slots</th></tr></thead><tbody>
 <tr><td><code>bitmap</code></td><td><a href="#h-bitmap-hive"><code>detail::hive_bitmap</code></a></td><td>A live bitmap and a free bitmap, each with a summary word</td></tr>
@@ -1121,12 +1121,12 @@ using hive = mmj::containers::hive&lt;T, std::pmr::polymorphic_allocator&lt;T&gt
 </tbody></table>
 
 <h2 id="h-scalable-hive-spacing">hive_marker_spacing <span class="ext" title="Not in C++26 std::hive">Extension</span></h2>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_common.hpp"</code>; extension</div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/hive.hpp&gt;</code>; extension</div>
 <div class="r"><pre>template &lt;class T&gt;
 struct hive_marker_spacing : std::integral_constant&lt;std::size_t, 0&gt; {};</pre><span class="n"></span></div></div>
 <p>The marker spacing in bytes for element type <code>T</code>, rounded up to a valid power of two; 0, the default, lets the hive choose. Specialise it to trade memory (one dead slot every <var>M</var> bytes) against block size, or to stress-test with tiny spacing. <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a> reports the value in effect.</p>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "hive/hive_simple.hpp"
-#include "hive/hive.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/hive/simple.hpp&gt;
+#include &lt;mmj/containers/hive.hpp&gt;
 #include &lt;cstdio&gt;
 #include &lt;memory_resource&gt;
 using namespace mmj::containers;
@@ -1156,7 +1156,7 @@ c holds 3, d is empty: 1</pre></div>
 <div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
 <h1>mmj::containers::hive_simple</h1>
 <p class="lead"><code>hive_simple</code> is a short, readable implementation of C++26 <code>std::hive</code>: the same stable addresses and constant-time insert, erase and iteration as <code>hive</code>, with <code>get_iterator()</code> searching an address-ordered index of the blocks, in O(log <var>B</var>). Use it to learn how a <code>hive</code> works, for many small hives, where it uses the least memory, or as the baseline that <code>hive</code> is tested and measured against.</p>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive_simple.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/hive/simple.hpp&gt;</code></div>
 <div class="r"><pre>template &lt;class T, class Allocator = std::allocator&lt;T&gt;&gt;
 class hive_simple;</pre><span class="n"></span></div></div>
 <p>The simple reference implementation, written to be read: one header in three parts (one block, the iterator, the container). Read it first to learn how a hive works, or use it when simplicity matters most. It is also the baseline the tests and benchmarks compare <code>hive</code> against. It has the full <a href="#h-hive">hive interface</a> except <code>marker_spacing()</code>.</p>
@@ -1181,7 +1181,7 @@ counter  0005???5000220000001003?30</pre>
 <p>Gaps of 1 or 2 slots have no interior, so <code>1</code> and <code>22</code> stay as they are. Erasing an element, or putting one back into a gap, changes only counters at the ends of gaps. This is a jump-counting skipfield, and it is what <code>hive_simple</code> and the <a href="#h-skipfield-hive">skipfield layout</a> store. The skipfield layout then mirrors the counters through a point in each block, as that page and <code>docs/hive/storage_layout_skipfield_hive.md</code> describe.</p>
 <h2>Particular to hive_simple</h2>
 <table><thead><tr><th>Aspect</th><th>hive_simple</th></tr></thead><tbody>
-<tr><td><code>get_iterator()</code></td><td>O(log <var>B</var>): searches an address-ordered index of the blocks (a scapegoat tree, <code>hive_address_index.hpp</code>), about <!--m:hive.get_iterator.10M_elements.8B.simple-->81 ns<!--/m--> at 10M elements</td></tr>
+<tr><td><code>get_iterator()</code></td><td>O(log <var>B</var>): searches an address-ordered index of the blocks (a scapegoat tree, <code>hive/detail/address_index.hpp</code>), about <!--m:hive.get_iterator.10M_elements.8B.simple-->81 ns<!--/m--> at 10M elements</td></tr>
 <tr><td>Memory</td><td>About <!--m:hive.memory.1M_elements.8B.simple pct-->26%<!--/m--> overhead at 1M 8-byte elements</td></tr>
 <tr><td><code>block_capacity_hard_limits()</code></td><td>1 to 65,535 slots</td></tr>
 <tr><td>Iterator</td><td>16 bytes: block pointer and index</td></tr>
@@ -1192,8 +1192,8 @@ counter  0005???5000220000001003?30</pre>
 <section class="page" id="h-bitmap-hive">
 <div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
 <h1>mmj::containers::hive&lt;T&gt; (bitmap layout)</h1>
-<p class="lead">The bitmap layout, implemented by <code>detail::hive_bitmap</code> (<code>hive/hive_bitmap.hpp</code>). The best all-rounder: compact, with the fastest refilling of erased slots and constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. It has the full <a href="#h-hive">hive interface</a>, including <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>.</p>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive.hpp"</code></div>
+<p class="lead">The bitmap layout, implemented by <code>detail::hive_bitmap</code> (<code>mmj/containers/hive/detail/bitmap/container.hpp</code>). The best all-rounder: compact, with the fastest refilling of erased slots and constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. It has the full <a href="#h-hive">hive interface</a>, including <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>.</p>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/hive.hpp&gt;</code></div>
 <div class="r"><pre>hive&lt;T, Allocator&gt;   // names detail::hive_bitmap&lt;T, Allocator&gt;</pre><span class="n"></span></div></div>
 
 <h2>How it works</h2>
@@ -1218,8 +1218,8 @@ counter  0005???5000220000001003?30</pre>
 <section class="page" id="h-skipfield-hive">
 <div class="crumb"><a href="#h-overview">mmj::containers</a> &rsaquo; hives</div>
 <h1>mmj::containers::hive&lt;T, Allocator, hive_layout::skipfield&gt;</h1>
-<p class="lead">The skipfield layout, implemented by <code>detail::hive_skipfield</code> (<code>hive/hive_skipfield.hpp</code>), for traversal-heavy work: the fastest dense iteration, 16-byte iterators and constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. It has the full <a href="#h-hive">hive interface</a>, including <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>.</p>
-<div class="dcl"><div class="hd">Defined in header <code>"hive/hive.hpp"</code></div>
+<p class="lead">The skipfield layout, implemented by <code>detail::hive_skipfield</code> (<code>mmj/containers/hive/detail/skipfield/container.hpp</code>), for traversal-heavy work: the fastest dense iteration, 16-byte iterators and constant-time <a href="#h-hive-get-iterator"><code>get_iterator()</code></a>. It has the full <a href="#h-hive">hive interface</a>, including <a href="#h-hive-marker-spacing"><code>marker_spacing()</code></a>.</p>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/hive.hpp&gt;</code></div>
 <div class="r"><pre>hive&lt;T, Allocator, hive_layout::skipfield&gt;   // names detail::hive_skipfield&lt;T, Allocator&gt;</pre><span class="n"></span></div></div>
 
 <h2>How it works</h2>
@@ -1264,13 +1264,13 @@ counter  0005???5000220000001003?30</pre>
 
 <h2>Headers</h2>
 <table class="stack"><thead><tr><th>Header</th><th>Provides</th></tr></thead><tbody>
-<tr><td><code>index_set/index_set.hpp</code></td><td><a href="#i-index-set"><code>index_set</code></a>, the insert modes <a href="#i-set-insert"><code>exclusive</code> and <code>concurrent</code></a>, and the <a href="#i-set-expressions">set expression</a> operators. No dependencies beyond the standard library (C++20).</td></tr>
-<tr><td><code>index_map/index_map.hpp</code></td><td><a href="#i-index-map"><code>index_map&lt;K, V, Layout&gt;</code></a>, <code>index_map_layout</code>, the <code>index_key</code> concept and the <code>index_map_interface</code> concept that both layouts are checked against</td></tr>
-<tr><td><code>index_map/index_map_dense.hpp</code><br><code>index_map/index_map_packed.hpp</code></td><td>The implementations behind <code>index_map</code>, <code>detail::index_map_dense</code> and <code>detail::index_map_packed</code>. Included by <code>index_map/index_map.hpp</code>; not meant to be named directly.</td></tr>
-<tr><td><code>index_set/index_set_parallel.hpp</code></td><td><a href="#i-parallel-for-each"><code>parallel_for_each()</code></a> for sets and set expressions. Requires oneTBB.</td></tr>
-<tr><td><code>index_map/index_map_parallel.hpp</code></td><td><a href="#i-parallel-for-each"><code>parallel_for_each()</code></a> for maps, and includes the set version. Requires oneTBB.</td></tr>
+<tr><td><code>mmj/containers/index_set.hpp</code></td><td><a href="#i-index-set"><code>index_set</code></a>, the insert modes <a href="#i-set-insert"><code>exclusive</code> and <code>concurrent</code></a>, and the <a href="#i-set-expressions">set expression</a> operators. No dependencies beyond the standard library (C++20).</td></tr>
+<tr><td><code>mmj/containers/index_map.hpp</code></td><td><a href="#i-index-map"><code>index_map&lt;K, V, Layout&gt;</code></a>, <code>index_map_layout</code>, the <code>index_key</code> concept and the <code>index_map_interface</code> concept that both layouts are checked against</td></tr>
+<tr><td><code>mmj/containers/index_map/detail/dense.hpp</code><br><code>mmj/containers/index_map/detail/packed.hpp</code></td><td>The implementations behind <code>index_map</code>, <code>detail::index_map_dense</code> and <code>detail::index_map_packed</code>. Included by <code>mmj/containers/index_map.hpp</code>; not meant to be named directly.</td></tr>
+<tr><td><code>mmj/containers/index_set/parallel.hpp</code></td><td><a href="#i-parallel-for-each"><code>parallel_for_each()</code></a> for sets and set expressions. Requires oneTBB.</td></tr>
+<tr><td><code>mmj/containers/index_map/parallel.hpp</code></td><td><a href="#i-parallel-for-each"><code>parallel_for_each()</code></a> for maps, and includes the set version. Requires oneTBB.</td></tr>
 </tbody></table>
-<p>All headers need C++20 and depend only on the standard library, plus oneTBB for the two <code>_parallel.hpp</code> headers. <code>index_map</code> lives in its own folder, <code>include/index_map/</code>, and builds on <code>index_set</code>. They are tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. With libc++, <code>index_set</code> needs version 19 or later (Xcode 16.3 or later on macOS), the first with <code>std::atomic_ref</code>.</p>
+<p>All headers need C++20 and depend only on the standard library, plus oneTBB for the two <code>parallel.hpp</code> headers. <code>index_map</code> builds on <code>index_set</code>. They are tested with GCC 11 and later, Clang 16 and later, and MSVC from Visual Studio 2022. With libc++, <code>index_set</code> needs version 19 or later (Xcode 16.3 or later on macOS), the first with <code>std::atomic_ref</code>.</p>
 
 <h2 id="i-map-comparison">Dense and packed layout side by side</h2>
 <style>
@@ -1395,7 +1395,7 @@ counter  0005???5000220000001003?30</pre>
 <div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; containers</div>
 <h1>mmj::containers::index_set</h1>
 <p class="lead"><code>index_set</code> is a container that holds a set of unsigned integer indices, such as vertex, tet or element numbers, drawn from a fixed range <code>[0, capacity)</code>. The range is bounded, not the full 64-bit range, but it reaches 2<sup>32</sup>, about 4.3 billion, and the containers are built to hold hundreds of millions of items. It stores one bit per possible index, so 100 million indices fit in 12.7 MB, and insert, erase, lookup and each iteration step take constant time, with members visited in ascending order. Use it in place of <code>std::set&lt;std::uint32_t&gt;</code> or <code>std::unordered_set</code> when the indices come from a known range and many of them are used: for marking work, removing duplicates, visiting in order, and combining sets with <code>&amp;</code>, <code>|</code>, <code>^</code> and <code>-</code>, on one thread or many.</p>
-<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_set.hpp&gt;</code></div>
 <div class="r"><pre>class index_set;</pre><span class="n"></span></div></div>
 
 <p><code>index_set</code> is an ordered set of 32-bit indices drawn from <code>[0, capacity())</code>, with an interface modelled on <code>std::set&lt;std::uint32_t&gt;</code>. It stores one bit per possible index, plus summary levels that record which 64-index words are non-empty. Insert, erase, membership and each iteration step take constant time with a hard bound that does not depend on the number of members, and inserting a member that is already present costs a single read.</p>
@@ -1466,7 +1466,7 @@ counter  0005???5000220000001003?30</pre>
 <h2 id="i-set-nonmembers">Non-member functions</h2>
 <table class="mt stack"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>
 <tr><td><a href="#i-set-expressions">operator&amp;<br>operator|<br>operator^<br>operator-</a></td><td>lazy intersection, union, symmetric difference and difference<small>(function)</small></td></tr>
-<tr><td><a href="#i-parallel-for-each">parallel_for_each</a></td><td>calls a function for each member on many threads (<code>index_set/index_set_parallel.hpp</code>, <code>index_map/index_map_parallel.hpp</code>)<small>(function template)</small></td></tr>
+<tr><td><a href="#i-parallel-for-each">parallel_for_each</a></td><td>calls a function for each member on many threads (<code>mmj/containers/index_set/parallel.hpp</code>, <code>mmj/containers/index_map/parallel.hpp</code>)<small>(function template)</small></td></tr>
 </tbody></table>
 
 <h2 id="i-set-thread">Thread safety</h2>
@@ -1474,7 +1474,7 @@ counter  0005???5000220000001003?30</pre>
 <p>The one exception is <a href="#i-set-insert"><code>insert&lt;concurrent&gt;(i)</code></a>: any number of threads may call it at once, with each other. It must not overlap any other kind of call, including the default <code>insert()</code>. Doing so is a data race, which ThreadSanitizer reports. Separate the phases with a barrier, such as a thread join or the end of a parallel loop.</p>
 
 <h2 id="i-set-example">Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_set/index_set.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_set.hpp&gt;
 #include &lt;cstdio&gt;
 using mmj::containers::index_set;
 
@@ -1579,7 +1579,7 @@ auto b = index_set::from_span(ids, mesh.vertexCount());   // exact capacity</cod
 <dt>Exceptions</dt><dd>Strong guarantee.</dd></dl></div>
 
 <div class="mem" id="i-set-insert"><h3>index_set::insert</h3>
-<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_set.hpp&gt;</code></div>
 <div class="r"><pre>struct exclusive {};
 struct concurrent {};</pre><span class="n">(insert modes)</span></div>
 <div class="r"><pre>template &lt;insert_mode Mode = exclusive&gt;
@@ -1587,7 +1587,7 @@ void insert(std::size_t i);</pre><span class="n"></span></div></div>
 <p>Adds <var>i</var> to the set. Requires <code>i &lt; capacity()</code> (asserted). Inserting a member that is already present does nothing and costs one read. Unlike <code>std::set::insert()</code>, it returns nothing.</p>
 <p>With <code>Mode = concurrent</code>, any number of threads may call <code>insert&lt;concurrent&gt;</code> on the same set at once, including with the same index. It is lock-free. It must not overlap any other call, including the default <code>insert()</code>; see <a href="#i-set-thread">Thread safety</a>. The default is faster when one thread is inserting: measured up to 4.6&times; for sequential inserts and about 1.5&times; for random ones.</p>
 <dl><dt>Complexity</dt><dd>O(1): at most <var>L</var> words written.</dd></dl>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_set/index_set.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_set.hpp&gt;
 #include &lt;cstdio&gt;
 #include &lt;thread&gt;
 #include &lt;vector&gt;
@@ -1736,7 +1736,7 @@ for (index_set::block_t b : set.blocks())
 <section class="page" id="i-set-expressions">
 <div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; <a href="#i-index-set">index_set</a></div>
 <h1>Set expressions</h1>
-<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_set.hpp&gt;</code></div>
 <div class="r"><pre>/* expression */ operator&amp;(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(1)</span></div>
 <div class="r"><pre>/* expression */ operator|(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(2)</span></div>
 <div class="r"><pre>/* expression */ operator^(const index_set&amp; a, const index_set&amp; b);</pre><span class="n">(3)</span></div>
@@ -1772,7 +1772,7 @@ for (index_set::block_t b : set.blocks())
 <p>For in-place algebra on a set, <a href="#i-set-algebra"><code>|=</code>, <code>&amp;=</code> and <code>-=</code></a> remain.</p>
 
 <h2>Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_set/index_set.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_set.hpp&gt;
 #include &lt;cstdio&gt;
 using mmj::containers::index_set;
 
@@ -1801,7 +1801,7 @@ union has 667 members</pre></div>
 <div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; containers</div>
 <h1>mmj::containers::index_map</h1>
 <p class="lead"><code>index_map</code> is a container that maps unsigned integer keys, such as vertex or element numbers in <code>[0, capacity)</code>, to values: a <code>std::map&lt;K, V&gt;</code> with a bounded key range. The range is not the full 64-bit range, but it reaches 2<sup>32</sup>, about 4.3 billion keys, and the map is built to hold hundreds of millions of entries. Its keys are an <code>index_set</code>, so insert, erase, lookup and each iteration step take constant time, iteration is in ascending key order, and the keys support set algebra. Use it to attach data to indices when a good share of the range has entries. Pick the dense layout for small values or many entries: one value slot per possible key, and references to values never move. Pick the packed layout for large values or few entries: the values sit in one contiguous vector, and <code>size()</code> is O(1).</p>
-<div class="dcl"><div class="hd">Defined in header <code>"index_map/index_map.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_map.hpp&gt;</code></div>
 <div class="r"><pre>enum class index_map_layout { dense, packed };</pre><span class="n">(1)</span></div>
 <div class="r"><pre>template &lt;index_key K, class V, index_map_layout Layout&gt;
 using index_map = /* detail::index_map_dense&lt;K, V&gt; or
@@ -1872,7 +1872,7 @@ using index_map = /* detail::index_map_dense&lt;K, V&gt; or
 <p>As for the standard containers: const calls may overlap, a modifying call may not overlap any other. Different threads may modify the values of <em>different</em> keys through references at the same time, which is what <a href="#i-parallel-for-each"><code>parallel_for_each()</code></a> does.</p>
 
 <h2 id="i-map-example">Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_map/index_map.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_map.hpp&gt;
 #include &lt;cstdio&gt;
 using mmj::containers::index_map;
 using mmj::containers::index_map_layout;
@@ -2043,7 +2043,7 @@ template &lt;class F&gt; void for_each(const index_set::block_range_t&amp; r, F&
 <div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; containers</div>
 <h1>mmj::containers::index_map&lt;K, V, index_map_layout::packed&gt;</h1>
 <p class="lead">The packed layout of <code>index_map</code> keeps exactly one value per entry, in a contiguous vector, plus a 4-byte slot per possible key that records where each value is. Use it when values are large or only a small share of the keys is used, or when you want to process every value in one contiguous pass. The price is that values move when others are inserted or erased, so hold keys or iterators across changes, not references.</p>
-<div class="dcl"><div class="hd">Defined in header <code>"index_map/index_map.hpp"</code></div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_map.hpp&gt;</code></div>
 <div class="r"><pre>index_map&lt;K, V, index_map_layout::packed&gt;   // names detail::index_map_packed&lt;K, V&gt;</pre><span class="n"></span></div></div>
 
 <p>The packed layout has the same <a href="#i-index-map">interface</a> as the dense layout, with the values packed into a contiguous vector of exactly <code>size()</code> entries instead of one slot per possible key. The keys are an <code>index_set</code>, a slot table maps each key to the position of its value, and erasing moves the last value into the hole ("swap and pop").</p>
@@ -2093,7 +2093,7 @@ template &lt;class F&gt; void for_each(const index_set::block_range_t&amp; r, F&
 </tbody></table>
 
 <h2 id="i-packed-example">Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_map/index_map.hpp"
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_map.hpp&gt;
 #include &lt;cstdio&gt;
 #include &lt;string&gt;
 using mmj::containers::index_map;
@@ -2171,13 +2171,13 @@ parallel_for(values.size(), [&amp;](std::size_t i) { values[i] = compute(keys[i]
 <section class="page" id="i-parallel-for-each">
 <div class="crumb"><a href="#i-overview">mmj::containers</a> &rsaquo; algorithms</div>
 <h1>mmj::containers::parallel_for_each</h1>
-<div class="dcl"><div class="hd">Defined in header <code>"index_set/index_set_parallel.hpp"</code> (1) and <code>"index_map/index_map_parallel.hpp"</code> (2), requires oneTBB</div>
+<div class="dcl"><div class="hd">Defined in header <code>&lt;mmj/containers/index_set/parallel.hpp&gt;</code> (1) and <code>&lt;mmj/containers/index_map/parallel.hpp&gt;</code> (2), requires oneTBB</div>
 <div class="r"><pre>template &lt;class S, class F&gt;
 void parallel_for_each(const S&amp; set, F&amp;&amp; f, std::size_t grainWords = 16);</pre><span class="n">(1)</span></div>
 <div class="r"><pre>template &lt;class Map, class F&gt;
 void parallel_for_each(Map&amp; map, F&amp;&amp; f, std::size_t grainWords = 16);</pre><span class="n">(2)</span></div></div>
 <p>1) Calls <code>f(member)</code> for every member of an <a href="#i-index-set"><code>index_set</code></a> or of a <a href="#i-set-expressions">set expression</a>, on many threads, through <code>tbb::parallel_for</code>. 2) Calls <code>f(key, value)</code> for every entry of an <a href="#i-index-map"><code>index_map</code></a> with either layout, const or not. Tasks own disjoint keys, so <var>f</var> may modify the values it is given.</p>
-<p>These overloads take part in overload resolution only when <var>S</var> has <code>blocks()</code> (1), or when <code>map.keys()</code> is an <code>index_set</code> (2). <code>index_set/index_set.hpp</code> itself does not depend on TBB.</p>
+<p>These overloads take part in overload resolution only when <var>S</var> has <code>blocks()</code> (1), or when <code>map.keys()</code> is an <code>index_set</code> (2). <code>mmj/containers/index_set.hpp</code> itself does not depend on TBB.</p>
 
 <h2>Parameters</h2>
 <table class="stack"><thead><tr><th>Parameter</th><th>Meaning</th></tr></thead><tbody>
@@ -2193,7 +2193,7 @@ void parallel_for_each(Map&amp; map, F&amp;&amp; f, std::size_t grainWords = 16)
 <p>O(<var>E</var>) work in total, plus O(1) per split.</p>
 
 <h2>Example</h2>
-<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include "index_map/index_map_parallel.hpp"   // both versions
+<div class="ex"><div class="lbl">Example<button type="button" data-copy>Copy</button></div><pre><code>#include &lt;mmj/containers/index_map/parallel.hpp&gt;   // both versions
 #include &lt;atomic&gt;
 #include &lt;cstdio&gt;
 using namespace mmj::containers;

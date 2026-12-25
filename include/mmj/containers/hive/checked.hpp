@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_checked.hpp — mmj::containers::hive_checked<H>: an opt-in checked wrapper around any hive,
+// hive/checked.hpp — mmj::containers::hive_checked<H>: an opt-in checked wrapper around any hive,
 // for debugging. Part of Scalable Containers.
 //
 // hive_checked<H> holds an H (hive<T>, hive<T, std::allocator<T>, hive_layout::skipfield> or
@@ -55,8 +55,7 @@
 //
 /// @file
 /// @brief hive_checked: a wrapper around any hive that checks every iterator, for debugging.
-#ifndef MMJ_HIVE_CHECKED_HPP
-#define MMJ_HIVE_CHECKED_HPP
+#pragma once
 
 #include <atomic>
 #include <compare>
@@ -74,7 +73,7 @@
 #include <utility>
 #include <vector>
 
-#include "hive_common.hpp"
+#include "detail/common.hpp"
 
 #ifndef MMJ_HIVE_CHECKED
 /// @brief 1 makes maybe_hive_checked<H> mean hive_checked<H>, checking a whole build; 0, the default, makes it H. Define it the same way in every translation unit.
@@ -1026,7 +1025,7 @@ public:
     ///
     /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: here H's own for_each(), with inserting or erasing inside `f` caught.
     /// It is a member, as in index_set, because std::ranges::for_each never finds a free overload.
-    /// For several threads use parallel_for_each() in hive_parallel.hpp.
+    /// For several threads use parallel_for_each() in hive/parallel.hpp.
     /// @tparam F A callable taking `value_type&`.
     /// @param f The function to call.
     /// @pre `f` may modify the element it is given, but must not insert into or erase from the hive.
@@ -1041,7 +1040,7 @@ public:
     ///
     /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: here H's own for_each(), with inserting or erasing inside `f` caught.
     /// It is a member, as in index_set, because std::ranges::for_each never finds a free overload.
-    /// For several threads use parallel_for_each() in hive_parallel.hpp.
+    /// For several threads use parallel_for_each() in hive/parallel.hpp.
     /// @tparam F A callable taking `const value_type&`.
     /// @param f The function to call.
     /// @pre `f` may modify the element it is given, but must not insert into or erase from the hive.
@@ -1258,5 +1257,3 @@ template <class H>
 using maybe_hive_checked = std::conditional_t<MMJ_HIVE_CHECKED != 0, hive_checked<H>, H>;
 
 }  // namespace mmj::containers
-
-#endif  // MMJ_HIVE_CHECKED_HPP

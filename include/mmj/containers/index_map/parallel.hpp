@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// index_map_parallel.hpp
+// index_map/parallel.hpp
 //
 // parallel_for_each(map, f[, grainWords]): calls f(key, value) for every entry of an index_map
 // (either layout) on many threads, through tbb::parallel_for. Also provides the index_set version
-// (see index_set/index_set_parallel.hpp for the rules both share). Kept apart so that
+// (see index_set/parallel.hpp for the rules both share). Kept apart so that
 // index_map.hpp does not depend on TBB.
 //
 //   parallel_for_each(weight, [&](VertexIndex v, double& w) { w = compute(v); });
@@ -14,8 +14,8 @@
 /// @file
 /// @brief parallel_for_each() for index_map, on oneTBB. Link mmj::index_map_tbb.
 #pragma once
-#include "../index_set/index_set_parallel.hpp"
-#include "index_map.hpp"
+#include "../index_set/parallel.hpp"
+#include "../index_map.hpp"
 
 namespace mmj::containers {
 

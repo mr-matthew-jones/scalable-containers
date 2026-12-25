@@ -9,7 +9,7 @@
 // FANCY_TOO_LARGE_LAYOUT picks the hive (0 bitmap, 1 skipfield).
 #include <array>
 
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 #include "support/offset_arena.hpp"
 
 using big = std::array<char, 4096>;

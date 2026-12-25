@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Matthew Jones
 // index_map (both layouts): iteration. The iterator types and what *it returns, ascending key
 // order, writing through iterators and structured bindings, iterator and reference stability
-// (GUARANTEES in index_map_dense.hpp, DIFFERENCES in index_map_packed.hpp), for_each(), and the
+// (GUARANTEES in index_map/detail/dense.hpp, DIFFERENCES in index_map/detail/packed.hpp), for_each(), and the
 // packed layout's unordered traversal.
 //
 // Clause labels name the analogous promise of the standard (C++23, N4950).

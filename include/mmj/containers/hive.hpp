@@ -65,8 +65,7 @@
 //   means what std::hive<T, Allocator> does. Both layouts have the same
 //   interface, so switching is one template argument.
 //   The implementations are detail::hive_bitmap and detail::hive_skipfield
-//   (hive_bitmap.hpp and hive_skipfield.hpp, each with a folder); compiler
-//   messages name them.
+//   (in hive/detail/bitmap/ and hive/detail/skipfield/); compiler messages name them.
 //
 //   hive is an alias, so it does not support class template
 //   argument deduction: write the element type.
@@ -100,21 +99,20 @@
 // address to its block. Each marker costs a dead slot. See marker_spacing()
 // and hive_marker_spacing<T> for tuning M.
 //
-// hive_simple.hpp holds hive_simple, the simple reference implementation and
+// hive/simple.hpp holds hive_simple, the simple reference implementation and
 // the baseline for tests and benchmarks.
 //
 /// @file
 /// @brief hive: C++26 std::hive with constant-time get_iterator(), in two layouts. The header to include for hives.
-#ifndef MMJ_HIVE_HPP
-#define MMJ_HIVE_HPP
+#pragma once
 
 #include <memory>
 #include <memory_resource>
 #include <type_traits>
 
-#include "hive_bitmap.hpp"
-#include "hive_common.hpp"
-#include "hive_skipfield.hpp"
+#include "hive/detail/bitmap/container.hpp"
+#include "hive/detail/common.hpp"
+#include "hive/detail/skipfield/container.hpp"
 
 /// @brief Scalable Containers: hives, index sets and index maps.
 namespace mmj::containers {
@@ -136,7 +134,7 @@ namespace detail {}
 /// choice. The third argument, an extension, picks the skipfield layout (hive_skipfield)
 /// instead, the fastest to traverse with plain loops over full hives:
 /// @code
-/// #include "hive/hive.hpp"
+/// #include <mmj/containers/hive.hpp>
 /// using namespace mmj::containers;
 ///
 /// hive<particle> ps;
@@ -169,5 +167,3 @@ using hive = mmj::containers::hive<T, std::pmr::polymorphic_allocator<T>, Layout
 }  // namespace pmr
 
 }  // namespace mmj::containers
-
-#endif  // MMJ_HIVE_HPP

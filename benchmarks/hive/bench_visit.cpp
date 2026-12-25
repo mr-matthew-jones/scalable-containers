@@ -20,7 +20,7 @@
 //   hive.visit.<type>.<visitor>.<layout>.<occupancy>pct_occupancy.<loop>
 // where <loop> is plain or for_each (see ../gbench.hpp). Built with MMJ_HIVE_CACHE_PREFETCH=0
 // (the target hive_bench_visit_noprefetch) it measures only for_each, as for_each_noprefetch.
-#include "hive/hive.hpp"
+#include <mmj/containers/hive.hpp>
 #include "../gbench.hpp"
 #include "../shared_fixture.hpp"
 

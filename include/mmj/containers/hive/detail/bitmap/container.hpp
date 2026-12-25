@@ -1,15 +1,31 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_bitmap/container.hpp — the hive_bitmap container
-// (namespace mmj::containers::detail).
+// hive/detail/bitmap/container.hpp — detail::hive_bitmap, the implementation behind
+// hive<T> (the default layout): C++26 std::hive with a bitmap per block and
+// O(1) get_iterator() (namespace mmj::containers::detail).
 //
-// OVERVIEW
-// Part of hive_bitmap.hpp; include that rather than this file. The
-// block layout is in hive_bitmap/block.hpp and the iterator in
-// hive_bitmap/iterator.hpp; this file holds what involves the whole
-// hive: the lists of blocks, insert and erase, splice, and allocation through
-// the allocator. What the container is and how it compares with the other
-// layouts is in hive.hpp and hive_bitmap.hpp.
+// Use it through hive.hpp, which also explains how it compares with
+// hive_skipfield; hive/simple.hpp is the simple reference. Same interface as
+// both.
+//
+// Where the code is (in this folder)
+//
+//   block.hpp      one block: slots, the live and free bitmaps with their
+//                  summary words, dead slots and markers, layout planning
+//   iterator.hpp   the cached-word iterator: ++, --, advance(), distance(),
+//                  ordering
+//   container.hpp  this file, what involves the whole hive: block lists, insert
+//                  and erase, splice(), sort(), allocation
+//
+// In brief
+//
+//   Each block has a live bitmap and a free bitmap, one bit per slot, each
+//   with a 64-bit summary word, so finding the next element or a free slot is
+//   at most two bit scans; blocks hold up to 4,096 slots. A marker every M
+//   bytes holds the block's header pointer, so get_iterator(p) is one memory
+//   read. The iterator caches the bitmap word it is stepping through and
+//   checks it against the real one each step. The details are in each file's
+//   own notes.
 //
 // SYNOPSIS
 //   class hive_bitmap<T, Allocator>        the container (std::hive interface)
@@ -123,9 +139,8 @@
 //   * block numbers increase along the active list (iterator ordering)
 //
 /// @file
-/// @brief The hive_bitmap container: the default layout of hive. Include hive/hive.hpp.
-#ifndef MMJ_HIVE_BITMAP_CONTAINER_HPP
-#define MMJ_HIVE_BITMAP_CONTAINER_HPP
+/// @brief The hive_bitmap container: the default layout of hive. Include mmj/containers/hive.hpp.
+#pragma once
 
 #include <cassert>
 #include <algorithm>
@@ -151,7 +166,7 @@
 #include <vector>
 #include <version>
 
-#include "../hive_common.hpp"
+#include "../common.hpp"
 
 #include "block.hpp"
 #include "iterator.hpp"
@@ -182,17 +197,17 @@ namespace mmj::containers::detail {
 /// @tparam Allocator A standard allocator for `T`, stateful and fancy-pointer allocators included.
 /// @see hive, hive_skipfield, hive_simple
 template <class T, class Allocator = std::allocator<T>>
-class hive_bitmap : private bitmap_detail::block<T, detail::storage_for<Allocator>> {
+class hive_bitmap : private bitmap::block<T, detail::storage_for<Allocator>> {
     // Fancy-pointer allocators (such as offset pointers into shared memory)
     // are supported: links kept in memory use the allocator's pointer type,
     // markers hold self-relative offsets, and the marker spacing is capped at
-    // hive_relocation_granularity<Allocator> (hive_link.hpp, hive_common.hpp).
+    // hive_relocation_granularity<Allocator> (hive/detail/link.hpp, hive/detail/common.hpp).
 
     // ---- Block helpers and allocator types ------------------------------------------------------
-    // The block's types, geometry and helpers (hive_bitmap/block.hpp),
+    // The block's types, geometry and helpers (block.hpp),
     // by their short names.
     using storage = detail::storage_for<Allocator>;
-    using block_base = bitmap_detail::block<T, storage>;
+    using block_base = bitmap::block<T, storage>;
     using block_base::clear_live;
     using block_base::first_live;
     using block_base::format;
@@ -225,7 +240,7 @@ class hive_bitmap : private bitmap_detail::block<T, detail::storage_for<Allocato
 
     template <bool C>
     using basic_iterator =
-        bitmap_detail::hive_iterator<T, typename alloc_traits::difference_type, C, storage>;
+        bitmap::hive_iterator<T, typename alloc_traits::difference_type, C, storage>;
 
 public:
     // ---- Member types and block limits ----------------------------------------------------------
@@ -573,7 +588,7 @@ public:
     ///
     /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: the bitmap layout walks each block's bitmap words, about two to three times faster than iterating, with software prefetching in blocks over half full.
     /// It is a member, as in index_set, because std::ranges::for_each never finds a free overload.
-    /// For several threads use parallel_for_each() in hive_parallel.hpp.
+    /// For several threads use parallel_for_each() in hive/parallel.hpp.
     /// @tparam F A callable taking `T&`.
     /// @param f The function to call.
     /// @pre `f` may modify the element it is given, but must not insert into or erase from the hive.
@@ -586,7 +601,7 @@ public:
     ///
     /// The same as `for (auto& x : *this) f(x)`, but each block is visited directly: the bitmap layout walks each block's bitmap words, about two to three times faster than iterating, with software prefetching in blocks over half full.
     /// It is a member, as in index_set, because std::ranges::for_each never finds a free overload.
-    /// For several threads use parallel_for_each() in hive_parallel.hpp.
+    /// For several threads use parallel_for_each() in hive/parallel.hpp.
     /// @tparam F A callable taking `const T&`.
     /// @param f The function to call.
     /// @pre `f` may modify the element it is given, but must not insert into or erase from the hive.
@@ -1166,7 +1181,7 @@ private:
         const size_type grown = capacity_ + next_capacity();
         reserve(grown <= most ? std::max(size_ + n, grown) : size_ + n);
     }
-    // Every bulk insertion with a known count: insert n elements from src (hive_common.hpp), into
+    // Every bulk insertion with a known count: insert n elements from src (../common.hpp), into
     // the slots repeated emplace() calls would choose. emplace() starts each new block, and
     // fill_block() does the rest. If a constructor or src throws, the elements already made stay.
     template <class Source>
@@ -1664,5 +1679,3 @@ hive_bitmap(from_range_t, R&&, hive_limits,
                      A = A()) -> hive_bitmap<std::ranges::range_value_t<R>, A>;
 
 }  // namespace mmj::containers::detail
-
-#endif  // MMJ_HIVE_BITMAP_CONTAINER_HPP

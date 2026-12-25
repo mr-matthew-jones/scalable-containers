@@ -10,9 +10,9 @@
 // -DMMJ_BUILD_BENCHMARKS=ON) and run it. Each benchmark is named by its metric,
 //   hive.blocks.<layout>.<occupancy>pct_occupancy.<loop>
 // (see ../gbench.hpp).
-#include "hive/hive.hpp"
-#include "hive/hive_simple.hpp"
-#include "hive/hive_parallel.hpp"
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/simple.hpp>
+#include <mmj/containers/hive/parallel.hpp>
 #include "../gbench.hpp"
 #include "../shared_fixture.hpp"
 

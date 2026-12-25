@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_parallel.hpp
+// hive/parallel.hpp
 //
 // parallel_for_each(h, f): calls f(element) for every element of a hive (any layout, or
 // hive_simple) on many threads, through tbb::parallel_for_each over h.blocks(). Kept apart so
@@ -20,9 +20,9 @@
 /// @file
 /// @brief parallel_for_each() for hives, on oneTBB (extension). Link mmj::hive_tbb.
 #pragma once
-#include "hive_common.hpp"
+#include "detail/common.hpp"
 #if !MMJ_HIVE_EXTENSIONS
-#error "hive_parallel.hpp holds only an extension, parallel_for_each; it needs MMJ_HIVE_EXTENSIONS=1"
+#error "hive/parallel.hpp holds only an extension, parallel_for_each; it needs MMJ_HIVE_EXTENSIONS=1"
 #endif
 #include <oneapi/tbb/parallel_for_each.h>
 #include <type_traits>

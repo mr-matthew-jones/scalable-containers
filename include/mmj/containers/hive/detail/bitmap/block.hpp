@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Copyright (c) 2026 Matthew Jones
-// hive_bitmap/block.hpp — one block of a hive_bitmap: its
-// memory layout, bitmaps and markers (namespace mmj::containers::bitmap_detail).
+// hive/detail/bitmap/block.hpp — one block of a hive_bitmap: its
+// memory layout, bitmaps and markers (namespace mmj::containers::detail::bitmap).
 //
-// Part of hive_bitmap.hpp; include that rather than this file. The
-// pieces are:
+// Part of hive.hpp; include that rather than this file. The pieces, in this folder:
 //
-//   hive_bitmap.hpp            overview; includes the rest
-//   hive_bitmap/block.hpp      this file: what one block looks like
-//   hive_bitmap/iterator.hpp   the cached-word iterator
-//   hive_bitmap/container.hpp  block lists, insert, erase, allocation
+//   container.hpp  overview; block lists, insert, erase, allocation
+//   block.hpp      this file: what one block looks like
+//   iterator.hpp   the cached-word iterator
 //
 // Everything here is static: block<T> is a namespace-like class holding the
 // types and functions that describe a block of T, shared by the iterator and
@@ -60,8 +58,7 @@
 //     slot 10                  1100
 //     ...
 //
-#ifndef MMJ_HIVE_BITMAP_BLOCK_HPP
-#define MMJ_HIVE_BITMAP_BLOCK_HPP
+#pragma once
 
 #include <algorithm>
 #include <array>
@@ -86,10 +83,9 @@
 #include <vector>
 #include <version>
 
-#include "../hive_common.hpp"
+#include "../common.hpp"
 
-namespace mmj::containers {
-namespace bitmap_detail {
+namespace mmj::containers::detail::bitmap {
 
 constexpr std::size_t isqrt(std::size_t x) {
     std::size_t r = 0;
@@ -110,7 +106,7 @@ constexpr std::size_t pick_spacing(std::size_t s, std::size_t align, std::size_t
     return std::bit_ceil(std::max({want, s + 8, 2 * s, align, std::size_t(16)}));
 }
 
-// Storage: what the allocator means for the layout (hive_link.hpp). With the
+// Storage: what the allocator means for the layout (hive/detail/link.hpp). With the
 // default, raw_storage, links are plain pointers and nothing below changes.
 template <class T, class Storage = detail::raw_storage>
 struct block {
@@ -130,7 +126,7 @@ struct block {
     };
     static constexpr std::size_t S = sizeof(slot);
     static constexpr std::size_t M = Storage::cap_spacing(
-        bitmap_detail::pick_spacing(S, alignof(slot), detail::marker_spacing_v<T>));
+        bitmap::pick_spacing(S, alignof(slot), detail::marker_spacing_v<T>));
     static_assert(M >= std::max({S + 8, 2 * S, alignof(slot), std::size_t(16)}),
                   "hive_bitmap: this element type is too large for the allocator's "
                   "relocation granularity (it needs 2 * sizeof(T) <= granularity); "
@@ -292,7 +288,7 @@ struct block {
     // Round down to the marker spacing M; the 8 bytes just below that
     // boundary hold the block's header pointer. (With a fancy-pointer
     // allocator they hold the header's distance from the marker itself, which
-    // stays right when the memory moves: see header_word in hive_link.hpp.)
+    // stays right when the memory moves: see header_word in hive/detail/link.hpp.)
     using header_word = typename Storage::template header_word<group>;
     static_assert(sizeof(header_word) == 8, "a marker is 8 bytes");
     static group* header_at(std::uintptr_t addr) noexcept {
@@ -443,7 +439,4 @@ struct block {
     }
 };
 
-}  // namespace bitmap_detail
-}  // namespace mmj::containers
-
-#endif  // MMJ_HIVE_BITMAP_BLOCK_HPP
+}  // namespace mmj::containers::detail::bitmap

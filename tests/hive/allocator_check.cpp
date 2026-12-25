@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Matthew Jones
 // Allocator checks: polymorphic allocators with all three hives, and the
 // mmj::containers::pmr aliases.
-#include "hive/hive_simple.hpp"
-#include "hive/hive.hpp"
+#include <mmj/containers/hive/simple.hpp>
+#include <mmj/containers/hive.hpp>
 #include <gtest/gtest.h>
 #include <memory_resource>
 #include <string>

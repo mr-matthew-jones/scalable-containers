@@ -1,7 +1,7 @@
 # index_set tests
 
 GoogleTest programs, one per category. Each test checks one promise of the interface
-(documented in `include/index_set/index_set.hpp`), and is named after it, so a failure says which
+(documented in `include/mmj/containers/index_set.hpp`), and is named after it, so a failure says which
 promise broke. Where a standard container makes the same promise, the file names the clause in
 `[brackets]`: C++23 (N4950) stable names, without paragraph numbers, which move between editions.
 `integration_test` holds the longer scenarios that combine many operations.

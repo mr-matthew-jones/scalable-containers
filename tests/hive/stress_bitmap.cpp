@@ -6,7 +6,7 @@
 // consistent. It reads private state, so it is built against a copy of the
 // headers with private members made public, which the CMake build makes: build the target
 // hive.stress_bitmap and run it (or make stress in this folder).
-#include "hive/hive_bitmap.hpp"
+#include <mmj/containers/hive/detail/bitmap/container.hpp>
 #include <gtest/gtest.h>
 #include <cstdio>
 #include <cstring>

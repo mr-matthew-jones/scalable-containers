@@ -5,7 +5,7 @@ numbers, up to 2^32 of them), in namespace `mmj::containers`.
 
 **Requirements:** C++20 (GCC 11+, Clang 16+, Visual Studio 2022). With libc++, version 19 or
 later (Xcode 16.3+ on macOS), the first with `std::atomic_ref`. oneTBB only for
-the two `_parallel.hpp` headers.
+the two `parallel.hpp` headers.
 
 **Platform limit:** where `size_t` is 32 bits, 2^32 does not fit, so `max_size()` is 2^32 − 1 and
 index `0xFFFFFFFF` cannot be used. 32-bit targets are not a goal; they work with that one index
@@ -13,13 +13,13 @@ fewer. `tests/index_set/capacity_test.cpp` checks both cases (the 32-bit one wit
 
 | Header | What it is |
 |---|---|
-| `include/index_set/index_set.hpp` | `index_set`: an ordered set with one bit per index plus about 1.6%. Constant-time insert, erase and lookup, sorted iteration, iterators that survive any modification, lock-free `insert<concurrent>`, and lazy set expressions (`& \| ^ -`). |
-| `include/index_map/index_map.hpp` | `index_map<K, V, index_map_layout>`, with no default layout. `dense` keeps one value slot per possible key; `packed` keeps values packed in a vector. Both are checked against the `index_map_interface` concept. |
-| `include/index_set/index_set_parallel.hpp` | `parallel_for_each` for sets and expressions. Needs oneTBB. |
-| `include/index_map/index_map_parallel.hpp` | `parallel_for_each` for maps (and includes the set version). Needs oneTBB. |
+| `include/mmj/containers/index_set.hpp` | `index_set`: an ordered set with one bit per index plus about 1.6%. Constant-time insert, erase and lookup, sorted iteration, iterators that survive any modification, lock-free `insert<concurrent>`, and lazy set expressions (`& \| ^ -`). |
+| `include/mmj/containers/index_map.hpp` | `index_map<K, V, index_map_layout>`, with no default layout. `dense` keeps one value slot per possible key; `packed` keeps values packed in a vector. Both are checked against the `index_map_interface` concept. |
+| `include/mmj/containers/index_set/parallel.hpp` | `parallel_for_each` for sets and expressions. Needs oneTBB. |
+| `include/mmj/containers/index_map/parallel.hpp` | `parallel_for_each` for maps (and includes the set version). Needs oneTBB. |
 
-Headers are in `include/index_set/` and `include/index_map/`; include them as
-`"index_set/index_set.hpp"` and `"index_map/index_map.hpp"`. Reference:
+Headers are in `include/mmj/containers/`; include them as
+`<mmj/containers/index_set.hpp>` and `<mmj/containers/index_map.hpp>`. Reference:
 `index_containers_reference.html`, beside this README. The `ex_*.cpp` examples in
 `examples/index_set/` and `examples/index_map/` are the ones shown there; the map tests are in
 `tests/index_map/`.

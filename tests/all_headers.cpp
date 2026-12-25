@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Matthew Jones
 // Includes every container header in one translation unit and uses each type once, so that a
 // name clash inside mmj::containers fails the build.
-#include "index_set/index_set_parallel.hpp"
-#include "index_map/index_map_parallel.hpp"
-#include "hive/hive_simple.hpp"
-#include "hive/hive.hpp"
-#include "hive/hive_parallel.hpp"
-#include "hive/hive_checked.hpp"
+#include <mmj/containers/index_set/parallel.hpp>
+#include <mmj/containers/index_map/parallel.hpp>
+#include <mmj/containers/hive/simple.hpp>
+#include <mmj/containers/hive.hpp>
+#include <mmj/containers/hive/parallel.hpp>
+#include <mmj/containers/hive/checked.hpp>
 
 #include <gtest/gtest.h>
 
