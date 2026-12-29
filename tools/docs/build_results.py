@@ -92,6 +92,8 @@ header { position: sticky; top: 0; z-index: 2; background: var(--surface-1);
   border-radius: 6px; background: var(--surface-0); color: var(--text-primary); font: inherit; }
 .bar .back { margin-left: auto; color: var(--series-1); }
 main { max-width: 1200px; margin: 0 auto; padding: 8px 20px 60px; }
+footer { max-width: 1200px; margin: 0 auto; border-top: 1px solid var(--border); padding: 12px 20px 40px;
+  color: var(--text-secondary); font-size: 14px; }
 section.family, .sub { scroll-margin-top: 64px; }
 section.family > h2 { font-size: 22px; margin: 28px 0 4px; }
 .about, .meta, .links { color: var(--text-secondary); margin: 2px 0; }
@@ -136,6 +138,7 @@ drawn on a log scale, marked on the card. Hover a bar for its ratio to the best.
 <div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>Scalable Containers</span>
 <span><span class="sw" style="background:var(--other)"></span>Other containers, for comparison</span></div>
 </main>
+<footer>Copyright © 2026–2027 Matthew Jones</footer>
 <div id="tip" role="tooltip"></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>

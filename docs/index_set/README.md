@@ -49,3 +49,7 @@ list the categories and the C++ standard clauses each one checks against.
 - Level-by-level AND for large sparse intersections.
 - A compile-time-capacity `index_set<N>` with inline storage.
 - Tune the default grain of `parallel_for_each`.
+
+---
+
+Copyright © 2026–2027 Matthew Jones

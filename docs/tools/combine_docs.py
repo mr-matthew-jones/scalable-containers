@@ -10,7 +10,8 @@ FILE = {'i': 'docs/index_set/index_containers_reference.html', 'h': 'docs/hive/h
 src = {k: open(f'{ws}/{p}').read() for k, p in P.items()}
 
 def main_of(s):
-    return s[s.index('<main>') + 6:s.index('</main>')]
+    # Without the copyright footer: the combined page has it once, at the end.
+    return s[s.index('<main>') + 6:s.index('<footer>')]
 
 def retarget(body, k):
     # Cross-file links become anchors in the combined page.
@@ -56,7 +57,7 @@ for k in ('o', 'h', 'i'):
     if k != 'o':
         body = body.replace('class="page on"', 'class="page"')
     parts.append(body)
-tail = o[o.index('</main>'):]
+tail = o[o.index('<footer>'):]
 out = head + header + '\n<main>' + '\n'.join(parts) + tail
 ids = re.findall(r'\bid="([^"]+)"', out)
 dups = {x for x in ids if ids.count(x) > 1}

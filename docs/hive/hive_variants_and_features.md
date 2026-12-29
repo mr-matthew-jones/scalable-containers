@@ -80,3 +80,6 @@ From bench.cpp on [](#m:meta.hive.date)23 Dec 2026[](#/m) ([](#m:meta.hive.compi
 
 [//]: # (/gen:hive-measured-md)
 
+---
+
+Copyright © 2026–2027 Matthew Jones

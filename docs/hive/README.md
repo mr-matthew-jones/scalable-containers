@@ -189,3 +189,7 @@ old header taken from git.
 - A speed or compact policy.
 - A shared private base for the forwarding members the two `detail` hives repeat.
 - ~~A compile-fail test for fancy-pointer allocators.~~ Done: `fancy_pointer_too_large.cpp`.
+
+---
+
+Copyright © 2026–2027 Matthew Jones

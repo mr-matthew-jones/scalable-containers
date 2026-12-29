@@ -61,3 +61,7 @@ index_set pending(vertexCount);
 pending.insert(v);
 for (std::uint32_t i : pending) { /* ascending */ }
 ```
+
+---
+
+Copyright © 2026–2027 Matthew Jones
