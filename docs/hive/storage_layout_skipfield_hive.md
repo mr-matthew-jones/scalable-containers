@@ -501,3 +501,7 @@ The same steps, with layout L forced: 10 elements inserted, 103 and 104 erased. 
 **++ from 109 (slot 12).** Counter 13 is 3, so the hop lands on counter 16, END. In L that is the counter touching BASE.
 
 The boundary at 1152 falls on the just-past-the-end slot. It needs no marker, because no element can ever sit at or past it. That slot also holds the block number, at 1156.
+
+---
+
+Copyright © 2026–2027 Matthew Jones

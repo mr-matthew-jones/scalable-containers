@@ -196,6 +196,8 @@ licence as LLVM and libc++. The full text is in `LICENSE.txt`, and every source 
 plf::hive, used only by benchmarks and an optional test run, is downloaded rather than committed,
 and keeps its own zlib licence (see `third_party/plf_hive/README.md`).
 
+Copyright © 2026–2027 Matthew Jones
+
 ## Credits
 
 Ideas: Matthew Jones\
